@@ -16,8 +16,8 @@ MonoBehaviour:
   QuestName: Hidden Treasure
   LevelRequirment: 0
   Instructions: One of the best aspects of being an adventurer is finding treasure.
-    I hear there is <b><color=#81d4fa>treasure chest</color></b> near the rocks <b>south
-    east</b> of here. If you find it, you can keep what's inside. Go take a look!
+    I hear there is treasure chest near the rocks south east of here. If you find
+    it, you can keep what's inside. Go take a look!
   Deliver: You found it! Remember to keep an eye out, there is treasure all over
     the island!
   RequiredQuests:
@@ -25,11 +25,10 @@ MonoBehaviour:
   Objectives:
   - type: 4
     ObjectiveID: Loot Chest
-    Description: Search for the hidden <b><color=#81d4fa>treasure chest</color></b>
-      to the <b>south east</b>
+    Description: Search for the hidden treasure chest to the south east
     RequiredAmount: 1
     CurrentAmount: 0
   expReward: 5
   goldReward: 1
-  StarterItems: []
-  RewardItems: []
+  QuestStarter: []
+  QuestRewards: []

@@ -15,19 +15,18 @@ MonoBehaviour:
   QuestID: Quest6
   QuestName: West Camp
   LevelRequirment: 0
-  Instructions: <b>Elue</b> is a friend of mine, he's located a <b><color=#fff59d>West
-    Camp</color></b> just up the road here. He can help you in your quest for power.
+  Instructions: Elue is a friend of mine, he's located a West Camp just up the road
+    here. He can help you in your quest for power.
   Deliver: Hey! Always nice to see new recruits make it this far!
   RequiredQuests:
   - {fileID: 11400000, guid: 316b64ab897aaba46bc69c1fd9d9d261, type: 2}
   Objectives:
   - type: 2
     ObjectiveID: Quest_Elue
-    Description: Follow the road <b>north east</b> to <b><color=#fff59d>West Camp</color></b>
-      and speak to <b>Elue</b>.
+    Description: Follow the road north east to West Camp and speak to Elue.
     RequiredAmount: 1
     CurrentAmount: 0
   expReward: 3
   goldReward: 0
-  StarterItems: []
-  RewardItems: []
+  QuestStarter: []
+  QuestRewards: []

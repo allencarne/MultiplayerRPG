@@ -15,19 +15,19 @@ MonoBehaviour:
   QuestID: Quest2
   QuestName: Kaleo's Trial
   LevelRequirment: 0
-  Instructions: See those vicious <b><color=#f69988>Coconuts</color></b> surrounding
-    our village? If <b>Keo</b> sent you, they should be no problem. Defeat 3 <b><color=#f69988>Coconuts</color></b>
-    and return back to me... If you're brave enough!
+  Instructions: See those vicious Coconuts surrounding our village? If Keo sent you,
+    they should be no problem. Defeat 3 Coconuts and return back to me... If you're
+    brave enough!
   Deliver: Well done Adventurer! You are on the right path.
   RequiredQuests:
   - {fileID: 11400000, guid: 9fccd38173ed7eb4cbfd6dc8ddc85bfe, type: 2}
   Objectives:
   - type: 0
     ObjectiveID: coconut
-    Description: Defeat 3 <b><color=#f69988>Coconuts</color></b> near the village.
+    Description: Defeat 3 Coconuts near the village
     RequiredAmount: 3
     CurrentAmount: 0
   expReward: 10
   goldReward: 1
-  StarterItems: []
-  RewardItems: []
+  QuestStarter: []
+  QuestRewards: []

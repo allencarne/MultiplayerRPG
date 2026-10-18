@@ -59,7 +59,7 @@ public class VendorInfoPanel : MonoBehaviour
         if (nameTransform != null)
         {
             TextMeshProUGUI nameText = nameTransform.GetComponent<TextMeshProUGUI>();
-            if (nameText != null) nameText.text = data.item.name;
+            if (nameText != null) nameText.text = data.item.ITEM_NAME;
         }
 
         Transform priceTransform = itemUI.transform.Find("Text_Price");
