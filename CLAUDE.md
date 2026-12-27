@@ -94,6 +94,8 @@ Unity specifics:
 
 ## How to work with this developer
 
+- The developer writes the code themselves. **Do not edit or create files in this project unless explicitly asked.** Show proposed changes as code blocks in chat, with the file path and where each change goes (method or line context).
+- Reading files, searching the code, and explaining how things work are always fine.
 - Explain the reasoning behind networking and architecture changes in plain language, and call out anything that could cause desync or cheating.
 - Make changes in small, reviewable steps.
 - When suggesting a larger refactor, describe the plan and its risks first, and wait for a go-ahead.
