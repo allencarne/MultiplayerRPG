@@ -1,84 +1,107 @@
-using System.Collections;
-using System.Collections.Generic;
+using System;
 using System.Threading.Tasks;
 using Unity.Netcode;
-using Unity.Netcode.Transports.UTP;
-using Unity.Networking.Transport.Relay;
-using Unity.Services.Authentication;
-using Unity.Services.Core;
 using Unity.Services.Multiplayer;
-using Unity.Services.Relay;
-using Unity.Services.Relay.Models;
 using UnityEngine;
 
+/// <summary>
+/// Starts the dedicated server when the game runs headless (server build / batch mode), and
+/// advertises it as a session so clients can see it is online and join it through Relay.
+/// </summary>
+/// <remarks>
+/// The session keeps itself alive (heartbeats) automatically while the server runs. If the server
+/// process dies, the session expires within about 30 seconds and clients show "Offline".
+/// </remarks>
 public class ServerStartup : MonoBehaviour
 {
-    [SerializeField] private int maxConnections = 10;
-    [SerializeField] private string sessionName = "MyRPGServer";
-    private IHostSession _session;
+    [SerializeField] private NetworkManager networkManager;
+    [SerializeField] private ConnectionSettings settings;
+
+    private readonly ServicesAuthenticator authenticator = new ServicesAuthenticator();
+    private IHostSession session;
 
     private async void Start()
     {
-        if (!Application.isBatchMode) return;
+        if (!Application.isBatchMode)
+        {
+            return;
+        }
 
-        Debug.Log("=== Dedicated Server Starting ===");
-        await StartDedicatedServer();
+        if (networkManager == null)
+        {
+            networkManager = GetComponent<NetworkManager>();
+        }
+
+        if (networkManager == null || settings == null)
+        {
+            Debug.LogError($"{name}: ServerStartup needs a NetworkManager and ConnectionSettings assigned.", this);
+            return;
+        }
+
+        await RunUntilStartedAsync();
     }
 
-    private async Task StartDedicatedServer()
+    private void OnApplicationQuit()
+    {
+        // Best effort: deleting the session right away makes clients show "Offline" immediately
+        // instead of after the session times out.
+        if (session != null)
+        {
+            _ = session.AsHost().DeleteAsync();
+        }
+    }
+
+    /// <summary>
+    /// Keeps retrying, because a home server often boots before its network or Unity services are reachable.
+    /// </summary>
+    private async Task RunUntilStartedAsync()
+    {
+        while (session == null && this != null)
+        {
+            if (await TryStartAsync())
+            {
+                return;
+            }
+
+            Debug.LogWarning($"{name}: Retrying server start in {settings.ServerStartRetrySeconds} seconds.", this);
+            await Awaitable.WaitForSecondsAsync(settings.ServerStartRetrySeconds);
+        }
+    }
+
+    private async Task<bool> TryStartAsync()
     {
         try
         {
-            await UnityServices.InitializeAsync();
-            await AuthenticationService.Instance.SignInAnonymouslyAsync();
-            Debug.Log("Signed in.");
+            Debug.Log($"{name}: Dedicated server starting (version {settings.BuildVersion}).", this);
+            await authenticator.EnsureSignedInAsync();
 
-            // Create Relay allocation
-            Allocation allocation = await RelayService.Instance.CreateAllocationAsync(maxConnections);
-            string joinCode = await RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId);
-            Debug.Log($"=== Relay Join Code: {joinCode} ===");
+            SessionOptions options = SessionOptionsFactory.CreateDedicatedServerOptions(
+                settings, authenticator.PlayerId,
+                new NetcodeNetworkHandler(networkManager, settings.ConnectTimeoutSeconds, runAsDedicatedServer: true));
 
-            // Configure transport
-            UnityTransport transport = NetworkManager.Singleton.GetComponent<UnityTransport>();
+            // Creating the session also creates the Relay allocation and starts Netcode as a pure
+            // server (no player of its own) through NetcodeNetworkHandler.
+            session = await MultiplayerService.Instance.CreateSessionAsync(options);
 
-            // Disable websockets on server, keep dtls
-            transport.UseWebSockets = false;
-
-            RelayServerData relayData = AllocationUtils.ToRelayServerData(allocation, "dtls");
-            transport.SetRelayServerData(relayData);
-
-            // Create Session and store join code inside it
-            SessionOptions options = new SessionOptions
-            {
-                Name = sessionName,
-                MaxPlayers = maxConnections,
-                IsPrivate = false
-            };
-            options.SessionProperties["joinCode"] = new SessionProperty(joinCode, VisibilityPropertyOptions.Member, PropertyIndex.None);
-
-            _session = await MultiplayerService.Instance.CreateSessionAsync(options);
-            Debug.Log($"Session created: {_session.Id}");
-
-            // Start server
-            NetworkManager.Singleton.StartServer();
-            Debug.Log("=== Server is LIVE ===");
-
-            // Start heartbeat after server is live
-            StartCoroutine(HeartbeatSessionCoroutine(_session, 25f));
+            Debug.Log(
+                $"{name}: Dedicated server is live. Session '{session.Name}' ({session.Id}), up to {settings.ServerMaxPlayers} players.",
+                this);
+            return true;
         }
-        catch (System.Exception e)
+        catch (Exception exception)
         {
-            Debug.LogError($"Server startup failed: {e.Message}");
+            Debug.LogError($"{name}: Dedicated server failed to start. {exception}", this);
+            session = null;
+            ShutdownNetworkIfRunning();
+            return false;
         }
     }
 
-    private IEnumerator HeartbeatSessionCoroutine(IHostSession session, float waitTimeSeconds)
+    private void ShutdownNetworkIfRunning()
     {
-        WaitForSecondsRealtime delay = new WaitForSecondsRealtime(waitTimeSeconds);
-        while (true)
+        if (networkManager != null && networkManager.IsListening)
         {
-            session.RefreshAsync();
-            yield return delay;
+            networkManager.Shutdown();
         }
     }
 }
