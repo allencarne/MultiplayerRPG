@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Unity.Netcode;
@@ -173,11 +173,11 @@ public class GameConnectionManager : MonoBehaviour
         if (openGame != null)
         {
             return await MultiplayerService.Instance.JoinSessionByIdAsync(
-                openGame.Id, SessionOptionsFactory.CreateJoinOptions(GetRelayProtocol(), CreateNetworkHandler()));
+                openGame.Id, SessionOptionsFactory.CreateJoinOptions(ConfigureTransportProtocol(), CreateNetworkHandler()));
         }
 
         return await MultiplayerService.Instance.CreateSessionAsync(
-            SessionOptionsFactory.CreateHostedOptions(settings, GetRelayProtocol(), CreateNetworkHandler()));
+            SessionOptionsFactory.CreateHostedOptions(settings, ConfigureTransportProtocol(), CreateNetworkHandler()));
     }
 
     /// <summary>
@@ -225,7 +225,7 @@ public class GameConnectionManager : MonoBehaviour
         }
 
         return await MultiplayerService.Instance.JoinSessionByIdAsync(
-            status.SessionId, SessionOptionsFactory.CreateJoinOptions(GetRelayProtocol(), CreateNetworkHandler()));
+            status.SessionId, SessionOptionsFactory.CreateJoinOptions(ConfigureTransportProtocol(), CreateNetworkHandler()));
     }
 
     /// <summary>A fresh handler per attempt; it starts Netcode as Host or Client as the session decides.</summary>
@@ -247,13 +247,28 @@ public class GameConnectionManager : MonoBehaviour
     }
 
     /// <summary>
-    /// The Relay protocol must match the transport's "Use WebSockets" box, or the transport rejects
-    /// the connection data. Web builds always need WebSockets.
+    /// Sets the transport's "Use WebSockets" box from the build target and returns the matching
+    /// Relay protocol; the transport rejects the connection data if the two disagree.
     /// </summary>
-    private RelayProtocol GetRelayProtocol()
+    /// <remarks>
+    /// Web builds can only use WebSockets. Everything else, including the editor while a desktop
+    /// build target is active, uses DTLS (UDP); editors connecting to each other over Relay
+    /// WebSockets never receive the host's data, which breaks Multiplayer Play Mode. This is a
+    /// compile-time #if rather than a runtime platform check, because the Multiplayer SDK also
+    /// decides with UNITY_WEBGL, so the editor with the Web target active must agree with it.
+    /// Relay bridges the two protocols, so DTLS players and Web players can still play together.
+    /// </remarks>
+    private RelayProtocol ConfigureTransportProtocol()
     {
-        bool usesWebSockets = networkManager.NetworkConfig.NetworkTransport is UnityTransport transport
-            && transport.UseWebSockets;
+#if UNITY_WEBGL
+        bool usesWebSockets = true;
+#else
+        bool usesWebSockets = false;
+#endif
+        if (networkManager.NetworkConfig.NetworkTransport is UnityTransport transport)
+        {
+            transport.UseWebSockets = usesWebSockets;
+        }
 
         return usesWebSockets ? RelayProtocol.WSS : RelayProtocol.DTLS;
     }
