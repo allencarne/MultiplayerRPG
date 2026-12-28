@@ -24,9 +24,23 @@ public static class SessionOptionsFactory
 
         // Relay lets players on different home networks connect without port forwarding.
         return options
-            .WithRelayNetwork()
+            .WithRelayNetwork(GetHostedRelayRegion(settings))
             .WithNetworkOptions(new NetworkOptions { RelayProtocol = protocol })
             .WithNetworkHandler(networkHandler);
+    }
+
+    /// <summary>
+    /// Null lets Relay pick the closest region by measuring latency (QoS). The QoS library doesn't
+    /// support Web builds (including the editor while the build target is Web), so there it would
+    /// fail with a warning on every host; use the configured region instead.
+    /// </summary>
+    private static string GetHostedRelayRegion(ConnectionSettings settings)
+    {
+#if UNITY_WEBGL
+        return string.IsNullOrWhiteSpace(settings.WebHostRelayRegion) ? null : settings.WebHostRelayRegion.Trim();
+#else
+        return null;
+#endif
     }
 
     /// <summary>

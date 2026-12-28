@@ -21,6 +21,10 @@ public class ConnectionSettings : ScriptableObject
     [Tooltip("How many players can join a test game hosted by a player.")]
     [SerializeField, Min(2)] private int hostedMaxPlayers = 10;
 
+    [Tooltip("Relay region for test games hosted from a Web build or the editor (e.g. us-central1, us-east1, europe-west4). " +
+        "Web can't measure the closest region, so pick the one nearest you. Leave empty to let Relay use its default.")]
+    [SerializeField] private string webHostRelayRegion = "us-central1";
+
     [Header("Client")]
     [Tooltip("How long a client waits to fully join a game (connect through Relay and sync the world) before giving up.")]
     [SerializeField, Min(5f)] private float connectTimeoutSeconds = 30f;
@@ -35,6 +39,7 @@ public class ConnectionSettings : ScriptableObject
     public int ServerMaxPlayers => serverMaxPlayers;
     public float ServerStartRetrySeconds => serverStartRetrySeconds;
     public int HostedMaxPlayers => hostedMaxPlayers;
+    public string WebHostRelayRegion => webHostRelayRegion;
     public float ConnectTimeoutSeconds => connectTimeoutSeconds;
     public float StatusRefreshSeconds => statusRefreshSeconds;
     public string CharacterSelectScene => characterSelectScene;
