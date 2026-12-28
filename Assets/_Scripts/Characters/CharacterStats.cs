@@ -58,6 +58,11 @@ public class CharacterStats : NetworkBehaviour, IDamageable, IHealable
     readonly StatBlock statBlock = new StatBlock();
     public IReadOnlyList<StatModifier> Modifiers => statBlock.Modifiers;
 
+    // The server's copy of the modifiers is the official one. Netcode sends each change
+    // to every client, and late joiners receive the full list on spawn.
+    // NetworkLists must be created here (at declaration), not in OnNetworkSpawn.
+    readonly NetworkList<StatModifier> netModifiers = new NetworkList<StatModifier>();
+
     [Header("Events")]
     [HideInInspector] public UnityEvent<float> OnDamaged;
     [HideInInspector] public UnityEvent<int, HitType, NetworkObject> OnHitTaken;
@@ -68,6 +73,38 @@ public class CharacterStats : NetworkBehaviour, IDamageable, IHealable
     [HideInInspector] public UnityEvent OnDeath;
     [HideInInspector] public UnityEvent<int, NetworkObject> OnCritDealt;
     [HideInInspector] public UnityEvent<int, NetworkObject> OnCritTaken;
+
+    public override void OnNetworkSpawn()
+    {
+        base.OnNetworkSpawn();
+
+        // The server (and host) changes its StackBlock directly in AddModifier/RemoveModifier.
+        if (IsServer) return;
+
+        netModifiers.OnListChanged += HandleModifiersChanged;
+
+        // Late joiners: the list already holds everything applied before we connected.
+        RebuildModifiersFromNetwork();
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        if (!IsServer) netModifiers.OnListChanged -= HandleModifiersChanged;
+        base.OnNetworkDespawn();
+    }
+
+    void HandleModifiersChanged(NetworkListEvent<StatModifier> change) => RebuildModifiersFromNetwork();
+
+    // Copying the whole list (instead of replaying each add/remove event) means a client's
+    // copy can never drift from the server's. Lists are small and change rarely, so this is cheap.
+    void RebuildModifiersFromNetwork()
+    {
+        statBlock.ClearModifiers();
+        for (int i = 0; i < netModifiers.Count; i++)
+        {
+            statBlock.AddModifier(netModifiers[i]);
+        }
+    }
 
     public int TakeDamage(float damage, DamageType damageType, NetworkObject attackerID, Vector2 position, HitType hitType = HitType.Normal)
     {
@@ -189,23 +226,41 @@ public class CharacterStats : NetworkBehaviour, IDamageable, IHealable
 
     public void AddModifier(StatModifier modifier)
     {
+        // Only the server is allowed to modify the list of modifiers.
+        if (!IsServer)
+        {
+            Debug.LogError($"{name}: AddModifier must run on the server. Ignored {modifier.modType} {modifier.statType} {modifier.value}.");
+            return;
+        }
+
+        // Add the modifier to the networked list and the local stat block.
+        netModifiers.Add(modifier);
         statBlock.AddModifier(modifier);
 
         // Flat Health modifiers also raise current health, so equipping gear doesn't leave you "missing" health.
         if (modifier.statType == StatType.Health && modifier.modType == ModType.Flat)
         {
-            ChangeCurrentHealth(modifier.value);
+            ApplyCurrentHealthChange(modifier.value);
         }
     }
 
     public void RemoveModifier(StatModifier modifier)
     {
-        // Only adjust health for a modifier that was actually applied.
-        if (!statBlock.RemoveModifier(modifier)) return;
+        // Only the server is allowed to modify the list of modifiers.
+        if (!IsServer)
+        {
+            Debug.LogError($"{name}: RemoveModifier must run on the server. Ignored {modifier.modType} {modifier.statType} {modifier.value}.");
+            return;
+        }
 
+        // Only adjust health for a modifier that was actually applied.
+        if (!netModifiers.Remove(modifier)) return;
+        statBlock.RemoveModifier(modifier);
+
+        // Flat Health modifiers also lower current health, so unequipping gear doesn't leave you with "extra" health.
         if (modifier.statType == StatType.Health && modifier.modType == ModType.Flat)
         {
-            ChangeCurrentHealth(-modifier.value);
+            ApplyCurrentHealthChange(-modifier.value);
         }
     }
 
@@ -274,27 +329,6 @@ public class CharacterStats : NetworkBehaviour, IDamageable, IHealable
     #endregion
 
     #region Health
-
-    void ChangeCurrentHealth(float amount)
-    {
-        // Check whether this code is running on the server.
-        if (IsServer)
-        {
-            // The server can directly change current health.
-            ApplyCurrentHealthChange(amount);
-        }
-        else
-        {
-            // Ask the server to change current health because the NetworkVariable is server-write-only.
-            ChangeCurrentHealthServerRPC(amount);
-        }
-    }
-
-    [ServerRpc]
-    void ChangeCurrentHealthServerRPC(float amount)
-    {
-        ApplyCurrentHealthChange(amount);
-    }
 
     void ApplyCurrentHealthChange(float amount)
     {
