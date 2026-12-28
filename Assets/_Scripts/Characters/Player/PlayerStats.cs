@@ -23,20 +23,20 @@ public class PlayerStats : CharacterStats
     [Header("Endurance")]
     public NetworkVariable<float> net_BaseEndurance = new(writePerm: NetworkVariableWritePermission.Server);
     public NetworkVariable<float> net_CurrentEndurance = new(writePerm: NetworkVariableWritePermission.Server);
-    public float TotalEndurance =>(net_BaseEndurance.Value + GetModifier(StatType.Endurance))* (1f + GetPercentModifier(StatType.Endurance));
+    public float TotalEndurance => GetTotal(StatType.Endurance, net_BaseEndurance);
 
     [Header("Endurance Regen")]
     public NetworkVariable<float> net_BaseEnduranceRegen = new(writePerm: NetworkVariableWritePermission.Server);
-    public float TotalEnduranceRegen => (net_BaseEnduranceRegen.Value + GetModifier(StatType.EnduranceRegen)) * (1f + GetPercentModifier(StatType.EnduranceRegen));
+    public float TotalEnduranceRegen => GetTotal(StatType.EnduranceRegen, net_BaseEnduranceRegen);
 
     [Header("Mana")]
     public NetworkVariable<float> net_BaseMana = new(writePerm: NetworkVariableWritePermission.Server);
     public NetworkVariable<float> net_CurrentMana = new(writePerm: NetworkVariableWritePermission.Server);
-    public float TotalMana => (net_BaseMana.Value + GetModifier(StatType.Mana)) * (1f + GetPercentModifier(StatType.Mana));
+    public float TotalMana => GetTotal(StatType.Mana, net_BaseMana);
 
     [Header("Mana Regen")]
     public NetworkVariable<float> net_BaseManaRegen = new(writePerm: NetworkVariableWritePermission.Server);
-    public float TotalManaRegen => (net_BaseManaRegen.Value + GetModifier(StatType.ManaRegen)) * (1f + GetPercentModifier(StatType.ManaRegen));
+    public float TotalManaRegen => GetTotal(StatType.ManaRegen, net_BaseManaRegen);
 
     [Header("Currency")]
     public float Coins;

@@ -12,51 +12,51 @@ public class CharacterStats : NetworkBehaviour, IDamageable, IHealable
 
     [Header("Health Regen")]
     public NetworkVariable<float> net_BaseHealthRegen = new(writePerm: NetworkVariableWritePermission.Server);
-    public float TotalHealthRegen => (net_BaseHealthRegen.Value + GetModifier(StatType.HealthRegen)) * (1f + GetPercentModifier(StatType.HealthRegen));
+    public float TotalHealthRegen => GetTotal(StatType.HealthRegen, net_BaseHealthRegen);
 
     [Header("Recharge")]
     public NetworkVariable<float> net_BaseCDR = new(writePerm: NetworkVariableWritePermission.Server);
-    public float TotalCDR => (net_BaseCDR.Value + GetModifier(StatType.Recharge)) * (1f + GetPercentModifier(StatType.Recharge));
+    public float TotalCDR => GetTotal(StatType.Recharge, net_BaseCDR);
 
     [Header("Dexterity")]
     public NetworkVariable<float> net_BaseAS = new(writePerm: NetworkVariableWritePermission.Server);
-    public float TotalAS => (net_BaseAS.Value + GetModifier(StatType.Dexterity)) * (1f + GetPercentModifier(StatType.Dexterity));
+    public float TotalAS => GetTotal(StatType.Dexterity, net_BaseAS);
 
     [Header("Precision")]
     public NetworkVariable<float> net_BasePrecision = new(writePerm: NetworkVariableWritePermission.Server);
-    public float TotalPrecision => (net_BasePrecision.Value + GetModifier(StatType.Precision)) * (1f + GetPercentModifier(StatType.Precision));
+    public float TotalPrecision => GetTotal(StatType.Precision, net_BasePrecision);
 
     [Header("Ferocity")]
     public NetworkVariable<float> net_BaseFerocity = new(writePerm: NetworkVariableWritePermission.Server);
-    public float TotalFerocity => (net_BaseFerocity.Value + GetModifier(StatType.Ferocity)) * (1f + GetPercentModifier(StatType.Ferocity));
+    public float TotalFerocity => GetTotal(StatType.Ferocity, net_BaseFerocity);
 
     [Header("Power")]
     public NetworkVariable<float> net_BaseDamage = new(writePerm: NetworkVariableWritePermission.Server);
-    public float TotalDamage => (net_BaseDamage.Value + GetModifier(StatType.Power)) * (1f + GetPercentModifier(StatType.Power));
+    public float TotalDamage => GetTotal(StatType.Power, net_BaseDamage);
 
     [Header("Vamp")]
     public NetworkVariable<float> net_BaseVamp = new(writePerm: NetworkVariableWritePermission.Server);
-    public float TotalVamp => (net_BaseVamp.Value + GetModifier(StatType.Vamp)) * (1f + GetPercentModifier(StatType.Vamp));
+    public float TotalVamp => GetTotal(StatType.Vamp, net_BaseVamp);
 
     [Header("Armor")]
     public NetworkVariable<float> net_BaseArmor = new(writePerm: NetworkVariableWritePermission.Server);
-    public float TotalArmor => net_BaseArmor.Value + GetModifier(StatType.Armor);
+    public float TotalArmor => GetTotal(StatType.Armor, net_BaseArmor);
 
     [Header("Lethality")]
     public NetworkVariable<float> net_BaseLethality = new(writePerm: NetworkVariableWritePermission.Server);
-    public float TotalLethality => (net_BaseLethality.Value + GetModifier(StatType.Lethality)) * (1f + GetPercentModifier(StatType.Lethality));
+    public float TotalLethality => GetTotal(StatType.Lethality, net_BaseLethality);
 
     [Header("Speed")]
     public NetworkVariable<float> net_BaseSpeed = new(writePerm: NetworkVariableWritePermission.Server);
-    public float TotalSpeed => Mathf.Max((net_BaseSpeed.Value + GetModifier(StatType.Speed)) * (1f + GetPercentModifier(StatType.Speed)), minSpeed);
+    public float TotalSpeed => GetTotal(StatType.Speed, net_BaseSpeed);
 
     [Header("Variables")]
     public bool isDead;
     public float baseCritBonus = 0.5f;
-    float minSpeed = .2f;
 
-    [Header("List")]
-    public List<StatModifier> modifiers = new List<StatModifier>();
+    // Base values and modifiers live here; the Total* properties read from it.
+    readonly StatBlock statBlock = new StatBlock();
+    public IReadOnlyList<StatModifier> Modifiers => statBlock.Modifiers;
 
     [Header("Events")]
     [HideInInspector] public UnityEvent<float> OnDamaged;
@@ -189,79 +189,36 @@ public class CharacterStats : NetworkBehaviour, IDamageable, IHealable
 
     public void AddModifier(StatModifier modifier)
     {
-        // Add the supplied modifier to the character's modifier list.
-        modifiers.Add(modifier);
+        statBlock.AddModifier(modifier);
 
-        // Check whether this is a flat Health modifier.
+        // Flat Health modifiers also raise current health, so equipping gear doesn't leave you "missing" health.
         if (modifier.statType == StatType.Health && modifier.modType == ModType.Flat)
         {
-            // Increase current health by the amount of the new Health modifier.
             ChangeCurrentHealth(modifier.value);
         }
     }
 
     public void RemoveModifier(StatModifier modifier)
     {
-        // Return if there are no modifiers to remove.
-        if (modifiers.Count == 0) return;
+        // Only adjust health for a modifier that was actually applied.
+        if (!statBlock.RemoveModifier(modifier)) return;
 
-        // Remove the supplied modifier from the character's modifier list.
-        modifiers.Remove(modifier);
-
-        // Check whether this is a flat Health modifier.
         if (modifier.statType == StatType.Health && modifier.modType == ModType.Flat)
         {
-            // Decrease current health by the amount of the removed Health modifier.
             ChangeCurrentHealth(-modifier.value);
         }
     }
 
-    public float GetModifier(StatType type, ModSource? source = null)
+    public float GetModifier(StatType type, ModSource? source = null) => statBlock.GetFlat(type, source);
+
+    public float GetPercentModifier(StatType type, ModSource? source = null) => statBlock.GetPercent(type, source);
+
+    // Copies the networked base value into the block before reading, so the total is right
+    // no matter when or where the base was last written (server or client, before or after spawn).
+    protected float GetTotal(StatType stat, NetworkVariable<float> baseValue)
     {
-        // Start with a total modifier value of zero.
-        float value = 0;
-
-        // Go through every modifier currently affecting this character.
-        foreach (StatModifier mod in modifiers)
-        {
-            // Check whether this modifier affects the stat we are looking for.
-            if (mod.statType == type)
-            {
-                // Check whether a source was specified, or whether we accept modifiers from any source.
-                if (source == null || mod.source == source)
-                {
-                    // Only add flat modifiers to this calculation.
-                    if (mod.modType == ModType.Flat) value += mod.value;
-                }
-            }
-        }
-
-        // Return the combined flat modifier value.
-        return value;
-    }
-
-    public float GetPercentModifier(StatType type, ModSource? source = null)
-    {
-        // Start with a total percentage modifier value of zero.
-        float value = 0f;
-
-        // Go through every modifier currently affecting this character.
-        foreach (StatModifier mod in modifiers)
-        {
-            // Check whether this modifier affects the stat we are looking for.
-            if (mod.statType == type)
-            {
-                // Check whether a source was specified, or whether we accept modifiers from any source.
-                if (source == null || mod.source == source)
-                {
-                    // Only add percentage modifiers to this calculation.
-                    if (mod.modType == ModType.Percent) value += mod.value;
-                }
-            }
-        }
-
-        // Return the combined percentage modifier value.
-        return value;
+        statBlock.SetBase(stat, baseValue.Value);
+        return statBlock.GetTotal(stat);
     }
 
     #endregion

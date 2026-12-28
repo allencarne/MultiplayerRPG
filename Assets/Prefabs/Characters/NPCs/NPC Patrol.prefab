@@ -56,38 +56,6 @@ PrefabInstance:
       propertyPath: InScenePlacedSourceGlobalObjectIdHash
       value: 2025863595
       objectReference: {fileID: 0}
-    - target: {fileID: 4856348772391820444, guid: 3d3daf8228a53e3469ad78d836071de7, type: 3}
-      propertyPath: NPC_ID
-      value: NPC_7
-      objectReference: {fileID: 0}
-    - target: {fileID: 4856348772391820444, guid: 3d3daf8228a53e3469ad78d836071de7, type: 3}
-      propertyPath: NPC_Name
-      value: Patrol
-      objectReference: {fileID: 0}
-    - target: {fileID: 4856348772391820444, guid: 3d3daf8228a53e3469ad78d836071de7, type: 3}
-      propertyPath: HeadIndex
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 4856348772391820444, guid: 3d3daf8228a53e3469ad78d836071de7, type: 3}
-      propertyPath: LegsIndex
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 4856348772391820444, guid: 3d3daf8228a53e3469ad78d836071de7, type: 3}
-      propertyPath: NPC_Level
-      value: 5
-      objectReference: {fileID: 0}
-    - target: {fileID: 4856348772391820444, guid: 3d3daf8228a53e3469ad78d836071de7, type: 3}
-      propertyPath: ChestIndex
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 5854107703046334806, guid: 3d3daf8228a53e3469ad78d836071de7, type: 3}
-      propertyPath: m_Name
-      value: Patrol Chase
-      objectReference: {fileID: 0}
-    - target: {fileID: 6654425542446186059, guid: 3d3daf8228a53e3469ad78d836071de7, type: 3}
-      propertyPath: patrolPoints.Array.size
-      value: 0
-      objectReference: {fileID: 0}
     - target: {fileID: 6725349109888877609, guid: 3d3daf8228a53e3469ad78d836071de7, type: 3}
       propertyPath: m_Sprite
       value: 
@@ -101,42 +69,11 @@ PrefabInstance:
       value: NPC Patrol
       objectReference: {fileID: 0}
     - target: {fileID: 7580783204941348460, guid: 3d3daf8228a53e3469ad78d836071de7, type: 3}
-      propertyPath: idleState
-      value: 
-      objectReference: {fileID: 348353732821763384}
-    - target: {fileID: 7580783204941348460, guid: 3d3daf8228a53e3469ad78d836071de7, type: 3}
-      propertyPath: chaseState
-      value: 
-      objectReference: {fileID: 1539677958325932205}
-    - target: {fileID: 7580783204941348460, guid: 3d3daf8228a53e3469ad78d836071de7, type: 3}
       propertyPath: obstacleLayerMask.m_Bits
       value: 8
       objectReference: {fileID: 0}
     m_RemovedComponents: []
-    m_RemovedGameObjects:
-    - {fileID: 8151025678087829453, guid: 3d3daf8228a53e3469ad78d836071de7, type: 3}
+    m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 3d3daf8228a53e3469ad78d836071de7, type: 3}
---- !u!114 &348353732821763384 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 6654425542446186059, guid: 3d3daf8228a53e3469ad78d836071de7, type: 3}
-  m_PrefabInstance: {fileID: 6380717875359890291}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4664d3665edf3b445baafeea806f1266, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PatrolIdleState
---- !u!114 &1539677958325932205 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 5607779695254547422, guid: 3d3daf8228a53e3469ad78d836071de7, type: 3}
-  m_PrefabInstance: {fileID: 6380717875359890291}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a256e0ead3e5e654b87a9a6296d1805a, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PatrolChaseState
