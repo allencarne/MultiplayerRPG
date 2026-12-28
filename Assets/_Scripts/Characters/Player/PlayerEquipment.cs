@@ -13,6 +13,13 @@ public class PlayerEquipment : NetworkBehaviour
     PlayerSave save;
     public bool IsWeaponEquipped = false;
 
+    // Server only: the modifiers each equipment slot has applied, so a slot's old
+    // modifiers come off exactly once when its item changes.
+    readonly Dictionary<EquipmentType, StatModifier[]> appliedSlotModifiers = new Dictionary<EquipmentType, StatModifier[]>();
+
+    // Cap on modifiers per item, so a modified client can't send huge arrays. Set it to your real maximum.
+    const int MaxModifiersPerItem = 10;
+
     private void Awake()
     {
         custom = GetComponent<PlayerCustomization>();
@@ -29,11 +36,8 @@ public class PlayerEquipment : NetworkBehaviour
         {
             if (applyModifiers)
             {
-                if (oldSlot != null)
-                {
-                    foreach (StatModifier mod in oldSlot.modifiers) ApplyModifier(mod, false);
-                }
-                foreach (StatModifier mod in newSlot.modifiers) ApplyModifier(mod, true);
+                // The old item in this slot is replaced as part of the same call.
+                SetSlotModifiers(newItem.equipmentType, newSlot.modifiers);
             }
 
             if (newItem is Weapon newWeapon)
@@ -56,7 +60,7 @@ public class PlayerEquipment : NetworkBehaviour
         {
             if (applyModifiers)
             {
-                foreach (StatModifier mod in oldSlot.modifiers) ApplyModifier(mod, false);
+                SetSlotModifiers(oldItem.equipmentType, null);
             }
 
             if (oldItem is Weapon oldWeapon)
@@ -149,20 +153,73 @@ public class PlayerEquipment : NetworkBehaviour
         UnEquipArmor(type);
     }
 
-    private void ApplyModifier(StatModifier mod, bool apply)
+    // Runs on the owning client (or host). The server does the actual stat change.
+    void SetSlotModifiers(EquipmentType slot, List<StatModifier> modifiers)
     {
-        mod.source = ModSource.Equipment;
+        StatModifier[] array = modifiers != null ? modifiers.ToArray() : System.Array.Empty<StatModifier>();
 
-        if (apply)
+        if (IsServer)
         {
-            stats.AddModifier(mod);
+            ApplySlotModifiers(slot, array);
         }
         else
         {
-            stats.RemoveModifier(mod);
+            SetSlotModifiersServerRpc(slot, array);
         }
 
         save.SaveStats();
+    }
+
+    // Owner-only by default (RequireOwnership = true), so a client can only change its own gear.
+    [ServerRpc]
+    void SetSlotModifiersServerRpc(EquipmentType slot, StatModifier[] modifiers)
+    {
+        ApplySlotModifiers(slot, modifiers);
+    }
+
+    void ApplySlotModifiers(EquipmentType slot, StatModifier[] modifiers)
+    {
+        if (!IsSlotRequestValid(slot, modifiers)) return;
+
+        if (appliedSlotModifiers.TryGetValue(slot, out StatModifier[] previous))
+        {
+            for (int i = 0; i < previous.Length; i++) stats.RemoveModifier(previous[i]);
+        }
+
+        for (int i = 0; i < modifiers.Length; i++)
+        {
+            // The server sets the source itself instead of trusting the client's value.
+            modifiers[i].source = ModSource.Equipment;
+            stats.AddModifier(modifiers[i]);
+        }
+
+        appliedSlotModifiers[slot] = modifiers;
+    }
+
+    // Rejects data that would break the server (a bad enum would index past StatBlock's arrays).
+    bool IsSlotRequestValid(EquipmentType slot, StatModifier[] modifiers)
+    {
+        if (!System.Enum.IsDefined(typeof(EquipmentType), slot) || modifiers.Length > MaxModifiersPerItem)
+        {
+            Debug.LogWarning($"{name}: rejected equipment modifiers for slot {slot} ({modifiers.Length} modifiers).");
+            return false;
+        }
+
+        for (int i = 0; i < modifiers.Length; i++)
+        {
+            StatModifier mod = modifiers[i];
+            bool isValid = System.Enum.IsDefined(typeof(StatType), mod.statType)
+                && System.Enum.IsDefined(typeof(ModType), mod.modType)
+                && !float.IsNaN(mod.value) && !float.IsInfinity(mod.value);
+
+            if (!isValid)
+            {
+                Debug.LogWarning($"{name}: rejected an invalid equipment modifier in slot {slot}.");
+                return false;
+            }
+        }
+
+        return true;
     }
 
     [ServerRpc]
