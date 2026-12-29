@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -21,6 +22,8 @@ public class UIKitSandboxFactory
     private const float ReferenceHeight = 360f;
     private const float ReferencePixelsPerUnit = 16f;
     private const float CameraOrthographicSize = 11.25f;
+    private const string DefaultInputActionsPath =
+        "Packages/com.unity.inputsystem/InputSystem/Plugins/PlayerInput/DefaultInputActions.inputactions";
 
     private readonly UIThemeSettings settings;
     private readonly UIKitPrefabFactory prefabs;
@@ -72,7 +75,16 @@ public class UIKitSandboxFactory
     {
         GameObject eventSystem = new GameObject("EventSystem", typeof(EventSystem));
         InputSystemUIInputModule module = eventSystem.AddComponent<InputSystemUIInputModule>();
-        module.AssignDefaultActions();
+
+        // Reference the package's shared asset, like Beach and CharacterSelect do.
+        // AssignDefaultActions() would embed a private copy of the actions in the scene instead.
+        InputActionAsset defaultActions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(DefaultInputActionsPath);
+        if (defaultActions == null)
+        {
+            report.Add("Sandbox: couldn't find DefaultInputActions; set the EventSystem's Actions Asset by hand.");
+            return;
+        }
+        module.actionsAsset = defaultActions;
     }
 
     private void CreateThemeLoader()
