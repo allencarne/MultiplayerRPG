@@ -32,6 +32,12 @@ public class SerializedFieldWriter
         if (property != null) property.colorValue = value;
     }
 
+    public void SetBool(SerializedObject target, string path, bool value)
+    {
+        SerializedProperty property = Find(target, path);
+        if (property != null) property.boolValue = value;
+    }
+
     public void SetEnum(SerializedObject target, string path, int index)
     {
         SerializedProperty property = Find(target, path);
