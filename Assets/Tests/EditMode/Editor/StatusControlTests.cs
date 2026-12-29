@@ -127,4 +127,22 @@ public class StatusControlTests
         Assert.IsFalse(collection.RemoveTimedBrokenByDamage());
         Assert.AreEqual(0, changes);
     }
+
+    [Test]
+    public void KnockUp_TakesControl_AndIsAirborne()
+    {
+        StatusControlState state = StateWith(StatusControl.Stunned | StatusControl.Airborne);
+
+        Assert.IsFalse(state.HasControl);
+        Assert.IsFalse(state.CanMove);
+        Assert.IsTrue(state.Has(StatusControl.Airborne));
+    }
+
+    [Test]
+    public void BleedDamage_IsFlatPerStack()
+    {
+        var bleed = new StatusPeriodicEffect(PeriodicResource.Damage, 1f, StatType.Health, 0f);
+
+        Assert.AreEqual(3f, bleed.GetAmount(3, 500f));
+    }
 }

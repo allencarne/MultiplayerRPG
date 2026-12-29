@@ -1,8 +1,9 @@
 using System;
 using UnityEngine;
 
-// "Every second, restore this much per stack." Amount = stacks × (flat + scaling × stat total).
-// Regeneration: Health, flat 0, scaling 1 × Health Regen.
+// "Every second, per stack": restores Health, Mana or Endurance, or deals Damage (Bleed).
+// Amount = stacks × (flat + scaling × stat total).
+// Regeneration: Health, flat 0, scaling 1 × Health Regen. Bleed: Damage, flat 1.
 [Serializable]
 public struct StatusPeriodicEffect
 {

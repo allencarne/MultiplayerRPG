@@ -2,30 +2,20 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Events;
 
+// Turns status effect control changes into the stagger and interrupt events that skills,
+// telegraphs and the hit flash listen to. All crowd control itself is a status effect now.
 public class CrowdControl : NetworkBehaviour
 {
-    // Found in the parents if left empty. Its StatusEffectController owns Stun, Incapacitate,
-    // Silence, Disarm and Immobilize since phase 5.
+    // Found in the parents if left empty.
     [SerializeField] StateMachine stateMachine;
 
-    // Displacement and Interrupt move to status effects in phase 6.
-    public CC_KnockBack knockBack;
-    public CC_KnockUp knockUp;
-    public CC_Pull pull;
-    public CC_Interrupt interrupt;
-
-    public bool IsCrowdControlled =>
-        !HasStatusControl ||
-        knockBack.IsKnockedBack ||
-        knockUp.IsKnockedUp ||
-        pull.IsPulled;
-
-    bool HasStatusControl
+    // True while any effect takes control away: Stun, Incapacitate, Knockback, Pull, Knock Up.
+    public bool IsCrowdControlled
     {
         get
         {
             StatusEffectController statusEffects = stateMachine != null ? stateMachine.StatusEffects : null;
-            return statusEffects == null || statusEffects.HasControl;
+            return statusEffects != null && !statusEffects.HasControl;
         }
     }
 
@@ -44,7 +34,7 @@ public class CrowdControl : NetworkBehaviour
 
         if (stateMachine == null || stateMachine.StatusEffects == null)
         {
-            Debug.LogError($"{name}: CrowdControl can't find its StateMachine or StatusEffectController, so Stun won't stagger this character.");
+            Debug.LogError($"{name}: CrowdControl can't find its StateMachine or StatusEffectController, so crowd control won't stagger this character.");
             return;
         }
 
@@ -61,13 +51,13 @@ public class CrowdControl : NetworkBehaviour
         base.OnNetworkDespawn();
     }
 
-    // Runs on every machine, like the old CC_Stun did, so the cast bar, flash and animations match.
+    // Runs on every machine, so the cast bar, flash and animations match.
     void HandleControlChanged(StatusControl oldFlags, StatusControl newFlags)
     {
         bool wasStunned = (oldFlags & StatusControl.Stunned) != 0;
         bool isStunned = (newFlags & StatusControl.Stunned) != 0;
 
         if (!wasStunned && isStunned) stateMachine.Stagger();
-        else if (wasStunned && !isStunned && !IsCrowdControlled) OnStaggerEnd?.Invoke();
+        else if (wasStunned && !isStunned) OnStaggerEnd?.Invoke();
     }
 }

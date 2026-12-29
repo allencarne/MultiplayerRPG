@@ -103,7 +103,7 @@ public class NPCStateMachine : StateMachine
         passiveInstance = null;
     }
 
-    public void Interrupt()
+    public override void Interrupt()
     {
         if (npc.stats.isDead) return;
         if (CurrentSkill == null) return;

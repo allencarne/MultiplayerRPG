@@ -25,6 +25,8 @@ public class StatusEffectController : NetworkBehaviour
     readonly ResourceTicker healthTicker = new ResourceTicker();
     readonly ResourceTicker manaTicker = new ResourceTicker();
     readonly ResourceTicker enduranceTicker = new ResourceTicker();
+    readonly ResourceTicker damageTicker = new ResourceTicker();
+    ulong lastDamageApplierId; // server only: credited for Bleed damage (kill XP, enemy aggro)
     double nextTickTime;
 
     // Every machine: the combined control flags of all active effects, rebuilt from the synced list.
@@ -122,18 +124,21 @@ public class StatusEffectController : NetworkBehaviour
 
     #region Applying and removing (server)
 
-    public void ApplyTimed(StatusEffectDefinition definition, int stacks, float duration, NetworkObject applier)
+    // Returns false when nothing was applied: blocked (Immoveable), dead, or bad input.
+    public bool ApplyTimed(StatusEffectDefinition definition, int stacks, float duration, NetworkObject applier)
     {
         if (!IsServer)
         {
             Debug.LogError($"{name}: ApplyTimed must run on the server. Ignored {(definition != null ? definition.name : "null")}.");
-            return;
+            return false;
         }
 
-        if (!CanApply(definition, stacks, duration)) return;
+        if (!CanApply(definition, stacks, duration)) return false;
 
         ulong applierId = applier != null ? applier.NetworkObjectId : 0;
+        if (definition.DealsDamageOverTime) lastDamageApplierId = applierId;
         collection.ApplyTimed(definition, stacks, duration, ServerTimeNow, applierId);
+        return true;
     }
 
     public void Remove(StatusEffectDefinition definition)
@@ -264,7 +269,7 @@ public class StatusEffectController : NetworkBehaviour
         RefreshNetEntry(definition);
     }
 
-    // One heal (or mana/endurance gain) per second for all effects together, not one per effect.
+    // One heal (or mana/endurance gain, or bleed hit) per second for all effects together.
     void TickPeriodicEffects()
     {
         if (stats == null || stats.isDead || collection.Count == 0) return;
@@ -275,13 +280,30 @@ public class StatusEffectController : NetworkBehaviour
         int health = healthTicker.Add(tickAmounts[(int)PeriodicResource.Health]);
         if (health > 0) stats.GiveHeal(health, HealType.Flat);
 
-        if (stats is not PlayerStats player) return;
+        if (stats is PlayerStats player)
+        {
+            int mana = manaTicker.Add(tickAmounts[(int)PeriodicResource.Mana]);
+            if (mana > 0) player.GiveMana(mana);
 
-        int mana = manaTicker.Add(tickAmounts[(int)PeriodicResource.Mana]);
-        if (mana > 0) player.GiveMana(mana);
+            int endurance = enduranceTicker.Add(tickAmounts[(int)PeriodicResource.Endurance]);
+            if (endurance > 0) player.GiveEndurance(endurance);
+        }
 
-        int endurance = enduranceTicker.Add(tickAmounts[(int)PeriodicResource.Endurance]);
-        if (endurance > 0) player.GiveEndurance(endurance);
+        // Last, because it can kill: nothing should heal a character in the tick it dies.
+        int damage = damageTicker.Add(tickAmounts[(int)PeriodicResource.Damage]);
+        if (damage > 0) stats.TakeDamage(damage, DamageType.Flat, FindDamageApplier(), transform.position, HitType.Bleed);
+    }
+
+    // Enemy and NPC death code expects a real attacker. If whoever applied the bleed has
+    // despawned, the character is credited instead, as the old Debuff_Bleed always did.
+    NetworkObject FindDamageApplier()
+    {
+        if (NetworkManager != null &&
+            NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(lastDamageApplierId, out NetworkObject applier))
+        {
+            return applier;
+        }
+        return NetworkObject;
     }
 
     // Another component's OnNetworkSpawn (an NPC's passive, say) can add effects before this

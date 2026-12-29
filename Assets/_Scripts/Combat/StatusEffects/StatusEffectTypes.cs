@@ -26,7 +26,8 @@ public enum PeriodicResource
 {
     Health,
     Mana,
-    Endurance   // Bleed (damage) is added later; only ever add values at the end
+    Endurance,
+    Damage      // Bleed: damage per second instead of a gain. Only ever add values at the end.
 }
 
 // What an effect does to its character's control. Several can be picked in the Inspector.
@@ -40,5 +41,6 @@ public enum StatusControl
     Disarmed = 1 << 3,      // no basic attacks
     Immune = 1 << 4,        // takes no damage
     Immoveable = 1 << 5,    // blocks effects that list it under Blocked By, and displacement
-    Phasing = 1 << 6        // passes through walls (WallPhasing)
+    Phasing = 1 << 6,       // passes through walls (WallPhasing)
+    Airborne = 1 << 7       // Knock Up: lifts the sprites (AirborneVisual). Pair it with Stunned.
 }

@@ -9,9 +9,6 @@ public class EnemyDeathState : EnemyState
     {
         owner.Animator.PlayEnemyAnimation("Death");
 
-        // Status effects clear themselves on death (StatusEffectController).
-        owner.DeBuffs.CleanseAllDebuffs();
-
         owner.Drops.DropItem();
 
         if (owner.enemy.EnemySpawnerReference != null)

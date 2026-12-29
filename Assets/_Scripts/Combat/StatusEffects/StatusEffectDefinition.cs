@@ -54,4 +54,17 @@ public class StatusEffectDefinition : ScriptableObject
     public StatusControl BlockedBy => blockedBy;
     public bool BreaksOnDamage => breaksOnDamage;
     public GameObject VisualPrefab => visualPrefab;
+
+    // The controller credits Bleed damage to whoever applied these effects last.
+    public bool DealsDamageOverTime
+    {
+        get
+        {
+            foreach (StatusPeriodicEffect effect in periodicEffects)
+            {
+                if (effect.Resource == PeriodicResource.Damage) return true;
+            }
+            return false;
+        }
+    }
 }

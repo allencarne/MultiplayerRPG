@@ -13,8 +13,6 @@ public abstract class StateMachine : NetworkBehaviour
     public CastBar CastBar;
 
     public CrowdControl CrowdControl;
-    public Buffs Buffs;
-    public DeBuffs DeBuffs;
     public Mobility Mobility;
 
     // Same GameObject. Found the first time it's read if left empty.
@@ -33,6 +31,35 @@ public abstract class StateMachine : NetworkBehaviour
 
     // Losing control (Stun, Incapacitate) cancels the current skill and enters the Stagger state.
     public abstract void Stagger();
+
+    // Cancels a skill that is still in its Cast phase. Unlike Stagger, control isn't lost.
+    public abstract void Interrupt();
+
+    // Server only. The current skill lives on the machine that owns this character (the
+    // player's own machine, or the server for enemies and NPCs), so the interrupt goes there.
+    public void RequestInterrupt()
+    {
+        if (!IsServer)
+        {
+            Debug.LogError($"{name}: RequestInterrupt must run on the server.");
+            return;
+        }
+
+        if (IsOwner)
+        {
+            Interrupt();
+            return;
+        }
+
+        InterruptClientRpc(new ClientRpcParams
+        {
+            Send = new ClientRpcSendParams { TargetClientIds = new[] { OwnerClientId } }
+        });
+    }
+
+    // Only the server can send a ClientRpc, so a client can't interrupt other players.
+    [ClientRpc]
+    void InterruptClientRpc(ClientRpcParams rpcParams = default) => Interrupt();
 
     public void RequestSpawn(SkillContext context, NetworkedSpawnEffect effect)
     {

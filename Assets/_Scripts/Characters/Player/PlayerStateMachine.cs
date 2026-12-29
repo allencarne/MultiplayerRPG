@@ -109,7 +109,7 @@ public class PlayerStateMachine : StateMachine
         thirdPassiveInstance?.FixedUpdatePassive(this);
     }
 
-    public void Interrupt()
+    public override void Interrupt()
     {
         if (PlayerStats.isDead) return;
         if (CurrentSkill == null) return;

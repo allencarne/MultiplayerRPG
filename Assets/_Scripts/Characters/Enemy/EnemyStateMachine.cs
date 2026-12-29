@@ -106,7 +106,7 @@ public class EnemyStateMachine : StateMachine
         passiveInstance = null;
     }
 
-    public void Interrupt()
+    public override void Interrupt()
     {
         if (enemy.stats.isDead) return;
         if (CurrentSkill == null) return;
