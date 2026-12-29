@@ -124,60 +124,6 @@ MonoBehaviour:
   LegsAnimator: {fileID: 0}
   WeaponAnimator: {fileID: 0}
   PrimaryAnimator: {fileID: 3093910716406422695}
---- !u!1 &264842691489351360
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 8359182772611452458}
-  - component: {fileID: 4973694241957413842}
-  m_Layer: 5
-  m_Name: Buff_Regeneration
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!224 &8359182772611452458
-RectTransform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 264842691489351360}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 5476384903931060398}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
-  m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &4973694241957413842
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 264842691489351360}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 47e4e47ef437f5f4d86f1a636c557c02, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  ShowTopMostFoldoutHeaderGroup: 1
-  parentTransform: {fileID: 6306620828023998174}
-  ParticlePrefab: {fileID: 253999956271101294, guid: 9977448cd8fbe9d429ef06ea942e2791, type: 3}
-  stats: {fileID: 878784667173873402}
-  UI_Bar: {fileID: 8671912296722552889}
-  UI_Prefab: {fileID: 435407050109934694, guid: 2ebaaffc2197ecc4e895282f733dce81, type: 3}
 --- !u!1 &574136681238225508
 GameObject:
   m_ObjectHideFlags: 0
@@ -426,7 +372,6 @@ RectTransform:
   - {fileID: 2286257623730072164}
   - {fileID: 7817814744109959044}
   - {fileID: 5904879976324013376}
-  - {fileID: 8359182772611452458}
   m_Father: {fileID: 67878199580936367}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
@@ -1360,9 +1305,6 @@ MonoBehaviour:
   phase: {fileID: 1650357600770331879}
   immune: {fileID: 3907009736199523141}
   immoveable: {fileID: 421064499542268007}
-  regeneration: {fileID: 4973694241957413842}
-  replenishment: {fileID: 0}
-  resurgence: {fileID: 0}
 --- !u!114 &1913103621938294649
 MonoBehaviour:
   m_ObjectHideFlags: 0
