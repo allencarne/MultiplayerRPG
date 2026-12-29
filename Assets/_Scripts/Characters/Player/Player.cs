@@ -1,5 +1,6 @@
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 public class Player : NetworkBehaviour
@@ -19,6 +20,11 @@ public class Player : NetworkBehaviour
     [SerializeField] Canvas playerUI;
     [SerializeField] GameObject cameraPrefab;
     [SerializeField] RectTransform playerUIRect;
+
+    [Header("Testing")]
+    [SerializeField] StatusEffectController statusEffects;
+    [Tooltip("F1 applies this to yourself for 15 seconds. Must be a Buff.")]
+    [SerializeField] StatusEffectDefinition testStatusEffect;
 
     public bool IsInteracting = false;
     public bool CanSellItems = false;
@@ -52,19 +58,16 @@ public class Player : NetworkBehaviour
         // Only allow the owner of this player object to run this code.
         if (!IsOwner) return;
 
-        // FOR TESTING
-        if (Input.GetKeyDown(KeyCode.F1))
-        {
-            //stats.TakeDamage(1, DamageType.Flat, NetworkObject, transform.position);
-            stateMachine.Buffs.haste.StartHaste(1, 15);
-        }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard == null) return;
 
-        // FOR TESTING
-        if (Input.GetKeyDown(KeyCode.F2))
-        {
+        if (keyboard.f1Key.wasPressedThisFrame && statusEffects != null)
+            statusEffects.RequestApplyFromOwner(testStatusEffect, 1, 15f);
+
+        if (keyboard.f2Key.wasPressedThisFrame)
             stateMachine.Buffs.replenishment.StartBuff(1, 5);
-            //stats.GiveHeal(1, HealType.Flat);
-        }
+#endif
     }
 
     void PlayerCamera()

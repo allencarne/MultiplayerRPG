@@ -4,6 +4,7 @@ using UnityEngine;
 
 public class SlowOnTrigger : NetworkBehaviour
 {
+    [SerializeField] StatusEffectDefinition statusEffect;
     public int Stacks;
     public float Duration;
     public NetworkObject attacker;
@@ -24,26 +25,25 @@ public class SlowOnTrigger : NetworkBehaviour
         if (collision.CompareTag("Enemy") && IgnoreEnemy) return;
         if (collision.CompareTag("NPC") && IgnoreNPC) return;
 
-        // Prevent Attacking Self
         NetworkObject objectThatWasHit = collision.GetComponent<NetworkObject>();
-        if (objectThatWasHit != null && objectThatWasHit == attacker) return;
+        if (objectThatWasHit == null || objectThatWasHit == attacker) return;
 
-        // Slow
-        if (!IsRepeatable)
-        {
-            if (slowedObjects.Contains(objectThatWasHit)) return;
-        }
+        if (!IsRepeatable && slowedObjects.Contains(objectThatWasHit)) return;
         slowedObjects.Add(objectThatWasHit);
-        SlowClientRPC(objectThatWasHit, Stacks, Duration);
+
+        ApplyStatusEffect(objectThatWasHit);
     }
 
-    [ClientRpc]
-    void SlowClientRPC(NetworkObjectReference targetRef, int stacks, float duration)
+    // Applied on the server, so it reaches every player, not just the host.
+    void ApplyStatusEffect(NetworkObject target)
     {
-        if (!targetRef.TryGet(out NetworkObject netObj)) return;
-        if (!netObj.IsOwner) return;
+        if (statusEffect == null)
+        {
+            Debug.LogWarning($"{name}: SlowOnTrigger has no Status Effect assigned.");
+            return;
+        }
 
-        ISlowable slowable = netObj.GetComponentInChildren<ISlowable>();
-        if (slowable != null) slowable.StartSlow(stacks, duration);
+        if (target.TryGetComponent(out StatusEffectController status))
+            status.ApplyTimed(statusEffect, Stacks, Duration, attacker);
     }
 }

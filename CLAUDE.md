@@ -93,6 +93,9 @@ The developer prefers not to use static members unless there is a very good reas
 - Changing package versions in `Packages/manifest.json`.
 - Bulk renames or large refactors across many files.
 - Anything in `GeneratedAssets*`.
+- Adding or removing Unity packages, or changing Unity project settings (`ProjectSettings/`, `Packages/`), unless explicitly requested.
+- Renaming serialized fields, components, or ScriptableObject types without considering how existing assets will migrate.
+- Replacing an existing system with a new framework, without explaining the migration impact first.
 
 ## How to work with this developer
 
@@ -100,5 +103,7 @@ The developer prefers not to use static members unless there is a very good reas
 - Reading files, searching the code, and explaining how things work are always fine.
 - Explain the reasoning behind networking and architecture changes in plain language, and call out anything that could cause desync or cheating.
 - Make changes in small, reviewable steps.
+- Preserve unrelated behavior. Avoid speculative refactoring, and keep public API changes to a minimum.
+- Do not modify generated or imported folders (`Library/`, `Temp/`, `Logs/`, `obj/`) unless explicitly requested.
 - When suggesting a larger refactor, describe the plan and its risks first, and wait for a go-ahead.
 - Use targeted searches within the relevant folder; the project is large (about 6,000 C# files under `Assets`).

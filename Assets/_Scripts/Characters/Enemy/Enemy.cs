@@ -24,6 +24,14 @@ public class Enemy : NetworkBehaviour
     [Header("Bools")]
     public bool IsDummy;
 
+    [Header("Kill Rewards")]
+    [Tooltip("A player who kills this enemy gets one stack of each buff it spawned with.")]
+    [SerializeField] StatusEffectDefinition mightReward;
+    [SerializeField] StatusEffectDefinition swiftnessReward;
+    [SerializeField] StatusEffectDefinition alacrityReward;
+    [SerializeField] StatusEffectDefinition protectionReward;
+    [SerializeField, Min(0.1f)] float rewardDuration = 30f;
+
     public override void OnNetworkSpawn()
     {
         if (IsServer)
@@ -110,17 +118,7 @@ public class Enemy : NetworkBehaviour
         PlayerQuest quest = attackerID.GetComponent<PlayerQuest>();
         if (quest != null) UpdateObjectiveClientRpc(ObjectiveType.Kill, Data.Enemy_ID, 1, attackerID.NetworkObjectId, rpcParams);
 
-        if (stateMachine.hasMightOnStart || stateMachine.hasSwiftnessOnStart || stateMachine.hasAlacrityOnStart || stateMachine.hasProtectionOnStart)
-        {
-            StartBuffsClientRPC(
-                attackerID.NetworkObjectId,
-                stateMachine.hasMightOnStart,
-                stateMachine.hasSwiftnessOnStart,
-                stateMachine.hasAlacrityOnStart,
-                stateMachine.hasProtectionOnStart,
-                rpcParams
-            );
-        }
+        GiveKillRewards(attackerID);
 
         EventDeath(attackerID);
         NPCEventParticipation(attackerID);
@@ -226,19 +224,16 @@ public class Enemy : NetworkBehaviour
         }
     }
 
-    [ClientRpc]
-    void StartBuffsClientRPC(ulong attackerNetworkObjectId, bool hasMight, bool hasSwiftness, bool hasAlacrity, bool hasProtection, ClientRpcParams rpcParams = default)
+    // Server only. Players who kill a buffed enemy take its buffs for a while.
+    void GiveKillRewards(NetworkObject killer)
     {
-        if (NetworkManager.Singleton.SpawnManager.SpawnedObjects.TryGetValue(attackerNetworkObjectId, out NetworkObject attackerObject))
-        {
-            PlayerStateMachine sm = attackerObject.GetComponent<PlayerStateMachine>();
-            if (sm == null) return;
+        if (!killer.TryGetComponent(out PlayerStateMachine _)) return;
+        if (!killer.TryGetComponent(out StatusEffectController status)) return;
 
-            if (hasMight) sm.Buffs.might.StartMight(1, 30);
-            if (hasSwiftness) sm.Buffs.swiftness.StartSwiftness(1, 30);
-            if (hasAlacrity) sm.Buffs.alacrity.StartAlacrity(1, 30);
-            if (hasProtection) sm.Buffs.protection.StartProtection(1, 30);
-        }
+        if (stateMachine.hasMightOnStart) status.ApplyTimed(mightReward, 1, rewardDuration, NetworkObject);
+        if (stateMachine.hasSwiftnessOnStart) status.ApplyTimed(swiftnessReward, 1, rewardDuration, NetworkObject);
+        if (stateMachine.hasAlacrityOnStart) status.ApplyTimed(alacrityReward, 1, rewardDuration, NetworkObject);
+        if (stateMachine.hasProtectionOnStart) status.ApplyTimed(protectionReward, 1, rewardDuration, NetworkObject);
     }
 
     [ClientRpc]

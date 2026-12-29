@@ -14,6 +14,7 @@ public class HasteOnTrigger : NetworkBehaviour
     private Dictionary<NetworkObject, CooldownData> cooldownTracker = new Dictionary<NetworkObject, CooldownData>();
 
     [Header("Buff Settings")]
+    [SerializeField] StatusEffectDefinition statusEffect;
     public int Stacks;
     public float Duration;
     public float CooldownDuration;
@@ -57,21 +58,20 @@ public class HasteOnTrigger : NetworkBehaviour
 
         // Send effect RPCs
         SpawnParticleClientRpc();
-        HasteClientRPC(objectThatWasHit, Stacks, Duration);
+        ApplyStatusEffect(objectThatWasHit);
     }
 
-    [ClientRpc]
-    private void HasteClientRPC(NetworkObjectReference targetRef, int stacks, float duration)
+    // Applied on the server, so it reaches every player, not just the host.
+    private void ApplyStatusEffect(NetworkObject target)
     {
-        if (!targetRef.TryGet(out NetworkObject netObj)) return;
-        if (!netObj.IsOwner) return;
-
-        // Cache component lookup if possible
-        IHasteable hasteable = netObj.GetComponentInChildren<IHasteable>();
-        if (hasteable != null)
+        if (statusEffect == null)
         {
-            hasteable.StartHaste(stacks, duration);
+            Debug.LogWarning($"{name}: HasteOnTrigger has no Status Effect assigned.");
+            return;
         }
+
+        if (target.TryGetComponent(out StatusEffectController status))
+            status.ApplyTimed(statusEffect, Stacks, Duration, attacker);
     }
 
     [ClientRpc]

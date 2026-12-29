@@ -8,7 +8,7 @@ public class Consumable : Item
         HealthRegen,
         ManaRegen,
         EnduranceRegen,
-        Buff_Might
+        StatusEffect // was Buff_Might; keep it last, assets store the number
     }
 
     [Header("Consumable Slot")]
@@ -26,6 +26,9 @@ public class Consumable : Item
     [Tooltip("Flat amount for instant restores (mana / endurance)")]
     public float Amount = 0f;
 
+    [Tooltip("For the Status Effect action: the effect to apply, such as Well Fed.")]
+    [SerializeField] StatusEffectDefinition statusEffect;
+
     public override void Use(Inventory _inventory, EquipmentManager _equipmentManager, InventorySlotData slotData)
     {
         _equipmentManager.ConsumableSlots.Equip(slotData);
@@ -33,6 +36,8 @@ public class Consumable : Item
 
     public bool Apply(PlayerStats stats)
     {
+        if (Action == ConsumableAction.StatusEffect) return ApplyStatusEffect(stats);
+
         Buffs buffs = stats.GetComponent<Buffs>();
         if (buffs == null)
         {
@@ -56,14 +61,28 @@ public class Consumable : Item
                 if (buffs.resurgence == null) return false;
                 buffs.resurgence.StartBuff(Stacks, Duration);
                 return true;
-
-            case ConsumableAction.Buff_Might:
-                if (buffs.might == null) return false;
-                buffs.might.StartMight(Stacks, Duration);
-                return true;
         }
 
         return false;
+    }
+
+    // The inventory still lives on the client, so this asks the server (roadmap step 5 moves it).
+    bool ApplyStatusEffect(PlayerStats stats)
+    {
+        if (statusEffect == null)
+        {
+            Debug.LogWarning($"{name}: the Status Effect action has no Status Effect assigned.");
+            return false;
+        }
+
+        if (!stats.TryGetComponent(out StatusEffectController status))
+        {
+            Debug.LogWarning($"{name}: {stats.name} has no StatusEffectController.");
+            return false;
+        }
+
+        status.RequestApplyFromOwner(statusEffect, Stacks, Duration);
+        return true;
     }
 }
 

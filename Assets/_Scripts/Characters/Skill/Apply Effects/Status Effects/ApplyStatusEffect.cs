@@ -1,5 +1,6 @@
 using Unity.Netcode;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 // Applies any status effect. Replaces BuffEffect, DebuffEffect and the per-effect skill effects.
 [CreateAssetMenu(menuName = "Scriptable Objects/Skill/Skill Effects/Status Effect/Apply Status Effect")]
@@ -7,9 +8,9 @@ public class ApplyStatusEffect : ApplyEffect
 {
     [SerializeField] StatusEffectDefinition definition;
     [Tooltip("Intensity effects only. Duration and Refresh effects always count as one stack.")]
-    [SerializeField, Min(1)] int stacks = 1;
+    [SerializeField, Min(1), FormerlySerializedAs("Stacks")] int stacks = 1;
     [Tooltip("Seconds. Capped by the definition's Max Duration.")]
-    [SerializeField, Min(0.1f)] float duration = 5f;
+    [SerializeField, Min(0.1f), FormerlySerializedAs("Duration")] float duration = 5f;
 
     protected override void ApplyTo(NetworkObject target, StateMachine owner, SkillContext ctx)
     {
