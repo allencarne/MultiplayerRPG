@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -9,8 +10,18 @@ public class StatusEffectBarUI : MonoBehaviour
     [SerializeField] Transform iconContainer;
     [SerializeField] StatusEffectIconUI iconPrefab;
 
+    [Header("Shown in this bar")]
+    [SerializeField] bool showBuffs = true;
+    [SerializeField] bool showDebuffs = true;
+    [SerializeField] bool showCrowdControl = true;
+
     readonly List<StatusEffectIconUI> icons = new List<StatusEffectIconUI>();
     int visibleCount;
+
+    public bool HasIcons => visibleCount > 0;
+
+    // Raised only when the bar goes from empty to showing icons, or back (NameplateLift listens).
+    public event Action<bool> HasIconsChanged;
 
     void OnEnable()
     {
@@ -40,6 +51,7 @@ public class StatusEffectBarUI : MonoBehaviour
 
     void Rebuild()
     {
+        bool hadIcons = HasIcons;
         StatusEffectDatabase database = controller.Database;
         visibleCount = 0;
 
@@ -47,13 +59,26 @@ public class StatusEffectBarUI : MonoBehaviour
         {
             StatusEffectNetEntry entry = controller.GetEffect(i);
             StatusEffectDefinition definition = database.Get(entry.DefinitionIndex);
-            if (definition == null || definition.Category == StatusCategory.Hidden) continue;
+            if (definition == null || !IsShown(definition.Category)) continue;
 
             GetIcon(visibleCount).Show(definition, entry);
             visibleCount++;
         }
 
         for (int i = visibleCount; i < icons.Count; i++) icons[i].gameObject.SetActive(false);
+
+        if (hadIcons != HasIcons) HasIconsChanged?.Invoke(HasIcons);
+    }
+
+    bool IsShown(StatusCategory category)
+    {
+        switch (category)
+        {
+            case StatusCategory.Buff: return showBuffs;
+            case StatusCategory.Debuff: return showDebuffs;
+            case StatusCategory.CrowdControl: return showCrowdControl;
+            default: return false; // Hidden
+        }
     }
 
     StatusEffectIconUI GetIcon(int index)
