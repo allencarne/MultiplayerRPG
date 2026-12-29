@@ -2,13 +2,8 @@
 
 public class Buffs : NetworkBehaviour
 {
-    // Haste moved to the StatusEffectController in phase 2. These four stay until phase 3
-    // because champion enemies hold them until death.
-    public Buff_Might might;
-    public Buff_Alacrity alacrity;
-    public Buff_Protection protection;
-    public Buff_Swiftness swiftness;
-
+    // Might, Haste, Swiftness, Alacrity and Protection moved to the StatusEffectController
+    // (phases 2 and 3). The rest move in phases 4 and 5.
     public Buff_Phase phase;
     public Buff_Immune immune;
     public Buff_Immoveable immoveable;
@@ -18,11 +13,6 @@ public class Buffs : NetworkBehaviour
 
     public void PurgeAllDebuffs()
     {
-        might?.PurgeMight();
-        swiftness?.PurgeSwiftness();
-        alacrity?.PurgeAlacrity();
-        protection?.PurgeProtection();
-
         immoveable?.PurgeImmovable();
         immune?.PurgeImmune();
         phase?.PurgePhase();

@@ -1,9 +1,14 @@
+using System;
 using System.Collections.Generic;
 
 // One effect currently on a character, with its stacks. Owns the stacking rules.
+// Timed stacks run out on their own. Linked stacks have no timer: each belongs to a source
+// (a passive grant, a champion roll) that sets and removes them.
 public class ActiveStatusEffect
 {
     readonly List<TimedStack> timedStacks = new List<TimedStack>();
+    readonly List<LinkedStack> linkedStacks = new List<LinkedStack>();
+    int linkedTotal;
 
     public ActiveStatusEffect(StatusEffectDefinition definition)
     {
@@ -12,8 +17,12 @@ public class ActiveStatusEffect
 
     public StatusEffectDefinition Definition { get; }
 
-    // Phase 3 adds linked (condition-based) stacks to this count.
-    public int StackCount => timedStacks.Count;
+    // Timed and linked stacks share the cap. If a source adds linked stacks while the effect is
+    // already full, the extra timed stacks stay but don't count until some run out.
+    public int StackCount => Math.Min(RawStackCount, Definition.MaxStacks);
+    public int LinkedStackCount => linkedTotal;
+    public bool IsEmpty => timedStacks.Count == 0 && linkedTotal == 0;
+    int RawStackCount => timedStacks.Count + linkedTotal;
 
     // When the effect fully ends: the latest-ending stack. 0 when there are no timed stacks.
     public double EndTime => timedStacks.Count > 0 ? timedStacks[IndexOfLongestStack()].EndTime : 0d;
@@ -44,6 +53,29 @@ public class ActiveStatusEffect
         return removedAny;
     }
 
+    // Sets how many stacks one source holds; 0 removes them. Returns true if anything changed.
+    public bool SetLinkedStacks(int linkKey, int stacks)
+    {
+        stacks = Math.Max(0, stacks);
+        int index = IndexOfLink(linkKey);
+        int current = index >= 0 ? linkedStacks[index].Stacks : 0;
+        if (stacks == current) return false;
+
+        if (stacks == 0) linkedStacks.RemoveAt(index);
+        else if (index >= 0) linkedStacks[index] = new LinkedStack(linkKey, stacks);
+        else linkedStacks.Add(new LinkedStack(linkKey, stacks));
+
+        linkedTotal += stacks - current;
+        return true;
+    }
+
+    public bool RemoveTimedStacks()
+    {
+        if (timedStacks.Count == 0) return false;
+        timedStacks.Clear();
+        return true;
+    }
+
     // When full, a new stack replaces the one with the least time left, but only if the new
     // one lasts longer (GW2). A weak, short application never pushes out a strong one.
     bool AddIntensityStacks(int stacks, float duration, double now, ulong applierId)
@@ -53,14 +85,14 @@ public class ActiveStatusEffect
 
         for (int i = 0; i < stacks; i++)
         {
-            if (StackCount < Definition.MaxStacks)
+            if (RawStackCount < Definition.MaxStacks)
             {
                 timedStacks.Add(newStack);
                 changed = true;
                 continue;
             }
 
-            // Only timed stacks can be replaced; linked stacks (phase 3) are never pushed out.
+            // Only timed stacks can be replaced; linked stacks are never pushed out.
             int shortest = IndexOfShortestStack();
             if (shortest < 0 || timedStacks[shortest].EndTime >= newStack.EndTime) break;
 
@@ -106,6 +138,15 @@ public class ActiveStatusEffect
             if (best < 0 || timedStacks[i].EndTime < timedStacks[best].EndTime) best = i;
         }
         return best;
+    }
+
+    int IndexOfLink(int linkKey)
+    {
+        for (int i = 0; i < linkedStacks.Count; i++)
+        {
+            if (linkedStacks[i].LinkKey == linkKey) return i;
+        }
+        return -1;
     }
 
     int IndexOfLongestStack()

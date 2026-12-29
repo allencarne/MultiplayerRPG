@@ -1400,11 +1400,14 @@ MonoBehaviour:
   healthBar: {fileID: 1827727574157614942}
   PatienceBar: {fileID: 724171929062541461}
   IsDummy: 0
-  mightReward: {fileID: 11400000, guid: aaf5d44590ea1e547a56238589d83d58, type: 2}
-  swiftnessReward: {fileID: 11400000, guid: 5d36c814103418b47bab375bafc4e8c5, type: 2}
-  alacrityReward: {fileID: 11400000, guid: 6b7c2b78725fb914f9a66acb7ec2393e, type: 2}
-  protectionReward: {fileID: 11400000, guid: 7ff8f6410365dc44e9bc54cd9e560e84, type: 2}
+  championBuffs:
+  - {fileID: 11400000, guid: aaf5d44590ea1e547a56238589d83d58, type: 2}
+  - {fileID: 11400000, guid: 5d36c814103418b47bab375bafc4e8c5, type: 2}
+  - {fileID: 11400000, guid: 6b7c2b78725fb914f9a66acb7ec2393e, type: 2}
+  - {fileID: 11400000, guid: 7ff8f6410365dc44e9bc54cd9e560e84, type: 2}
+  championChance: 5
   rewardDuration: 30
+  statusEffects: {fileID: 0}
 --- !u!114 &8001761435941154268
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1439,10 +1442,6 @@ MonoBehaviour:
   CanBasic: 1
   CanSpecial: 1
   CanUltimate: 1
-  hasMightOnStart: 0
-  hasSwiftnessOnStart: 0
-  hasAlacrityOnStart: 0
-  hasProtectionOnStart: 0
 --- !u!114 &9147428821795703245
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1469,10 +1468,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   ShowTopMostFoldoutHeaderGroup: 1
-  might: {fileID: 7684883915907997660}
-  alacrity: {fileID: 8941511661260071797}
-  protection: {fileID: 3527603249860578075}
-  swiftness: {fileID: 5072847641006133738}
   phase: {fileID: 1650357600770331879}
   immune: {fileID: 3907009736199523141}
   immoveable: {fileID: 421064499542268007}

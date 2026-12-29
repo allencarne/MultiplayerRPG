@@ -31,12 +31,6 @@ public class EnemyStateMachine : StateMachine
     public bool CanSpecial = true;
     public bool CanUltimate = true;
 
-    [Header("Start Buffs")]
-    public bool hasMightOnStart = false;
-    public bool hasSwiftnessOnStart = false;
-    public bool hasAlacrityOnStart = false;
-    public bool hasProtectionOnStart = false;
-
     public Transform Target { get; set; }
     public Transform SecondTarget { get; set; }
 
@@ -58,36 +52,6 @@ public class EnemyStateMachine : StateMachine
     {
         StartingPosition = transform.position;
         SetState(new EnemySpawnState(this));
-
-        if (!IsServer) return;
-
-        int randomNumber = Random.Range(0, 100);
-        if (randomNumber <= 5)
-        {
-            Buffs.might.StartMight(1, -1);
-            hasMightOnStart = true;
-        }
-
-        int randomNumber2 = Random.Range(0, 100);
-        if (randomNumber2 <= 5)
-        {
-            Buffs.swiftness.StartSwiftness(1, -1);
-            hasSwiftnessOnStart = true;
-        }
-
-        int randomNumber3 = Random.Range(0, 100);
-        if (randomNumber3 <= 5)
-        {
-            Buffs.alacrity.StartAlacrity(1, -1);
-            hasAlacrityOnStart = true;
-        }
-
-        int randomNumber4 = Random.Range(0, 100);
-        if (randomNumber4 <= 5)
-        {
-            Buffs.protection.StartProtection(1, -1);
-            hasProtectionOnStart = true;
-        }
     }
 
     private void Update()

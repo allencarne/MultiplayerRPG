@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -24,13 +25,22 @@ public class Enemy : NetworkBehaviour
     [Header("Bools")]
     public bool IsDummy;
 
-    [Header("Kill Rewards")]
-    [Tooltip("A player who kills this enemy gets one stack of each buff it spawned with.")]
-    [SerializeField] StatusEffectDefinition mightReward;
-    [SerializeField] StatusEffectDefinition swiftnessReward;
-    [SerializeField] StatusEffectDefinition alacrityReward;
-    [SerializeField] StatusEffectDefinition protectionReward;
+    [Header("Champion")]
+    [Tooltip("Each buff here has Champion Chance to be on this enemy from spawn until death. Its killer takes them for Reward Duration.")]
+    [SerializeField] StatusEffectDefinition[] championBuffs;
+    [SerializeField, Range(0f, 100f)] float championChance = 5f;
     [SerializeField, Min(0.1f)] float rewardDuration = 30f;
+    [SerializeField] StatusEffectController statusEffects;
+
+    readonly List<StatusEffectDefinition> activeChampionBuffs = new List<StatusEffectDefinition>();
+    int championLinkKey;
+
+    // Runs after every component's OnNetworkSpawn, the same timing as the old roll.
+    void Start()
+    {
+        if (statusEffects == null) TryGetComponent(out statusEffects);
+        if (IsServer) RollChampionBuffs();
+    }
 
     public override void OnNetworkSpawn()
     {
@@ -119,6 +129,7 @@ public class Enemy : NetworkBehaviour
         if (quest != null) UpdateObjectiveClientRpc(ObjectiveType.Kill, Data.Enemy_ID, 1, attackerID.NetworkObjectId, rpcParams);
 
         GiveKillRewards(attackerID);
+        ClearChampionBuffs();
 
         EventDeath(attackerID);
         NPCEventParticipation(attackerID);
@@ -224,16 +235,36 @@ public class Enemy : NetworkBehaviour
         }
     }
 
-    // Server only. Players who kill a buffed enemy take its buffs for a while.
+    // Server only. Each champion buff is held as a linked stack: no timer, cleared on death.
+    void RollChampionBuffs()
+    {
+        if (statusEffects == null || championBuffs == null) return;
+
+        championLinkKey = statusEffects.CreateLinkKey();
+        foreach (StatusEffectDefinition buff in championBuffs)
+        {
+            if (buff == null || Random.Range(0f, 100f) >= championChance) continue;
+
+            statusEffects.SetLinkedStacks(buff, championLinkKey, 1);
+            activeChampionBuffs.Add(buff);
+        }
+    }
+
+    void ClearChampionBuffs()
+    {
+        if (statusEffects == null) return;
+
+        foreach (StatusEffectDefinition buff in activeChampionBuffs) statusEffects.SetLinkedStacks(buff, championLinkKey, 0);
+        activeChampionBuffs.Clear();
+    }
+
+    // Server only. Players who kill a champion take its buffs for a while.
     void GiveKillRewards(NetworkObject killer)
     {
         if (!killer.TryGetComponent(out PlayerStateMachine _)) return;
         if (!killer.TryGetComponent(out StatusEffectController status)) return;
 
-        if (stateMachine.hasMightOnStart) status.ApplyTimed(mightReward, 1, rewardDuration, NetworkObject);
-        if (stateMachine.hasSwiftnessOnStart) status.ApplyTimed(swiftnessReward, 1, rewardDuration, NetworkObject);
-        if (stateMachine.hasAlacrityOnStart) status.ApplyTimed(alacrityReward, 1, rewardDuration, NetworkObject);
-        if (stateMachine.hasProtectionOnStart) status.ApplyTimed(protectionReward, 1, rewardDuration, NetworkObject);
+        foreach (StatusEffectDefinition buff in activeChampionBuffs) status.ApplyTimed(buff, 1, rewardDuration, NetworkObject);
     }
 
     [ClientRpc]

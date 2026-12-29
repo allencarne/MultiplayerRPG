@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 public class PassiveSkill
@@ -8,6 +9,7 @@ public class PassiveSkill
     int passiveIndex;
     bool onCooldown;
     Action unsubscribe;
+    readonly List<StatusGrantWatcher> grantWatchers = new List<StatusGrantWatcher>();
 
     public PassiveSkill(PassiveSkillData data, int index)
     {
@@ -23,6 +25,8 @@ public class PassiveSkill
         {
             unsubscribe = passiveData.Trigger.Subscribe(owner, () => TryActivate(owner));
         }
+
+        StartStatusGrants(owner);
     }
 
     public virtual void UpdatePassive(StateMachine owner)
@@ -38,6 +42,28 @@ public class PassiveSkill
     {
         unsubscribe?.Invoke();
         unsubscribe = null;
+
+        foreach (StatusGrantWatcher watcher in grantWatchers) watcher.End();
+        grantWatchers.Clear();
+    }
+
+    void StartStatusGrants(StateMachine owner)
+    {
+        IReadOnlyList<StatusEffectGrant> grants = passiveData.StatusGrants;
+        if (grants == null || grants.Count == 0) return;
+
+        if (!owner.TryGetComponent(out StatusEffectController status))
+        {
+            Debug.LogWarning($"{owner.name}: passive {passiveData.name} grants status effects but has no StatusEffectController.");
+            return;
+        }
+
+        for (int i = 0; i < grants.Count; i++)
+        {
+            var watcher = new StatusGrantWatcher(owner, status, grants[i]);
+            grantWatchers.Add(watcher);
+            watcher.Begin();
+        }
     }
 
     protected void TryActivate(StateMachine owner)

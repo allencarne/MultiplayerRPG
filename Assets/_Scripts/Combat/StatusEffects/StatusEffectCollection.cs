@@ -31,6 +31,42 @@ public class StatusEffectCollection
         return effect != null ? effect.StackCount : 0;
     }
 
+    public ActiveStatusEffect GetAt(int index) => effects[index];
+
+    // Sets how many stacks one source holds (0 removes them). Linked stacks have no timer.
+    public void SetLinkedStacks(StatusEffectDefinition definition, int linkKey, int stacks)
+    {
+        if (definition == null) return;
+
+        ActiveStatusEffect effect = Find(definition);
+        if (effect == null)
+        {
+            if (stacks <= 0) return;
+            effect = new ActiveStatusEffect(definition);
+            effects.Add(effect);
+        }
+
+        if (!effect.SetLinkedStacks(linkKey, stacks)) return;
+
+        if (effect.IsEmpty) effects.Remove(effect);
+        EffectChanged?.Invoke(definition);
+    }
+
+    // On death. Linked stacks stay: their source decides when they end.
+    public void RemoveAllTimed()
+    {
+        for (int i = effects.Count - 1; i >= 0; i--)
+        {
+            ActiveStatusEffect effect = effects[i];
+            if (!effect.RemoveTimedStacks()) continue;
+
+            if (effect.IsEmpty) effects.RemoveAt(i);
+            EffectChanged?.Invoke(effect.Definition);
+        }
+
+        NextExpiryTime = double.MaxValue;
+    }
+
     public void ApplyTimed(StatusEffectDefinition definition, int stacks, float duration, double now, ulong applierId)
     {
         if (definition == null || stacks < 1 || !(duration > 0f)) return;
@@ -58,7 +94,7 @@ public class StatusEffectCollection
             ActiveStatusEffect effect = effects[i];
             if (!effect.RemoveExpiredStacks(now)) continue;
 
-            if (effect.StackCount == 0) effects.RemoveAt(i);
+            if (effect.IsEmpty) effects.RemoveAt(i);
             EffectChanged?.Invoke(effect.Definition);
         }
 

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [CreateAssetMenu(menuName = "Scriptable Objects/Skill/Skill Data/Passive Skill")]
@@ -8,6 +9,12 @@ public class PassiveSkillData : SkillData
 
     [Header("Effects")]
     public SkillEffect[] OnActivateEffects;
+
+    [Header("Status Effects While Equipped")]
+    [Tooltip("Held while this passive is equipped and each grant's condition is true.")]
+    [SerializeField] StatusEffectGrant[] statusGrants;
+
+    public IReadOnlyList<StatusEffectGrant> StatusGrants => statusGrants;
 
     public override DamageEffect FindDamageEffect()
     {

@@ -17,6 +17,7 @@ public class StatusEffectController : NetworkBehaviour
     // Server only.
     readonly StatusEffectCollection collection = new StatusEffectCollection();
     readonly Dictionary<StatusEffectDefinition, StatModifier[]> appliedModifiers = new Dictionary<StatusEffectDefinition, StatModifier[]>();
+    int lastLinkKey; // server only
 
     // Raised on every machine whenever the synced list changes (UI and visuals listen).
     public event Action EffectsChanged;
@@ -41,7 +42,8 @@ public class StatusEffectController : NetworkBehaviour
         if (IsServer)
         {
             collection.EffectChanged += HandleEffectChanged;
-            if (stats != null) stats.OnDeath.AddListener(RemoveAll);
+            if (stats != null) stats.OnDeath.AddListener(RemoveTimedStacks);
+            SyncEffectsAddedBeforeSpawn();
         }
 
         // Late joiners: the list already holds everything active, so let the UI build now.
@@ -55,7 +57,7 @@ public class StatusEffectController : NetworkBehaviour
         if (IsServer)
         {
             collection.EffectChanged -= HandleEffectChanged;
-            if (stats != null) stats.OnDeath.RemoveListener(RemoveAll);
+            if (stats != null) stats.OnDeath.RemoveListener(RemoveTimedStacks);
         }
 
         base.OnNetworkDespawn();
@@ -107,6 +109,34 @@ public class StatusEffectController : NetworkBehaviour
     {
         if (!IsServer) return;
         collection.RemoveAll();
+    }
+
+    // Each source of linked stacks gets its own key, so two sources granting the same
+    // effect never overwrite each other.
+    public int CreateLinkKey() => ++lastLinkKey;
+
+    public void SetLinkedStacks(StatusEffectDefinition definition, int linkKey, int stacks)
+    {
+        if (!IsServer)
+        {
+            Debug.LogError($"{name}: SetLinkedStacks must run on the server.");
+            return;
+        }
+
+        if (definition == null || database == null || database.IndexOf(definition) < 0)
+        {
+            Debug.LogError($"{name}: {(definition != null ? definition.name : "null")} isn't in the Status Effect Database.");
+            return;
+        }
+
+        collection.SetLinkedStacks(definition, linkKey, Mathf.Clamp(stacks, 0, StatusEffectDefinition.MaxStackLimit));
+    }
+
+    // Death clears timed stacks. Linked stacks belong to their source, which removes them itself.
+    public void RemoveTimedStacks()
+    {
+        if (!IsServer) return;
+        collection.RemoveAllTimed();
     }
 
     bool CanApply(StatusEffectDefinition definition, int stacks, float duration)
@@ -185,6 +215,13 @@ public class StatusEffectController : NetworkBehaviour
     {
         RefreshModifiers(definition);
         RefreshNetEntry(definition);
+    }
+
+    // Another component's OnNetworkSpawn (an NPC's passive, say) can add effects before this
+    // one starts listening. Push those to the stats and the synced list now.
+    void SyncEffectsAddedBeforeSpawn()
+    {
+        for (int i = 0; i < collection.Count; i++) HandleEffectChanged(collection.GetAt(i).Definition);
     }
 
     // Keeps exactly one combined modifier per stat bonus on CharacterStats, matching the current stacks.
