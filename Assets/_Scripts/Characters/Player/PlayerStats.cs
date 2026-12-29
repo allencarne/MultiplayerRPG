@@ -108,6 +108,18 @@ public class PlayerStats : CharacterStats
         }
     }
 
+    public override float GetBaseValue(StatType stat)
+    {
+        switch (stat)
+        {
+            case StatType.Endurance: return net_BaseEndurance.Value;
+            case StatType.EnduranceRegen: return net_BaseEnduranceRegen.Value;
+            case StatType.Mana: return net_BaseMana.Value;
+            case StatType.ManaRegen: return net_BaseManaRegen.Value;
+            default: return base.GetBaseValue(stat);
+        }
+    }
+
     public void GiveMana(float manaAmount)
     {
         if (!IsServer) return;

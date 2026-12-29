@@ -3139,6 +3139,9 @@ GameObject:
   - component: {fileID: 3227228506341842699}
   - component: {fileID: 203235246342025166}
   - component: {fileID: 673099655325402489}
+  - component: {fileID: 2262561600727255039}
+  - component: {fileID: 7318495564322468640}
+  - component: {fileID: 1701671499380616877}
   m_Layer: 10
   m_Name: NPC
   m_TagString: NPC
@@ -3276,7 +3279,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 206476993
+  GlobalObjectIdHash: 252941149
   InScenePlacedSourceGlobalObjectIdHash: 0
   DeferredDespawnTick: 0
   Ownership: 1
@@ -3432,7 +3435,6 @@ MonoBehaviour:
     m_InternalValue: 0
   isDead: 0
   baseCritBonus: 0.5
-  modifiers: []
   OnDamaged:
     m_PersistentCalls:
       m_Calls: []
@@ -3769,6 +3771,50 @@ MonoBehaviour:
   obstacleLayerMask:
     serializedVersion: 2
     m_Bits: 8
+--- !u!114 &2262561600727255039
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7152011778197999100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 747d8c334a510c94280b3c310cbb47e8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StatusEffectController
+  ShowTopMostFoldoutHeaderGroup: 1
+  database: {fileID: 11400000, guid: d07ffd15d27e82049af4d95139051fec, type: 2}
+  stats: {fileID: 6038468416201059741}
+--- !u!114 &7318495564322468640
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7152011778197999100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ac07c33dd980e1443a2092eaa928648a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StatusEffectVisuals
+  controller: {fileID: 2262561600727255039}
+  visualsParent: {fileID: 4046972822653324019}
+--- !u!114 &1701671499380616877
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7152011778197999100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 122c7f7f6d470c0429ca6baee8fecf51, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StatusEffectBarUI
+  controller: {fileID: 2262561600727255039}
+  iconContainer: {fileID: 6609861775778487684}
+  iconPrefab: {fileID: 8663160471251781542, guid: f3051082f78993f4494cdabf932538ee, type: 3}
 --- !u!1 &8074817158488108185
 GameObject:
   m_ObjectHideFlags: 0

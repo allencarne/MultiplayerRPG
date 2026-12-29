@@ -39,10 +39,12 @@ Unity specifics:
 
 ## Static code: avoid by default
 
-- Do not add `static` fields, properties, methods, or singletons by default.
+The developer prefers not to use static members unless there is a very good reason. Statics that come built into Unity or .NET (`Mathf`, `Time`, `Debug`, `NetworkManager.Singleton`, `string.IsNullOrEmpty`) are fine. New statics of our own, including singletons, are not.
+
+- Do not add `static` fields, properties, methods, classes, or singletons of our own by default. This includes "pure helper" static classes: prefer a plain C# instance class, or a `ScriptableObject` (for example a formula asset), passed in where it's needed.
 - Pass dependencies through the constructor, `[SerializeField]` references, or method parameters. Prefer these over globals.
-- Allowed uses: `const` values, pure stateless helpers (math, extension methods, formatting), and Unity's own static APIs.
-- If a singleton or other global seems necessary, stop and explain why first. Prefer a single scene-owned component referenced explicitly, or an interface injected where it's needed.
+- Allowed without asking: `const` values, and Unity's or .NET's own static APIs.
+- If any new static seems worth it, stop and explain why first, and wait for a yes. Prefer a single scene-owned component referenced explicitly, or an interface injected where it's needed.
 - Do not "fix" existing statics unprompted. Mention them when they're in code you're changing and suggest a plan.
 
 ## Architecture for growth
@@ -86,7 +88,7 @@ Unity specifics:
 ## Ask before doing
 
 - Changing networking topology, the authority model, or saved-data formats.
-- Adding any `static` singleton or global state.
+- Adding any `static` member of our own (singleton, global state, or static helper class).
 - Deleting or renaming scenes, prefabs, or ScriptableObjects that other assets reference.
 - Changing package versions in `Packages/manifest.json`.
 - Bulk renames or large refactors across many files.

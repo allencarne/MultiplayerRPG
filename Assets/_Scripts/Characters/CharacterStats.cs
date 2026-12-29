@@ -268,6 +268,29 @@ public class CharacterStats : NetworkBehaviour, IDamageable, IHealable
 
     public float GetPercentModifier(StatType type, ModSource? source = null) => statBlock.GetPercent(type, source);
 
+    // Base value (no gear or buffs) for any stat. Status effects that scale with a base stat use it,
+    // e.g. Might: +10% of base Power per stack.
+    public virtual float GetBaseValue(StatType stat)
+    {
+        switch (stat)
+        {
+            case StatType.Health: return net_BaseHealth.Value;
+            case StatType.HealthRegen: return net_BaseHealthRegen.Value;
+            case StatType.Recharge: return net_BaseCDR.Value;
+            case StatType.Dexterity: return net_BaseAS.Value;
+            case StatType.Precision: return net_BasePrecision.Value;
+            case StatType.Ferocity: return net_BaseFerocity.Value;
+            case StatType.Power: return net_BaseDamage.Value;
+            case StatType.Vamp: return net_BaseVamp.Value;
+            case StatType.Armor: return net_BaseArmor.Value;
+            case StatType.Lethality: return net_BaseLethality.Value;
+            case StatType.Speed: return net_BaseSpeed.Value;
+            default:
+                Debug.LogWarning($"{name}: {GetType().Name} has no base value for {stat}.");
+                return 0f;
+        }
+    }
+
     // Copies the networked base value into the block before reading, so the total is right
     // no matter when or where the base was last written (server or client, before or after spawn).
     protected float GetTotal(StatType stat, NetworkVariable<float> baseValue)
