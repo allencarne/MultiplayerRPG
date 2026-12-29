@@ -12,8 +12,7 @@ public class PlayerDeathState : PlayerState
         // Prevents attacking while dead
         owner.IsAttacking = false;
 
-        // Clear all buffs and debuffs
-        owner.Buffs.PurgeAllDebuffs();
+        // Clear debuffs. Status effects clear themselves on death (StatusEffectController).
         owner.DeBuffs.CleanseAllDebuffs();
 
         // Play death animation

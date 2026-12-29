@@ -8,13 +8,7 @@ public class CrowdControl : NetworkBehaviour
     // Silence, Disarm and Immobilize since phase 5.
     [SerializeField] StateMachine stateMachine;
 
-    // Phase 5 cleanup removes disarm, silence, immobilize, stun and incapacitate (the old
-    // skill effect scripts still reference them until then). Displacement moves in phase 6.
-    public CC_Disarm disarm;
-    public CC_Silence silence;
-    public CC_Immobilize immobilize;
-    public CC_Stun stun;
-    public CC_Incapacitate incapacitate;
+    // Displacement and Interrupt move to status effects in phase 6.
     public CC_KnockBack knockBack;
     public CC_KnockUp knockUp;
     public CC_Pull pull;
