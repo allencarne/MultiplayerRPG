@@ -14,9 +14,8 @@ public class PlayerRollState : PlayerState
         // IsRolling
         owner.IsRolling = true;
 
-        // Buffs
-        owner.Buffs.immune.StartImmune(rollDuration);
-        owner.Buffs.immoveable.StartImmovable(rollDuration);
+        // Immune + Immoveable, applied by the server
+        owner.RequestRollProtection();
 
         // Endurance
         owner.EnduranceBar.SpendEndurance(50);

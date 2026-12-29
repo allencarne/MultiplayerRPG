@@ -17,8 +17,22 @@ public abstract class StateMachine : NetworkBehaviour
     public DeBuffs DeBuffs;
     public Mobility Mobility;
 
+    // Same GameObject. Found the first time it's read if left empty.
+    [SerializeField] StatusEffectController statusEffects;
+    public StatusEffectController StatusEffects
+    {
+        get
+        {
+            if (statusEffects == null) statusEffects = GetComponent<StatusEffectController>();
+            return statusEffects;
+        }
+    }
+
     public virtual Vector2 CurrentMoveInput => Vector2.zero;
     protected abstract ActiveSkillData GetSkillData(ActiveSkillData.SkillType type, int index);
+
+    // Losing control (Stun, Incapacitate) cancels the current skill and enters the Stagger state.
+    public abstract void Stagger();
 
     public void RequestSpawn(SkillContext context, NetworkedSpawnEffect effect)
     {

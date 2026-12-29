@@ -115,7 +115,7 @@ public class NPCStateMachine : StateMachine
         CurrentSkill.DoneState(false, this);
     }
 
-    public void Stagger()
+    public override void Stagger()
     {
         if (npc.stats.isDead) return;
 
@@ -189,7 +189,7 @@ public class NPCStateMachine : StateMachine
 
     public void MoveTowardsTarget(Vector2 _targetPos)
     {
-        if (CrowdControl.immobilize.IsImmobilized) return;
+        if (!StatusEffects.CanMove) return;
 
         float distanceToTarget = Vector2.Distance(transform.position, _targetPos);
 

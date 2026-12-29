@@ -41,7 +41,7 @@ public class PatrolIdleState : NPCState
 
     public override void FixedUpdateState()
     {
-        if (owner.CrowdControl.immobilize.IsImmobilized) return;
+        if (!owner.StatusEffects.CanMove) return;
 
         // Get the next waypoint
         Vector2 target = owner.npc.Data.waypoints[owner.PatrolIndex];

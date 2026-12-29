@@ -60,8 +60,7 @@ public class DamageOnTrigger : NetworkBehaviour
         if (objectThatWasHit != null && objectThatWasHit == attacker) return;
 
         // Immune
-        Buffs buffs = collision.GetComponent<Buffs>();
-        if (buffs != null && buffs.immune.net_IsImmune.Value) return;
+        if (collision.TryGetComponent(out StatusEffectController status) && status.Has(StatusControl.Immune)) return;
 
         IDamageable damageable = collision.GetComponent<IDamageable>();
         if (damageable != null)

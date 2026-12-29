@@ -28,6 +28,14 @@ public class StatusEffectDefinition : ScriptableObject
     [Header("Over time (every second, per stack)")]
     [SerializeField] StatusPeriodicEffect[] periodicEffects = new StatusPeriodicEffect[0];
 
+    [Header("Control")]
+    [Tooltip("What this effect does to the character while it is active.")]
+    [SerializeField] StatusControl control;
+    [Tooltip("Can't be applied while the target has any of these. Example: Stun is blocked by Immoveable.")]
+    [SerializeField] StatusControl blockedBy;
+    [Tooltip("Timed stacks end when the character takes damage (Incapacitate).")]
+    [SerializeField] bool breaksOnDamage;
+
     [Header("Visuals")]
     [Tooltip("Optional. Spawned on the character on every machine while the effect is active.")]
     [SerializeField] GameObject visualPrefab;
@@ -42,5 +50,8 @@ public class StatusEffectDefinition : ScriptableObject
     public float MaxDuration => maxDuration;
     public IReadOnlyList<StatusStatModifier> StatModifiers => statModifiers;
     public IReadOnlyList<StatusPeriodicEffect> PeriodicEffects => periodicEffects;
+    public StatusControl Control => control;
+    public StatusControl BlockedBy => blockedBy;
+    public bool BreaksOnDamage => breaksOnDamage;
     public GameObject VisualPrefab => visualPrefab;
 }

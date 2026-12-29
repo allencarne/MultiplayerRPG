@@ -98,7 +98,7 @@ public class NPCChaseState : NPCState
 
         if (distanceToTarget <= owner.npc.Data.UltimateRadius)
         {
-            if (owner.CanUltimate && !owner.CrowdControl.silence.IsSilenced)
+            if (owner.CanUltimate && owner.StatusEffects.CanCast)
             {
                 owner.IsAttacking = true;
                 owner.CanUltimate = false;
@@ -109,7 +109,7 @@ public class NPCChaseState : NPCState
 
         if (distanceToTarget <= owner.npc.Data.SpecialRadius)
         {
-            if (owner.CanMobility && !owner.CrowdControl.silence.IsSilenced)
+            if (owner.CanMobility && owner.StatusEffects.CanCast)
             {
                 owner.IsAttacking = true;
                 owner.CanMobility = false;
@@ -120,7 +120,7 @@ public class NPCChaseState : NPCState
 
         if (distanceToTarget <= owner.npc.Data.BasicRadius)
         {
-            if (owner.CanBasic && !owner.CrowdControl.disarm.IsDisarmed)
+            if (owner.CanBasic && owner.StatusEffects.CanAttack)
             {
                 owner.IsAttacking = true;
                 owner.CanBasic = false;

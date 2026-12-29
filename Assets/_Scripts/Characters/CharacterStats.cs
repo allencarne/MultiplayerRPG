@@ -63,6 +63,9 @@ public class CharacterStats : NetworkBehaviour, IDamageable, IHealable, IStatTot
     // NetworkLists must be created here (at declaration), not in OnNetworkSpawn.
     readonly NetworkList<StatModifier> netModifiers = new NetworkList<StatModifier>();
 
+    // Same GameObject. Found on spawn if left empty; TakeDamage reads it for Immune.
+    [SerializeField] StatusEffectController statusEffects;
+
     [Header("Events")]
     [HideInInspector] public UnityEvent<float> OnDamaged;
     [HideInInspector] public UnityEvent<int, HitType, NetworkObject> OnHitTaken;
@@ -77,6 +80,8 @@ public class CharacterStats : NetworkBehaviour, IDamageable, IHealable, IStatTot
     public override void OnNetworkSpawn()
     {
         base.OnNetworkSpawn();
+
+        if (statusEffects == null) statusEffects = GetComponent<StatusEffectController>();
 
         // The server (and host) changes its StackBlock directly in AddModifier/RemoveModifier.
         if (IsServer) return;
@@ -113,8 +118,7 @@ public class CharacterStats : NetworkBehaviour, IDamageable, IHealable, IStatTot
         if (isDead) return 0;
 
         // Don't take Damage if Immune
-        Buffs buffs = GetComponent<Buffs>();
-        if (buffs != null && buffs.immune != null && buffs.immune.net_IsImmune.Value) return 0;
+        if (statusEffects != null && statusEffects.Has(StatusControl.Immune)) return 0;
 
         // Try to find CharacterStats on the object that dealt the damage
         CharacterStats attackerStats = null;

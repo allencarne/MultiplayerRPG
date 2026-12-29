@@ -2713,6 +2713,7 @@ GameObject:
   - component: {fileID: 7318495564322468640}
   - component: {fileID: 1701671499380616877}
   - component: {fileID: 5664632286366845342}
+  - component: {fileID: 8727046050148947419}
   m_Layer: 10
   m_Name: NPC
   m_TagString: NPC
@@ -3006,6 +3007,7 @@ MonoBehaviour:
     m_InternalValue: 0
   isDead: 0
   baseCritBonus: 0.5
+  statusEffects: {fileID: 0}
   OnDamaged:
     m_PersistentCalls:
       m_Calls: []
@@ -3090,6 +3092,7 @@ MonoBehaviour:
   Buffs: {fileID: 6674310060799249892}
   DeBuffs: {fileID: 5438906521032660789}
   Mobility: {fileID: 3227228506341842699}
+  statusEffects: {fileID: 0}
   IsEnemyInRange: 0
   IsAttacking: 0
   isResetting: 0
@@ -3246,6 +3249,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   ShowTopMostFoldoutHeaderGroup: 1
+  stateMachine: {fileID: 0}
   disarm: {fileID: 3242486336029305453}
   silence: {fileID: 3624312820601236351}
   immobilize: {fileID: 4395231976278378374}
@@ -3390,6 +3394,19 @@ MonoBehaviour:
   combat: {fileID: 203235246342025166}
   statusEffects: {fileID: 2262561600727255039}
   restingEffect: {fileID: 11400000, guid: 53ba6a04de8d46044b08e5a42b429240, type: 2}
+--- !u!114 &8727046050148947419
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7152011778197999100}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e74f9567f34208469a297cef4574c94, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WallPhasing
+  stateMachine: {fileID: 0}
 --- !u!1 &8182805225150834440
 GameObject:
   m_ObjectHideFlags: 0

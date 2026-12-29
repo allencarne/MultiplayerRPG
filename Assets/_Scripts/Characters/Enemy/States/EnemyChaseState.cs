@@ -70,7 +70,7 @@ public class EnemyChaseState : EnemyState
 
         if (distanceToTarget <= owner.enemy.Data.UltimateRadius)
         {
-            if (owner.CanUltimate && !owner.CrowdControl.silence.IsSilenced)
+            if (owner.CanUltimate && owner.StatusEffects.CanCast)
             {
                 owner.IsAttacking = true;
                 owner.CanUltimate = false;
@@ -81,7 +81,7 @@ public class EnemyChaseState : EnemyState
 
         if (distanceToTarget <= owner.enemy.Data.SpecialRadius)
         {
-            if (owner.CanSpecial && !owner.CrowdControl.silence.IsSilenced)
+            if (owner.CanSpecial && owner.StatusEffects.CanCast)
             {
                 owner.IsAttacking = true;
                 owner.CanSpecial = false;
@@ -92,7 +92,7 @@ public class EnemyChaseState : EnemyState
 
         if (distanceToTarget <= owner.enemy.Data.BasicRadius)
         {
-            if (owner.CanBasic && !owner.CrowdControl.disarm.IsDisarmed)
+            if (owner.CanBasic && owner.StatusEffects.CanAttack)
             {
                 owner.IsAttacking = true;
                 owner.CanBasic = false;

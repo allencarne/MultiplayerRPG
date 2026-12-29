@@ -118,7 +118,7 @@ public class EnemyStateMachine : StateMachine
         CurrentSkill.DoneState(false, this);
     }
 
-    public void Stagger()
+    public override void Stagger()
     {
         if (enemy.stats.isDead) return;
 
@@ -236,7 +236,7 @@ public class EnemyStateMachine : StateMachine
 
     public void MoveTowardsTarget(Vector2 _targetPos, bool isReset = false)
     {
-        if (CrowdControl.immobilize.IsImmobilized) return;
+        if (!StatusEffects.CanMove) return;
 
         float distanceToTarget = Vector2.Distance(transform.position, _targetPos);
 

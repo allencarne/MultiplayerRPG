@@ -27,7 +27,7 @@ public class PlayerIdleState : PlayerState
         // Transition to Move State
         if (owner.Input.MoveInput != Vector2.zero)
         {
-            if (!owner.CrowdControl.immobilize.IsImmobilized)
+            if (owner.StatusEffects.CanMove)
             {
                 owner.SetState(new PlayerRunState(owner));
             }

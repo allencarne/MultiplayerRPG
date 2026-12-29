@@ -27,8 +27,21 @@ public class StatusEffectController : NetworkBehaviour
     readonly ResourceTicker enduranceTicker = new ResourceTicker();
     double nextTickTime;
 
+    // Every machine: the combined control flags of all active effects, rebuilt from the synced list.
+    readonly StatusControlState control = new StatusControlState();
+
     // Raised on every machine whenever the synced list changes (UI and visuals listen).
     public event Action EffectsChanged;
+
+    // Raised on every machine when the control flags change: old flags first, then new flags.
+    public event Action<StatusControl, StatusControl> ControlChanged;
+
+    public StatusControl ControlFlags => control.Flags;
+    public bool HasControl => control.HasControl;
+    public bool CanMove => control.CanMove;
+    public bool CanCast => control.CanCast;
+    public bool CanAttack => control.CanAttack;
+    public bool Has(StatusControl flags) => control.Has(flags);
 
     public StatusEffectDatabase Database => database;
     public int EffectCount => netEffects.Count;
@@ -50,11 +63,17 @@ public class StatusEffectController : NetworkBehaviour
         if (IsServer)
         {
             collection.EffectChanged += HandleEffectChanged;
-            if (stats != null) stats.OnDeath.AddListener(RemoveTimedStacks);
+            if (stats != null)
+            {
+                stats.OnDeath.AddListener(RemoveTimedStacks);
+                stats.OnDamaged.AddListener(HandleDamaged);
+            }
             SyncEffectsAddedBeforeSpawn();
         }
 
-        // Late joiners: the list already holds everything active, so let the UI build now.
+        // Late joiners: the list already holds everything active, but its first sync raises no
+        // OnListChanged. Build the flags and UI now; no ControlChanged, nothing new happened.
+        RecalculateControl(false);
         EffectsChanged?.Invoke();
     }
 
@@ -65,7 +84,11 @@ public class StatusEffectController : NetworkBehaviour
         if (IsServer)
         {
             collection.EffectChanged -= HandleEffectChanged;
-            if (stats != null) stats.OnDeath.RemoveListener(RemoveTimedStacks);
+            if (stats != null)
+            {
+                stats.OnDeath.RemoveListener(RemoveTimedStacks);
+                stats.OnDamaged.RemoveListener(HandleDamaged);
+            }
         }
 
         base.OnNetworkDespawn();
@@ -153,6 +176,13 @@ public class StatusEffectController : NetworkBehaviour
         collection.RemoveAllTimed();
     }
 
+    // Incapacitate and anything else marked Breaks On Damage ends on the first real hit.
+    void HandleDamaged(float amount)
+    {
+        if (amount <= 0f) return;
+        collection.RemoveTimedBrokenByDamage();
+    }
+
     bool CanApply(StatusEffectDefinition definition, int stacks, float duration)
     {
         if (definition == null)
@@ -172,6 +202,9 @@ public class StatusEffectController : NetworkBehaviour
             Debug.LogWarning($"{name}: ignored {definition.name} with {stacks} stacks for {duration}s.");
             return false;
         }
+
+        // Designed behaviour, not an error: a Stun on an Immoveable character simply does nothing.
+        if (control.IsBlocked(definition)) return false;
 
         return stats == null || !stats.isDead;
     }
@@ -338,7 +371,28 @@ public class StatusEffectController : NetworkBehaviour
         return -1;
     }
 
-    void HandleNetEffectsChanged(NetworkListEvent<StatusEffectNetEntry> change) => EffectsChanged?.Invoke();
+    void HandleNetEffectsChanged(NetworkListEvent<StatusEffectNetEntry> change)
+    {
+        RecalculateControl(true);
+        EffectsChanged?.Invoke();
+    }
+
+    // Built from the synced list, so the server and every client get the same flags from one path.
+    void RecalculateControl(bool raiseEvent)
+    {
+        StatusControl flags = StatusControl.None;
+        if (database != null)
+        {
+            for (int i = 0; i < netEffects.Count; i++)
+            {
+                StatusEffectDefinition definition = database.Get(netEffects[i].DefinitionIndex);
+                if (definition != null) flags |= definition.Control;
+            }
+        }
+
+        StatusControl oldFlags = control.Flags;
+        if (control.Set(flags) && raiseEvent) ControlChanged?.Invoke(oldFlags, flags);
+    }
 
     #endregion
 }

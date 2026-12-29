@@ -48,7 +48,7 @@ public class EnemyWanderState : EnemyState
 
     public override void FixedUpdateState()
     {
-        if (owner.CrowdControl.immobilize.IsImmobilized) return;
+        if (!owner.StatusEffects.CanMove) return;
 
         if (owner.IsServer)
         {

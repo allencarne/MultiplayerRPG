@@ -23416,6 +23416,7 @@ GameObject:
   - component: {fileID: 7147221171574225819}
   - component: {fileID: 3177852366586673322}
   - component: {fileID: 5974961655599886931}
+  - component: {fileID: 6469979560427899778}
   m_Layer: 6
   m_Name: Prefab_Player
   m_TagString: Player
@@ -24236,6 +24237,7 @@ MonoBehaviour:
     m_InternalValue: 0
   isDead: 0
   baseCritBonus: 0.5
+  statusEffects: {fileID: 0}
   OnDamaged:
     m_PersistentCalls:
       m_Calls: []
@@ -24457,6 +24459,7 @@ MonoBehaviour:
   Buffs: {fileID: 1521853271822668813}
   DeBuffs: {fileID: 263776561653739863}
   Mobility: {fileID: 8560715399392518864}
+  statusEffects: {fileID: 0}
   setSkills: {fileID: 7132758807145908574}
   skills: {fileID: 0}
   coolDownTracker:
@@ -24473,6 +24476,9 @@ MonoBehaviour:
   playerInput: {fileID: 2155053313424514762}
   Indicator: {fileID: 8456314716194012628}
   consumableSlots: {fileID: 5484101881058937905}
+  rollImmune: {fileID: 11400000, guid: c878c3945ebec634180948a56e1a6681, type: 2}
+  rollImmoveable: {fileID: 11400000, guid: a1932fdab8b47aa4498fe8589c124ff9, type: 2}
+  rollProtectionDuration: 0.6
   LastMoveDirection: {x: 0, y: 0}
   CanRoll: 1
   IsRolling: 0
@@ -24743,6 +24749,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   ShowTopMostFoldoutHeaderGroup: 1
+  stateMachine: {fileID: 0}
   disarm: {fileID: 8938425498417698410}
   silence: {fileID: 3353144369877275943}
   immobilize: {fileID: 1244825112377662710}
@@ -24887,6 +24894,22 @@ MonoBehaviour:
   combat: {fileID: 9030425613106665501}
   statusEffects: {fileID: 310126612467091643}
   restingEffect: {fileID: 11400000, guid: 53ba6a04de8d46044b08e5a42b429240, type: 2}
+--- !u!114 &6469979560427899778
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2910263212190248897}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e74f9567f34208469a297cef4574c94, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WallPhasing
+  stateMachine: {fileID: 0}
+  wallLayers:
+    serializedVersion: 2
+    m_Bits: 8
 --- !u!1 &2913849871181157441
 GameObject:
   m_ObjectHideFlags: 0

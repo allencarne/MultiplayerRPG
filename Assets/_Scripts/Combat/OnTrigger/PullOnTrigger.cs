@@ -25,8 +25,7 @@ public class PullOnTrigger : NetworkBehaviour
         if (objectThatWasHit != null && objectThatWasHit == attacker) return;
 
         // Skip Immovable
-        Buffs buffs = collision.GetComponent<Buffs>();
-        if (buffs != null && buffs.immoveable.net_IsImmovable.Value) return;
+        if (collision.TryGetComponent(out StatusEffectController status) && status.Has(StatusControl.Immoveable)) return;
 
         // Pull
         IPullable pullable = collision.GetComponentInChildren<IPullable>();

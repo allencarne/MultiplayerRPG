@@ -35,6 +35,12 @@ public class PlayerStateMachine : StateMachine
     public Indicator Indicator;
     [SerializeField] ConsumableSlots consumableSlots;
 
+    [Header("Roll")]
+    [SerializeField] StatusEffectDefinition rollImmune;
+    [SerializeField] StatusEffectDefinition rollImmoveable;
+    [Tooltip("Seconds. Matches the roll's length in PlayerRollState.")]
+    [SerializeField, Min(0.1f)] float rollProtectionDuration = 0.6f;
+
     [Header("Variables")]
     [HideInInspector] public Vector2 LastMoveDirection = Vector2.zero;
     public override Vector2 CurrentMoveInput => Input.MoveInput;
@@ -115,7 +121,7 @@ public class PlayerStateMachine : StateMachine
         CurrentSkill.DoneState(false, this);
     }
 
-    public void Stagger()
+    public override void Stagger()
     {
         if (PlayerStats.isDead) return;
 
@@ -147,6 +153,33 @@ public class PlayerStateMachine : StateMachine
         }
     }
 
+    // The roll's Immune and Immoveable are applied by the server, for the server's own duration,
+    // so a modified client can't give itself longer protection. Endurance is still checked on
+    // the client until actions are validated on the server (roadmap step 4).
+    public void RequestRollProtection()
+    {
+        if (IsServer) ApplyRollProtection();
+        else RollProtectionServerRpc();
+    }
+
+    // [ServerRpc] requires ownership by default: only this player's own client can call it.
+    [ServerRpc]
+    void RollProtectionServerRpc() => ApplyRollProtection();
+
+    void ApplyRollProtection()
+    {
+        if (PlayerStats.isDead) return;
+
+        if (StatusEffects == null || rollImmune == null || rollImmoveable == null)
+        {
+            Debug.LogWarning($"{name}: roll protection isn't set up (Status Effects, Roll Immune or Roll Immoveable is missing).");
+            return;
+        }
+
+        StatusEffects.ApplyTimed(rollImmune, 1, rollProtectionDuration, NetworkObject);
+        StatusEffects.ApplyTimed(rollImmoveable, 1, rollProtectionDuration, NetworkObject);
+    }
+
     public void BasicAbility()
     {
         if (!IsFullySpawned) return;
@@ -155,7 +188,7 @@ public class PlayerStateMachine : StateMachine
         if (!Equipment.IsWeaponEquipped) return;
         if (player.BasicIndex < 0) return;
         if (player.BasicIndex >= skills.basicAbilities.Length) return;
-        if (CrowdControl.disarm.IsDisarmed) return;
+        if (!StatusEffects.CanAttack) return;
 
         if (Input.BasicAbilityInput)
         {
@@ -174,7 +207,7 @@ public class PlayerStateMachine : StateMachine
         if (!Equipment.IsWeaponEquipped) return;
         if (player.OffensiveIndex < 0) return;
         if (player.OffensiveIndex >= skills.offensiveAbilities.Length) return;
-        if (CrowdControl.silence.IsSilenced) return;
+        if (!StatusEffects.CanCast) return;
 
         if (!TryAcquireOrHoldLock("Offensive", Input.IsOffensiveHeld))
         {
@@ -214,7 +247,7 @@ public class PlayerStateMachine : StateMachine
         if (!Equipment.IsWeaponEquipped) return;
         if (player.MobilityIndex < 0) return;
         if (player.MobilityIndex >= skills.mobilityAbilities.Length) return;
-        if (CrowdControl.silence.IsSilenced) return;
+        if (!StatusEffects.CanCast) return;
 
         if (!TryAcquireOrHoldLock("Mobility", Input.IsMobilityHeld))
         {
@@ -254,7 +287,7 @@ public class PlayerStateMachine : StateMachine
         if (!Equipment.IsWeaponEquipped) return;
         if (player.DefensiveIndex < 0) return;
         if (player.DefensiveIndex >= skills.defensiveAbilities.Length) return;
-        if (CrowdControl.silence.IsSilenced) return;
+        if (!StatusEffects.CanCast) return;
 
         if (!TryAcquireOrHoldLock("Defensive", Input.IsDefensiveHeld))
         {
@@ -294,7 +327,7 @@ public class PlayerStateMachine : StateMachine
         if (!Equipment.IsWeaponEquipped) return;
         if (player.UtilityIndex < 0) return;
         if (player.UtilityIndex >= skills.utilityAbilities.Length) return;
-        if (CrowdControl.silence.IsSilenced) return;
+        if (!StatusEffects.CanCast) return;
 
         if (!TryAcquireOrHoldLock("Utility", Input.IsUtilityHeld))
         {
@@ -334,7 +367,7 @@ public class PlayerStateMachine : StateMachine
         if (!Equipment.IsWeaponEquipped) return;
         if (player.UltimateIndex < 0) return;
         if (player.UltimateIndex >= skills.ultimateAbilities.Length) return;
-        if (CrowdControl.silence.IsSilenced) return;
+        if (!StatusEffects.CanCast) return;
 
         if (!TryAcquireOrHoldLock("Ultimate", Input.IsUltimateHeld))
         {
@@ -518,7 +551,7 @@ public class PlayerStateMachine : StateMachine
         if (lockedSkillSlot == null)
         {
             if (isHeldPhysically) lockedSkillSlot = slotName;
-            return true; // no one else owns it — this slot may proceed
+            return true; // no one else owns it â€” this slot may proceed
         }
         return lockedSkillSlot == slotName;
     }

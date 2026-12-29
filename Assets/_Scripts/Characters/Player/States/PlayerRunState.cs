@@ -29,7 +29,7 @@ public class PlayerRunState : PlayerState
         owner.FoodAbility();
 
         // If we become immobilized, stop moving and switch to idle
-        if (owner.CrowdControl.immobilize.IsImmobilized)
+        if (!owner.StatusEffects.CanMove)
         {
             owner.SetState(new PlayerIdleState(owner));
         }

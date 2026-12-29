@@ -20,11 +20,8 @@ public class ApplyStatusEffect : ApplyEffect
             return;
         }
 
-        if (!target.TryGetComponent(out StatusEffectController status))
-        {
-            Debug.LogWarning($"{name}: {target.name} has no StatusEffectController.");
-            return;
-        }
+        // Hitboxes also touch coins, projectiles and skill effects. Only characters take status effects.
+        if (!target.TryGetComponent(out StatusEffectController status)) return;
 
         // Impact effects already run on the server. Player Cast/Action/Recovery effects run on
         // the owner's machine and must ask the server instead.

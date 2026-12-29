@@ -67,6 +67,26 @@ public class StatusEffectCollection
         NextExpiryTime = double.MaxValue;
     }
 
+    // When the character takes damage: ends effects marked Breaks On Damage (Incapacitate).
+    // Linked stacks stay, because a passive owns those. Returns true if anything ended.
+    public bool RemoveTimedBrokenByDamage()
+    {
+        bool removedAny = false;
+        for (int i = effects.Count - 1; i >= 0; i--)
+        {
+            ActiveStatusEffect effect = effects[i];
+            if (!effect.Definition.BreaksOnDamage) continue;
+            if (!effect.RemoveTimedStacks()) continue;
+
+            if (effect.IsEmpty) effects.RemoveAt(i);
+            EffectChanged?.Invoke(effect.Definition);
+            removedAny = true;
+        }
+
+        if (removedAny) UpdateNextExpiryTime();
+        return removedAny;
+    }
+
     // One second of every over-time effect, added into amounts (indexed by PeriodicResource).
     public void AddPeriodicAmounts(IStatTotals stats, float[] amounts)
     {

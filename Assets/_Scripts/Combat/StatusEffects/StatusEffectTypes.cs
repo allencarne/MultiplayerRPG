@@ -28,3 +28,17 @@ public enum PeriodicResource
     Mana,
     Endurance   // Bleed (damage) is added later; only ever add values at the end
 }
+
+// What an effect does to its character's control. Several can be picked in the Inspector.
+[System.Flags]
+public enum StatusControl
+{
+    None = 0,
+    Stunned = 1 << 0,       // Stun, Incapacitate: no moving, casting or attacking; enters Stagger
+    Immobilized = 1 << 1,   // can't move
+    Silenced = 1 << 2,      // no skills except basic attacks
+    Disarmed = 1 << 3,      // no basic attacks
+    Immune = 1 << 4,        // takes no damage
+    Immoveable = 1 << 5,    // blocks effects that list it under Blocked By, and displacement
+    Phasing = 1 << 6        // passes through walls (WallPhasing)
+}
