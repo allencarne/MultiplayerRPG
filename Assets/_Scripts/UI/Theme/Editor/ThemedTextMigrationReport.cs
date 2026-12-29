@@ -1,49 +1,68 @@
 using System.Collections.Generic;
 using System.Text;
 
-/// <summary>Collects what the Themed Text Migrator found or changed, for the Inspector report.</summary>
+/// <summary>Collects what a Themed Text Migrator pass found or changed, for the Inspector report.</summary>
 public class ThemedTextMigrationReport
 {
+    private readonly string previewVerb;
+    private readonly string applyVerb;
     private readonly bool isApply;
     private readonly List<string> changedFiles = new List<string>();
-    private readonly List<string> materialPresetTexts = new List<string>();
-    private readonly SortedSet<string> uncoveredPrefabs = new SortedSet<string>();
     private readonly List<string> failedSaves = new List<string>();
-    private int addedCount;
-    private int otherFontCount;
+    private readonly List<string> sectionOrder = new List<string>();
+    private readonly Dictionary<string, SortedSet<string>> sections = new Dictionary<string, SortedSet<string>>();
+    private readonly List<string> counterOrder = new List<string>();
+    private readonly Dictionary<string, int> counters = new Dictionary<string, int>();
+    private int changedCount;
     private bool wasCancelled;
 
-    public ThemedTextMigrationReport(bool isApply)
+    public ThemedTextMigrationReport(string previewVerb, string applyVerb, bool isApply)
     {
+        this.previewVerb = previewVerb;
+        this.applyVerb = applyVerb;
         this.isApply = isApply;
     }
 
     public void NoteChangedFile(string path, int count)
     {
         changedFiles.Add($"{path}: {count}");
-        addedCount += count;
+        changedCount += count;
     }
 
-    public void NoteMaterialPreset(string path, string objectName, string materialName)
+    public void AddLine(string section, string line)
     {
-        materialPresetTexts.Add($"{path} > {objectName} ({materialName})");
+        if (!sections.TryGetValue(section, out SortedSet<string> lines))
+        {
+            lines = new SortedSet<string>();
+            sections.Add(section, lines);
+            sectionOrder.Add(section);
+        }
+        lines.Add(line);
     }
 
-    public void NoteUncoveredPrefab(string path) => uncoveredPrefabs.Add(path);
+    public void Increment(string counter)
+    {
+        if (!counters.ContainsKey(counter))
+        {
+            counters.Add(counter, 0);
+            counterOrder.Add(counter);
+        }
+        counters[counter]++;
+    }
+
     public void NoteFailedSave(string path) => failedSaves.Add(path);
-    public void CountOtherFont() => otherFontCount++;
     public void MarkCancelled() => wasCancelled = true;
 
     public string Summary()
     {
-        string verb = isApply ? "Added ThemedText to" : "Would add ThemedText to";
-        string cancelled = wasCancelled ? "\n\nCancelled part-way. Run it again to finish; it skips text already done." : "";
-        return $"{verb} {addedCount} text objects in {changedFiles.Count} files.\n" +
-               $"Font left alone (material preset): {materialPresetTexts.Count}\n" +
-               $"Skipped (different font): {otherFontCount}\n" +
-               $"Prefabs outside the scanned folders: {uncoveredPrefabs.Count}" +
-               (failedSaves.Count > 0 ? $"\nFAILED to save: {failedSaves.Count} (see Console)" : "") + cancelled +
-               "\n\nThe full list is in the Inspector.";
+        StringBuilder text = new StringBuilder();
+        text.AppendLine($"{Verb} {changedCount} text objects in {changedFiles.Count} files.");
+        foreach (string section in sectionOrder) text.AppendLine($"{section}: {sections[section].Count}");
+        foreach (string counter in counterOrder) text.AppendLine($"{counter}: {counters[counter]}");
+        if (failedSaves.Count > 0) text.AppendLine($"FAILED to save: {failedSaves.Count} (see Console)");
+        if (wasCancelled) text.AppendLine("\nCancelled part-way. Run it again to finish; it skips what's already done.");
+        text.Append("\nThe full list is in the Inspector.");
+        return text.ToString();
     }
 
     public string ToText()
@@ -57,16 +76,16 @@ public class ThemedTextMigrationReport
         {
             AppendSection(text, $"FAILED to save (often missing scripts; see Console): {failedSaves.Count}", failedSaves);
         }
-
-        AppendSection(text, $"Text getting ThemedText: {addedCount} in {changedFiles.Count} files", changedFiles);
-        AppendSection(text, $"Font left alone because it uses a material preset: {materialPresetTexts.Count}",
-            materialPresetTexts);
-        text.AppendLine($"Skipped because it uses a different font: {otherFontCount}");
-        text.AppendLine();
-        AppendSection(text, $"Not covered: text inside prefabs outside the scanned folders: {uncoveredPrefabs.Count}",
-            uncoveredPrefabs);
+        AppendSection(text, $"{Verb} {changedCount} text objects in {changedFiles.Count} files", changedFiles);
+        foreach (string section in sectionOrder)
+        {
+            AppendSection(text, $"{section}: {sections[section].Count}", sections[section]);
+        }
+        foreach (string counter in counterOrder) text.AppendLine($"{counter}: {counters[counter]}");
         return text.ToString();
     }
+
+    private string Verb => isApply ? applyVerb : previewVerb;
 
     private void AppendSection(StringBuilder text, string heading, IEnumerable<string> lines)
     {

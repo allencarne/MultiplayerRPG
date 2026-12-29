@@ -7,26 +7,23 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Editor-only asset that adds ThemedText to existing text objects in prefabs and scenes, so the
-/// theme's font applies everywhere. Size and color are left as they are (Apply Size/Color off).
-/// Create one with Create > Scriptable Objects > UI > Themed Text Migrator, press Preview, then Apply.
+/// Editor-only asset that moves existing text onto the UI theme, in two steps:
+/// 1. Add ThemedText to text using the old fonts (size and color are left alone).
+/// 2. Bake the Default theme's font into each text's saved font, so the Editor matches the game
+///    and the old fonts can be deleted.
+/// Create one with Create > Scriptable Objects > UI > Themed Text Migrator. Preview before Apply.
+/// Both steps only change what still needs changing, so they are safe to run again.
 /// </summary>
-/// <remarks>
-/// Each text is handled in the prefab that owns it: text inside a nested prefab or a variant's
-/// base is skipped here and picked up when that prefab is processed, so instances inherit it
-/// instead of getting overrides. Running it again only adds what is still missing.
-/// </remarks>
 [CreateAssetMenu(menuName = "Scriptable Objects/UI/Themed Text Migrator")]
 public class ThemedTextMigrator : ScriptableObject
 {
-    private const string DialogTitle = "Themed Text Migrator";
     private const string DefaultFontPath = "Assets/TextMesh Pro/Fonts/Font_Retro Gaming SDF.asset";
 
     [SerializeField] private UIThemeSettings themeSettings;
-    [Tooltip("Only text currently using one of these fonts gets ThemedText. Leave empty for every font.")]
+    [Tooltip("The old fonts. Step 1 only adds ThemedText to text using one of these (empty = every font). " +
+             "Step 2 lists any text still using one of these.")]
     [SerializeField] private TMP_FontAsset[] onlyTextUsingFonts;
     [SerializeField] private string[] prefabFolders = { "Assets/Prefabs" };
-    [SerializeField] private string[] excludedFolders = { "Assets/Prefabs/UI/Kit" };
     [SerializeField] private SceneAsset[] scenes;
     [Tooltip("Pre-pick each text's style role from its current size. Only matters once Apply Size is turned on.")]
     [SerializeField] private bool guessStyleFromFontSize = true;
@@ -48,32 +45,61 @@ public class ThemedTextMigrator : ScriptableObject
         };
     }
 
-    public void Preview() => Run(false);
+    public void PreviewAdd() => RunIfValid(CreateAddPass(), false);
 
-    public void Apply()
+    public void ApplyAdd()
     {
-        bool confirmed = EditorUtility.DisplayDialog(DialogTitle,
-            "This adds ThemedText to text in the listed prefabs and scenes, and saves them.\n\n" +
-            "It can't be undone with Ctrl+Z. Commit to git first so you can roll back.",
-            "Apply", "Cancel");
-        if (confirmed) Run(true);
+        if (Confirm("Add ThemedText", "This adds ThemedText to text in the listed prefabs and scenes, and saves them."))
+        {
+            RunIfValid(CreateAddPass(), true);
+        }
     }
 
-    private void Run(bool apply)
+    public void PreviewBake() => RunIfValid(CreateBakePass(), false);
+
+    public void ApplyBake()
     {
-        if (!CanRun(out string problem))
+        if (Confirm("Bake Theme Fonts",
+                "This writes the Default theme's fonts into the saved font of every themed text in the listed " +
+                "prefabs and scenes, and saves them."))
         {
-            EditorUtility.DisplayDialog(DialogTitle, problem, "OK");
+            RunIfValid(CreateBakePass(), true);
+        }
+    }
+
+    private IThemedTextPass CreateAddPass()
+    {
+        ThemedTextAdder adder = new ThemedTextAdder(themeSettings, new SerializedFieldWriter(), onlyTextUsingFonts,
+            guessStyleFromFontSize);
+        return new ThemedTextAddPass(adder, IsScannedPrefab);
+    }
+
+    private IThemedTextPass CreateBakePass()
+    {
+        UITheme theme = themeSettings != null ? themeSettings.DefaultTheme : null;
+        return theme != null ? new ThemedTextBakePass(theme, onlyTextUsingFonts) : null;
+    }
+
+    private bool Confirm(string title, string message)
+    {
+        return EditorUtility.DisplayDialog(title,
+            message + "\n\nIt can't be undone with Ctrl+Z. Commit to git first so you can roll back.",
+            "Apply", "Cancel");
+    }
+
+    private void RunIfValid(IThemedTextPass pass, bool apply)
+    {
+        if (!CanRun(pass, out string problem))
+        {
+            EditorUtility.DisplayDialog("Themed Text Migrator", problem, "OK");
             return;
         }
         if (apply && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
-        ThemedTextMigrationReport report = new ThemedTextMigrationReport(apply);
-        ThemedTextAdder adder = new ThemedTextAdder(themeSettings, new SerializedFieldWriter(), onlyTextUsingFonts,
-            guessStyleFromFontSize);
+        ThemedTextMigrationReport report = new ThemedTextMigrationReport(pass.PreviewVerb, pass.ApplyVerb, apply);
         try
         {
-            if (ProcessPrefabs(adder, report, apply)) ProcessScenes(adder, report, apply);
+            if (ProcessPrefabs(pass, report, apply)) ProcessScenes(pass, report, apply);
         }
         finally
         {
@@ -82,31 +108,31 @@ public class ThemedTextMigrator : ScriptableObject
         }
 
         lastReport = report.ToText();
-        EditorUtility.DisplayDialog(DialogTitle, report.Summary(), "OK");
+        EditorUtility.DisplayDialog(pass.Name, report.Summary(), "OK");
     }
 
     /// <returns>False if the user cancelled.</returns>
-    private bool ProcessPrefabs(ThemedTextAdder adder, ThemedTextMigrationReport report, bool apply)
+    private bool ProcessPrefabs(IThemedTextPass pass, ThemedTextMigrationReport report, bool apply)
     {
         List<string> paths = FindPrefabPaths();
         for (int i = 0; i < paths.Count; i++)
         {
-            if (EditorUtility.DisplayCancelableProgressBar(DialogTitle, paths[i], (float)i / paths.Count))
+            if (EditorUtility.DisplayCancelableProgressBar(pass.Name, paths[i], (float)i / paths.Count))
             {
                 report.MarkCancelled();
                 return false;
             }
-            ProcessPrefab(paths[i], adder, report, apply);
+            ProcessPrefab(paths[i], pass, report, apply);
         }
         return true;
     }
 
-    private void ProcessPrefab(string path, ThemedTextAdder adder, ThemedTextMigrationReport report, bool apply)
+    private void ProcessPrefab(string path, IThemedTextPass pass, ThemedTextMigrationReport report, bool apply)
     {
         GameObject root = PrefabUtility.LoadPrefabContents(path);
         try
         {
-            int count = ProcessHierarchy(root, path, adder, report, apply);
+            int count = pass.Process(root, path, report, apply);
             if (count == 0) return;
             if (!apply)
             {
@@ -125,18 +151,18 @@ public class ThemedTextMigrator : ScriptableObject
         }
     }
 
-    private void ProcessScenes(ThemedTextAdder adder, ThemedTextMigrationReport report, bool apply)
+    private void ProcessScenes(IThemedTextPass pass, ThemedTextMigrationReport report, bool apply)
     {
         foreach (SceneAsset sceneAsset in scenes)
         {
             if (sceneAsset == null) continue;
             string path = AssetDatabase.GetAssetPath(sceneAsset);
-            EditorUtility.DisplayProgressBar(DialogTitle, path, 1f);
-            ProcessScene(path, adder, report, apply);
+            EditorUtility.DisplayProgressBar(pass.Name, path, 1f);
+            ProcessScene(path, pass, report, apply);
         }
     }
 
-    private void ProcessScene(string path, ThemedTextAdder adder, ThemedTextMigrationReport report, bool apply)
+    private void ProcessScene(string path, IThemedTextPass pass, ThemedTextMigrationReport report, bool apply)
     {
         Scene scene = SceneManager.GetSceneByPath(path);
         bool wasOpen = scene.IsValid() && scene.isLoaded;
@@ -147,7 +173,7 @@ public class ThemedTextMigrator : ScriptableObject
             int count = 0;
             foreach (GameObject root in scene.GetRootGameObjects())
             {
-                count += ProcessHierarchy(root, path, adder, report, apply);
+                count += pass.Process(root, path, report, apply);
             }
             if (count == 0) return;
             report.NoteChangedFile(path, count);
@@ -159,40 +185,6 @@ public class ThemedTextMigrator : ScriptableObject
         {
             if (!wasOpen) EditorSceneManager.CloseScene(scene, true);
         }
-    }
-
-    private int ProcessHierarchy(GameObject root, string path, ThemedTextAdder adder, ThemedTextMigrationReport report,
-        bool apply)
-    {
-        int count = 0;
-        foreach (TMP_Text text in root.GetComponentsInChildren<TMP_Text>(true))
-        {
-            if (adder.HasThemedText(text)) continue;
-            bool usesTargetFont = adder.UsesTargetFont(text);
-            if (PrefabUtility.IsPartOfPrefabInstance(text))
-            {
-                if (usesTargetFont) NoteIfSourceNotScanned(text, report);
-                continue;
-            }
-            if (!usesTargetFont)
-            {
-                report.CountOtherFont();
-                continue;
-            }
-
-            bool applyFont = !adder.UsesMaterialPreset(text);
-            if (!applyFont) report.NoteMaterialPreset(path, text.name, text.fontSharedMaterial.name);
-            if (apply) adder.Add(text, applyFont);
-            count++;
-        }
-        return count;
-    }
-
-    // Text from a nested prefab is handled in that prefab, unless that prefab isn't being scanned.
-    private void NoteIfSourceNotScanned(TMP_Text text, ThemedTextMigrationReport report)
-    {
-        string sourcePath = PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(text);
-        if (!IsScannedPrefab(sourcePath)) report.NoteUncoveredPrefab(sourcePath);
     }
 
     private List<string> FindPrefabPaths()
@@ -209,13 +201,7 @@ public class ThemedTextMigrator : ScriptableObject
     private bool IsScannedPrefab(string path)
     {
         if (string.IsNullOrEmpty(path) || !path.EndsWith(".prefab", StringComparison.OrdinalIgnoreCase)) return false;
-        return IsUnderAny(path, prefabFolders) && !IsUnderAny(path, excludedFolders);
-    }
-
-    private bool IsUnderAny(string path, string[] folders)
-    {
-        if (folders == null) return false;
-        foreach (string folder in folders)
+        foreach (string folder in prefabFolders)
         {
             if (!string.IsNullOrEmpty(folder) && path.StartsWith(folder.TrimEnd('/') + "/", StringComparison.Ordinal))
             {
@@ -225,11 +211,12 @@ public class ThemedTextMigrator : ScriptableObject
         return false;
     }
 
-    private bool CanRun(out string problem)
+    private bool CanRun(IThemedTextPass pass, out string problem)
     {
         problem = null;
         if (EditorApplication.isPlayingOrWillChangePlaymode) problem = "Exit Play Mode first.";
         else if (themeSettings == null) problem = "Assign the Theme Settings asset (SO_UIThemeSettings).";
+        else if (pass == null) problem = "The Theme Settings asset has no Default Theme assigned.";
         else if (!AllFoldersExist(out string missing)) problem = $"Prefab folder '{missing}' doesn't exist.";
         else if (HasUntitledScene()) problem = "Save your open scene first. Unity can't open other scenes next to an untitled one.";
         return problem == null;

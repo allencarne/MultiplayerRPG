@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 7198452269604939018}
   - component: {fileID: 4782523846579391998}
   - component: {fileID: 5615027014645190300}
+  - component: {fileID: 768366663826161009}
   m_Layer: 5
   m_Name: Text_Price
   m_TagString: Untagged
@@ -137,6 +138,24 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &768366663826161009
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 973430646950966160}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e22a6b6f508b7e4aa12bcf60e596ded, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ThemedText
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
+  styleRole: 1
+  applyFont: 1
+  applySize: 0
+  applyColor: 0
+  colorRole: 0
 --- !u!1 &2063780755773212782
 GameObject:
   m_ObjectHideFlags: 0
@@ -612,6 +631,7 @@ GameObject:
   - component: {fileID: 299534906994160129}
   - component: {fileID: 1179286736770226745}
   - component: {fileID: 6888666476220322862}
+  - component: {fileID: 3641329962147220282}
   m_Layer: 5
   m_Name: Text_Name
   m_TagString: Untagged
@@ -738,6 +758,24 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &3641329962147220282
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7486318456338173923}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e22a6b6f508b7e4aa12bcf60e596ded, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ThemedText
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
+  styleRole: 1
+  applyFont: 1
+  applySize: 0
+  applyColor: 0
+  colorRole: 0
 --- !u!1 &8371728353376443749
 GameObject:
   m_ObjectHideFlags: 0

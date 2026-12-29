@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 562840944180626126}
   - component: {fileID: 599379954408640856}
   - component: {fileID: 8058679467131021697}
+  - component: {fileID: 8207439314091473698}
   m_Layer: 5
   m_Name: Text_EventTime
   m_TagString: Untagged
@@ -137,6 +138,24 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &8207439314091473698
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1210015196960521683}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e22a6b6f508b7e4aa12bcf60e596ded, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ThemedText
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
+  styleRole: 1
+  applyFont: 1
+  applySize: 0
+  applyColor: 0
+  colorRole: 0
 --- !u!1 &4102272164014941326
 GameObject:
   m_ObjectHideFlags: 0
@@ -148,6 +167,7 @@ GameObject:
   - component: {fileID: 2745240459028117383}
   - component: {fileID: 2522379756365010510}
   - component: {fileID: 4434153338507077884}
+  - component: {fileID: 7344769182802877584}
   m_Layer: 5
   m_Name: Text_EventName
   m_TagString: Untagged
@@ -274,6 +294,24 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &7344769182802877584
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4102272164014941326}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e22a6b6f508b7e4aa12bcf60e596ded, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ThemedText
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
+  styleRole: 2
+  applyFont: 1
+  applySize: 0
+  applyColor: 0
+  colorRole: 0
 --- !u!1 &4372301667649530018
 GameObject:
   m_ObjectHideFlags: 0
@@ -350,6 +388,7 @@ GameObject:
   - component: {fileID: 2400221995786293574}
   - component: {fileID: 3297811931693516233}
   - component: {fileID: 8061153751296206332}
+  - component: {fileID: 14801563162064362}
   m_Layer: 5
   m_Name: Text_EventObjective
   m_TagString: Untagged
@@ -476,3 +515,21 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &14801563162064362
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8209389126596167899}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e22a6b6f508b7e4aa12bcf60e596ded, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ThemedText
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
+  styleRole: 2
+  applyFont: 1
+  applySize: 0
+  applyColor: 0
+  colorRole: 0

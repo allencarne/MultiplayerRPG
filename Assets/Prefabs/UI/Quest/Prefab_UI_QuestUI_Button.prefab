@@ -313,6 +313,7 @@ GameObject:
   - component: {fileID: 1166018982242408875}
   - component: {fileID: 271628775989945050}
   - component: {fileID: 402846845841402059}
+  - component: {fileID: 1462549606779714843}
   m_Layer: 5
   m_Name: Text - QuestName
   m_TagString: Untagged
@@ -439,3 +440,21 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
+--- !u!114 &1462549606779714843
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6630597239923319319}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9e22a6b6f508b7e4aa12bcf60e596ded, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ThemedText
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
+  styleRole: 0
+  applyFont: 1
+  applySize: 0
+  applyColor: 0
+  colorRole: 0

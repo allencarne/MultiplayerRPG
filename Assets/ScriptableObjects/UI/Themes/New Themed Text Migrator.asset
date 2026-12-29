@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 01cc3b7abc502ba479e84d3a5c931e60, type: 3}
+  m_Name: New Themed Text Migrator
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::ThemedTextMigrator
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
+  onlyTextUsingFonts:
+  - {fileID: 11400000, guid: adbe7056c31aa9f41971e5c69d90924a, type: 2}
+  prefabFolders:
+  - Assets/Prefabs
+  excludedFolders:
+  - Assets/Prefabs/UI/Kit
+  scenes:
+  - {fileID: 102900000, guid: 8c9cfa26abfee488c85f1582747f6a02, type: 3}
+  - {fileID: 102900000, guid: 2935cda4057faf3438752dae282282a0, type: 3}
+  guessStyleFromFontSize: 1

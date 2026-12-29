@@ -21,6 +21,7 @@ public class UIThemeSettings : ScriptableObject
     public event Action<UITheme> ThemeChanged;
 
     public UITheme CurrentTheme => currentTheme != null ? currentTheme : defaultTheme;
+    public UITheme DefaultTheme => defaultTheme;
     public IReadOnlyList<UITheme> Themes => themes;
 
     public void SetTheme(UITheme theme)
