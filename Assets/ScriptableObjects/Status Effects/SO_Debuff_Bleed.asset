@@ -10,18 +10,23 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 20ac62ca72e929343b6df5add299e23c, type: 3}
-  m_Name: Slow
+  m_Name: SO_Debuff_Bleed
   m_EditorClassIdentifier: Assembly-CSharp::StatusEffectDefinition
-  id: slow
-  displayName: Slow
-  icon: {fileID: 2126594859, guid: f4ff1ec8dd0356d4f8c1e8f4d30d00eb, type: 3}
-  description: Decreases movement speed.
+  id: bleed
+  displayName: Bleed
+  icon: {fileID: 1079922059, guid: f4ff1ec8dd0356d4f8c1e8f4d30d00eb, type: 3}
+  description: Takes damage every second. Stacks in intensity.
   category: 1
   stacking: 0
   maxStacks: 9
   maxDuration: 30
-  statModifiers:
-  - stat: 14
-    mode: 2
-    valuePerStack: -0.1
+  statModifiers: []
+  periodicEffects:
+  - resource: 3
+    flatPerStack: 1
+    scalingStat: 0
+    scalingPerStack: 0
+  control: 0
+  blockedBy: 0
+  breaksOnDamage: 0
   visualPrefab: {fileID: 0}

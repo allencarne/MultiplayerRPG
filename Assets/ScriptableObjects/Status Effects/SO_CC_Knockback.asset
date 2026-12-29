@@ -10,19 +10,19 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 20ac62ca72e929343b6df5add299e23c, type: 3}
-  m_Name: Immoveable
+  m_Name: SO_CC_Knockback
   m_EditorClassIdentifier: Assembly-CSharp::StatusEffectDefinition
-  id: immoveable
-  displayName: Immoveable
-  icon: {fileID: 1249550415, guid: 5ee87b51f4a83ac4fbc316dfcd7578a6, type: 3}
-  description: Can't be stunned or displaced.
-  category: 0
+  id: knockback
+  displayName: Knockback
+  icon: {fileID: 76705046, guid: 37e4bc039ab8eb347ba9c8b95f68790d, type: 3}
+  description: Pushed away. Can't move, attack or use skills.
+  category: 2
   stacking: 2
   maxStacks: 1
   maxDuration: 30
   statModifiers: []
   periodicEffects: []
-  control: 32
-  blockedBy: 0
+  control: 1
+  blockedBy: 32
   breaksOnDamage: 0
   visualPrefab: {fileID: 0}

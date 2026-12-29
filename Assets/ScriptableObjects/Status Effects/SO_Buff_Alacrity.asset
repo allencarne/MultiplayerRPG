@@ -10,18 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 20ac62ca72e929343b6df5add299e23c, type: 3}
-  m_Name: Impede
+  m_Name: SO_Buff_Alacrity
   m_EditorClassIdentifier: Assembly-CSharp::StatusEffectDefinition
-  id: impede
-  displayName: Impede
-  icon: {fileID: -655462586, guid: f4ff1ec8dd0356d4f8c1e8f4d30d00eb, type: 3}
-  description: Decreases cooldown recharge.
-  category: 1
+  id: alacrity
+  displayName: Alacrity
+  icon: {fileID: -600584878, guid: 5ee87b51f4a83ac4fbc316dfcd7578a6, type: 3}
+  description: Increases cooldown recharge.
+  category: 0
   stacking: 0
   maxStacks: 9
   maxDuration: 30
   statModifiers:
   - stat: 2
     mode: 2
-    valuePerStack: -0.1
-  visualPrefab: {fileID: 0}
+    valuePerStack: 0.1
+  visualPrefab: {fileID: 4950979845978246464, guid: 94c087c01eaa0ef4ea018e0507c792ef, type: 3}

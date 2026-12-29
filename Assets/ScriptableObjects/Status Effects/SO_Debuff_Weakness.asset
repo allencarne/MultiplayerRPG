@@ -10,19 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 20ac62ca72e929343b6df5add299e23c, type: 3}
-  m_Name: Knock Up
+  m_Name: SO_Debuff_Weakness
   m_EditorClassIdentifier: Assembly-CSharp::StatusEffectDefinition
-  id: knockup
-  displayName: Knock Up
-  icon: {fileID: 1077143020, guid: 37e4bc039ab8eb347ba9c8b95f68790d, type: 3}
-  description: Launched into the air. Can't move, attack or use skills.
-  category: 2
-  stacking: 2
-  maxStacks: 1
+  id: weakness
+  displayName: Weakness
+  icon: {fileID: 2857733185507016679, guid: f4ff1ec8dd0356d4f8c1e8f4d30d00eb, type: 3}
+  description: Decreases power.
+  category: 1
+  stacking: 0
+  maxStacks: 9
   maxDuration: 30
-  statModifiers: []
-  periodicEffects: []
-  control: 129
-  blockedBy: 32
-  breaksOnDamage: 0
+  statModifiers:
+  - stat: 8
+    mode: 2
+    valuePerStack: -0.1
   visualPrefab: {fileID: 0}

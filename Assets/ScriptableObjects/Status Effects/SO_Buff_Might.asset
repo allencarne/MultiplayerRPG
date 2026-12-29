@@ -10,16 +10,18 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 20ac62ca72e929343b6df5add299e23c, type: 3}
-  m_Name: Resting
+  m_Name: SO_Buff_Might
   m_EditorClassIdentifier: Assembly-CSharp::StatusEffectDefinition
-  id: resting
-  displayName: Resting
-  icon: {fileID: 0}
-  description: 'Healing out of combat. Hidden: shown only by its Visual Prefab.'
-  category: 3
-  stacking: 2
-  maxStacks: 1
-  maxDuration: 1
-  statModifiers: []
-  periodicEffects: []
-  visualPrefab: {fileID: 3584592370821839344, guid: 800d33a6b15414f4cb175641cb2a807b, type: 3}
+  id: might
+  displayName: Might
+  icon: {fileID: -784787247263278007, guid: 5ee87b51f4a83ac4fbc316dfcd7578a6, type: 3}
+  description: Increase Power
+  category: 0
+  stacking: 0
+  maxStacks: 9
+  maxDuration: 30
+  statModifiers:
+  - stat: 8
+    mode: 0
+    valuePerStack: 10
+  visualPrefab: {fileID: 3244065138938114895, guid: 20356ee834a0bfc4ba57556ea98b0475, type: 3}

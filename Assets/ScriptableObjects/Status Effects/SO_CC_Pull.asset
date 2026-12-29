@@ -10,20 +10,19 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 20ac62ca72e929343b6df5add299e23c, type: 3}
-  m_Name: Resurgence
+  m_Name: SO_CC_Pull
   m_EditorClassIdentifier: Assembly-CSharp::StatusEffectDefinition
-  id: resurgence
-  displayName: Resurgence
-  icon: {fileID: 79672069, guid: 5ee87b51f4a83ac4fbc316dfcd7578a6, type: 3}
-  description: Restores endurance every second.
-  category: 0
-  stacking: 0
-  maxStacks: 9
+  id: pull
+  displayName: Pull
+  icon: {fileID: 867143436, guid: 37e4bc039ab8eb347ba9c8b95f68790d, type: 3}
+  description: Pulled in. Can't move, attack or use skills.
+  category: 2
+  stacking: 2
+  maxStacks: 1
   maxDuration: 30
   statModifiers: []
-  periodicEffects:
-  - resource: 2
-    flatPerStack: 0
-    scalingStat: 5
-    scalingPerStack: 1
-  visualPrefab: {fileID: 253999956271101294, guid: 14bd2ab4395d0294f8c75f364afca020, type: 3}
+  periodicEffects: []
+  control: 1
+  blockedBy: 32
+  breaksOnDamage: 0
+  visualPrefab: {fileID: 0}
