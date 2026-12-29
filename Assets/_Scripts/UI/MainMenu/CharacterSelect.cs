@@ -274,6 +274,7 @@ public class CharacterSelect : MonoBehaviour
         $"{slot}MaxEndurance",
         $"{slot}CurrentEndurance",
         $"{slot}EnduranceRecharge",
+        $"{slot}EnduranceRegen",
         $"{slot}Precision",
         $"{slot}Ferocity",
         $"{slot}Power",

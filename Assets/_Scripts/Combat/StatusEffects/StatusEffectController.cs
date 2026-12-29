@@ -19,6 +19,14 @@ public class StatusEffectController : NetworkBehaviour
     readonly Dictionary<StatusEffectDefinition, StatModifier[]> appliedModifiers = new Dictionary<StatusEffectDefinition, StatModifier[]>();
     int lastLinkKey; // server only
 
+    // Server only: over-time effects all tick together once a second.
+    const double TickInterval = 1d;
+    readonly float[] tickAmounts = new float[Enum.GetValues(typeof(PeriodicResource)).Length];
+    readonly ResourceTicker healthTicker = new ResourceTicker();
+    readonly ResourceTicker manaTicker = new ResourceTicker();
+    readonly ResourceTicker enduranceTicker = new ResourceTicker();
+    double nextTickTime;
+
     // Raised on every machine whenever the synced list changes (UI and visuals listen).
     public event Action EffectsChanged;
 
@@ -66,7 +74,13 @@ public class StatusEffectController : NetworkBehaviour
     void Update()
     {
         if (!IsServer) return;
-        collection.RemoveExpired(ServerTimeNow); // returns immediately unless a stack is due
+
+        double now = ServerTimeNow;
+        collection.RemoveExpired(now); // returns immediately unless a stack is due
+
+        if (now < nextTickTime) return;
+        nextTickTime = now + TickInterval;
+        TickPeriodicEffects();
     }
 
     #region Queries (every machine)
@@ -215,6 +229,26 @@ public class StatusEffectController : NetworkBehaviour
     {
         RefreshModifiers(definition);
         RefreshNetEntry(definition);
+    }
+
+    // One heal (or mana/endurance gain) per second for all effects together, not one per effect.
+    void TickPeriodicEffects()
+    {
+        if (stats == null || stats.isDead || collection.Count == 0) return;
+
+        Array.Clear(tickAmounts, 0, tickAmounts.Length);
+        collection.AddPeriodicAmounts(stats, tickAmounts);
+
+        int health = healthTicker.Add(tickAmounts[(int)PeriodicResource.Health]);
+        if (health > 0) stats.GiveHeal(health, HealType.Flat);
+
+        if (stats is not PlayerStats player) return;
+
+        int mana = manaTicker.Add(tickAmounts[(int)PeriodicResource.Mana]);
+        if (mana > 0) player.GiveMana(mana);
+
+        int endurance = enduranceTicker.Add(tickAmounts[(int)PeriodicResource.Endurance]);
+        if (endurance > 0) player.GiveEndurance(endurance);
     }
 
     // Another component's OnNetworkSpawn (an NPC's passive, say) can add effects before this

@@ -3,7 +3,7 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.Events;
 
-public class CharacterStats : NetworkBehaviour, IDamageable, IHealable
+public class CharacterStats : NetworkBehaviour, IDamageable, IHealable, IStatTotals
 {
     [Header("Health")]
     public NetworkVariable<float> net_BaseHealth = new(writePerm: NetworkVariableWritePermission.Server);
@@ -215,6 +215,9 @@ public class CharacterStats : NetworkBehaviour, IDamageable, IHealable
         // Round the final healing amount to the nearest whole number.
         int roundedHeal = Mathf.RoundToInt(actualHeal);
 
+        // At full health: no "0" number and no green flash.
+        if (roundedHeal <= 0) return;
+
         // Add the healing amount to the character's current health.
         net_CurrentHealth.Value += roundedHeal;
 
@@ -289,6 +292,13 @@ public class CharacterStats : NetworkBehaviour, IDamageable, IHealable
                 Debug.LogWarning($"{name}: {GetType().Name} has no base value for {stat}.");
                 return 0f;
         }
+    }
+
+    // Base + gear + buffs for any stat, so data assets can scale with a stat chosen in the Inspector.
+    public float GetTotalValue(StatType stat)
+    {
+        statBlock.SetBase(stat, GetBaseValue(stat));
+        return statBlock.GetTotal(stat);
     }
 
     // Copies the networked base value into the block before reading, so the total is right

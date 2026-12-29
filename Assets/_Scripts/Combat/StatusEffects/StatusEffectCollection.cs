@@ -67,6 +67,23 @@ public class StatusEffectCollection
         NextExpiryTime = double.MaxValue;
     }
 
+    // One second of every over-time effect, added into amounts (indexed by PeriodicResource).
+    public void AddPeriodicAmounts(IStatTotals stats, float[] amounts)
+    {
+        for (int i = 0; i < effects.Count; i++)
+        {
+            ActiveStatusEffect effect = effects[i];
+            IReadOnlyList<StatusPeriodicEffect> periodic = effect.Definition.PeriodicEffects;
+
+            for (int j = 0; j < periodic.Count; j++)
+            {
+                StatusPeriodicEffect tick = periodic[j];
+                float statTotal = tick.UsesScaling ? stats.GetTotalValue(tick.ScalingStat) : 0f;
+                amounts[(int)tick.Resource] += tick.GetAmount(effect.StackCount, statTotal);
+            }
+        }
+    }
+
     public void ApplyTimed(StatusEffectDefinition definition, int stacks, float duration, double now, ulong applierId)
     {
         if (definition == null || stacks < 1 || !(duration > 0f)) return;

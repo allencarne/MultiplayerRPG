@@ -13,9 +13,7 @@ public class ManaBar : NetworkBehaviour
     [SerializeField] Image manaBar_Back;
 
     [Header("Variables")]
-    bool isRegenerating = false;
     float lerpSpeed = 5f;
-    Coroutine regenCoroutine;
     Coroutine lerpCoroutine;
 
     public override void OnNetworkSpawn()
@@ -23,8 +21,6 @@ public class ManaBar : NetworkBehaviour
         stats.net_CurrentMana.OnValueChanged+= OnManaChanged;
         stats.net_BaseMana.OnValueChanged += OnMaxManaChanged;
         UpdateManaBar(stats.TotalMana, stats.net_CurrentMana.Value);
-
-        if (IsServer) StartManaRegenIfNeeded();
     }
 
     public override void OnNetworkDespawn()
@@ -33,18 +29,6 @@ public class ManaBar : NetworkBehaviour
         stats.net_BaseMana.OnValueChanged -= OnMaxManaChanged;
 
         if (lerpCoroutine != null) StopCoroutine(lerpCoroutine);
-        StopManaRegen();
-    }
-
-    void OnEnable()
-    {
-        if (IsSpawned && IsServer) StartManaRegenIfNeeded();
-    }
-
-    void OnDisable()
-    {
-        isRegenerating = false;
-        regenCoroutine = null;
     }
 
     public void SpendMana(float amount)
@@ -52,7 +36,7 @@ public class ManaBar : NetworkBehaviour
         if (IsServer)
         {
             if (stats.net_CurrentMana.Value >= amount)
-                stats.net_CurrentMana.Value -= amount;   // OnManaChanged starts regen
+                stats.net_CurrentMana.Value -= amount;
         }
         else
         {
@@ -67,59 +51,8 @@ public class ManaBar : NetworkBehaviour
             stats.net_CurrentMana.Value -= amount;
     }
 
-    void OnManaChanged(float oldValue, float newValue)
-    {
-        UpdateManaBar(stats.TotalMana, newValue);
-
-        // Server only: any time mana is below max, make sure regen is running
-        if (!IsServer) return;
-        StartManaRegenIfNeeded();
-    }
-
-    void StartManaRegenIfNeeded()
-    {
-        if (!IsServer) return;
-        if (isRegenerating) return;
-        if (stats.net_CurrentMana.Value >= stats.TotalMana) return;
-
-        regenCoroutine = StartCoroutine(RegenerateMana());
-    }
-
-    void StopManaRegen()
-    {
-        if (regenCoroutine != null)
-        {
-            StopCoroutine(regenCoroutine);
-            regenCoroutine = null;
-        }
-        isRegenerating = false;
-    }
-
-    IEnumerator RegenerateMana()
-    {
-        isRegenerating = true;
-        float regenBuffer = 0f;
-
-        while (stats.net_CurrentMana.Value < stats.TotalMana)
-        {
-            yield return new WaitForSeconds(1f);
-
-            if (stats.net_CurrentMana.Value >= stats.TotalMana) break;
-
-            // Accumulate fractional regen, only give whole points
-            regenBuffer += stats.TotalManaRegen;
-            int wholeMana = Mathf.FloorToInt(regenBuffer);
-
-            if (wholeMana > 0)
-            {
-                stats.GiveMana(wholeMana);
-                regenBuffer -= wholeMana;
-            }
-        }
-
-        isRegenerating = false;
-        regenCoroutine = null;
-    }
+    // Regen moved to NaturalRegeneration: this bar only draws.
+    void OnManaChanged(float oldValue, float newValue) => UpdateManaBar(stats.TotalMana, newValue);
 
     void UpdateManaBar(float maxMana, float currentMana)
     {

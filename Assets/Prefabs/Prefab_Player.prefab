@@ -23469,6 +23469,7 @@ GameObject:
   - component: {fileID: 310126612467091643}
   - component: {fileID: 7147221171574225819}
   - component: {fileID: 3177852366586673322}
+  - component: {fileID: 5974961655599886931}
   m_Layer: 6
   m_Name: Prefab_Player
   m_TagString: Player
@@ -24473,7 +24474,7 @@ MonoBehaviour:
   cameraPrefab: {fileID: 7864430358082734557, guid: edcf436c87c50d3479ef8cd53a243c9e, type: 3}
   playerUIRect: {fileID: 1319158235293109785}
   statusEffects: {fileID: 310126612467091643}
-  testStatusEffect: {fileID: 11400000, guid: 6d64ddb60505c7e4b8612bc257aa13c3, type: 2}
+  testStatusEffect: {fileID: 11400000, guid: 1123b5a73e33e1148ab61ac3f4ee7e6d, type: 2}
   IsInteracting: 0
   CanSellItems: 0
   CanUpgradeItems: 0
@@ -24926,6 +24927,23 @@ MonoBehaviour:
   controller: {fileID: 310126612467091643}
   iconContainer: {fileID: 8340746725181239960}
   iconPrefab: {fileID: 8663160471251781542, guid: f3051082f78993f4494cdabf932538ee, type: 3}
+--- !u!114 &5974961655599886931
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2910263212190248897}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a9a0324f79b2a64982d4278a6adc27b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NaturalRegeneration
+  ShowTopMostFoldoutHeaderGroup: 1
+  stats: {fileID: 2477393547595159198}
+  combat: {fileID: 9030425613106665501}
+  statusEffects: {fileID: 310126612467091643}
+  restingEffect: {fileID: 11400000, guid: 53ba6a04de8d46044b08e5a42b429240, type: 2}
 --- !u!1 &2913849871181157441
 GameObject:
   m_ObjectHideFlags: 0

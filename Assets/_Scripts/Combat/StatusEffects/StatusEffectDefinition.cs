@@ -25,6 +25,9 @@ public class StatusEffectDefinition : ScriptableObject
     [Header("Stat bonuses (per stack)")]
     [SerializeField] StatusStatModifier[] statModifiers = new StatusStatModifier[0];
 
+    [Header("Over time (every second, per stack)")]
+    [SerializeField] StatusPeriodicEffect[] periodicEffects = new StatusPeriodicEffect[0];
+
     [Header("Visuals")]
     [Tooltip("Optional. Spawned on the character on every machine while the effect is active.")]
     [SerializeField] GameObject visualPrefab;
@@ -38,5 +41,6 @@ public class StatusEffectDefinition : ScriptableObject
     public int MaxStacks => maxStacks;
     public float MaxDuration => maxDuration;
     public IReadOnlyList<StatusStatModifier> StatModifiers => statModifiers;
+    public IReadOnlyList<StatusPeriodicEffect> PeriodicEffects => periodicEffects;
     public GameObject VisualPrefab => visualPrefab;
 }

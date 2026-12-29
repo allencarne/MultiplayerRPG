@@ -64,9 +64,6 @@ public class Player : NetworkBehaviour
 
         if (keyboard.f1Key.wasPressedThisFrame && statusEffects != null)
             statusEffects.RequestApplyFromOwner(testStatusEffect, 1, 15f);
-
-        if (keyboard.f2Key.wasPressedThisFrame)
-            stateMachine.Buffs.replenishment.StartBuff(1, 5);
 #endif
     }
 

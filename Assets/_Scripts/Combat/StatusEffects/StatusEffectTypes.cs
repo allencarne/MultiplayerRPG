@@ -21,3 +21,10 @@ public enum StatusModifierMode
     Percent,        // +value (0.1 = 10%) per stack, multiplies base + gear. Ignored by Armor and Health.
     PercentOfBase   // +value × base stat per stack, as a flat bonus. Works on every stat.
 }
+
+public enum PeriodicResource
+{
+    Health,
+    Mana,
+    Endurance   // Bleed (damage) is added later; only ever add values at the end
+}

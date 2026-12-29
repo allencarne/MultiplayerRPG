@@ -1,32 +1,23 @@
 using UnityEngine;
 
+// Every consumable applies one status effect: Regeneration for a health potion, Well Fed for food.
 [CreateAssetMenu(menuName = "Scriptable Objects/Item/Item Type/Consumable")]
 public class Consumable : Item
 {
-    public enum ConsumableAction
-    {
-        HealthRegen,
-        ManaRegen,
-        EnduranceRegen,
-        StatusEffect // was Buff_Might; keep it last, assets store the number
-    }
-
     [Header("Consumable Slot")]
     public ConsumableSlotType SlotType = ConsumableSlotType.Potion;
 
     [Header("Consumable Behaviour")]
-    public ConsumableAction Action = ConsumableAction.HealthRegen;
-
-    [Tooltip("Stacks applied for stackable buffs (e.g. regen or might)")]
+    [Tooltip("Stacks to apply (Intensity effects only).")]
     public int Stacks = 1;
 
-    [Tooltip("Duration in seconds for duration-based buffs. Use negative duration for fixed stacks where supported.")]
+    [Tooltip("Seconds. Capped by the effect's Max Duration.")]
     public float Duration = 5f;
 
     [Tooltip("Flat amount for instant restores (mana / endurance)")]
     public float Amount = 0f;
 
-    [Tooltip("For the Status Effect action: the effect to apply, such as Well Fed.")]
+    [Tooltip("The effect to apply, such as Regeneration or Well Fed.")]
     [SerializeField] StatusEffectDefinition statusEffect;
 
     public override void Use(Inventory _inventory, EquipmentManager _equipmentManager, InventorySlotData slotData)
@@ -34,44 +25,14 @@ public class Consumable : Item
         _equipmentManager.ConsumableSlots.Equip(slotData);
     }
 
-    public bool Apply(PlayerStats stats)
-    {
-        if (Action == ConsumableAction.StatusEffect) return ApplyStatusEffect(stats);
-
-        Buffs buffs = stats.GetComponent<Buffs>();
-        if (buffs == null)
-        {
-            Debug.LogWarning("Consumable.Apply: no Buffs found on target.");
-            return false;
-        }
-
-        switch (Action)
-        {
-            case ConsumableAction.HealthRegen:
-                if (buffs.regeneration == null) return false;
-                buffs.regeneration.StartBuff(Stacks, Duration);
-                return true;
-
-            case ConsumableAction.ManaRegen:
-                if (buffs.replenishment == null) return false;
-                buffs.replenishment.StartBuff(Stacks, Duration);
-                return true;
-
-            case ConsumableAction.EnduranceRegen:
-                if (buffs.resurgence == null) return false;
-                buffs.resurgence.StartBuff(Stacks, Duration);
-                return true;
-        }
-
-        return false;
-    }
+    public bool Apply(PlayerStats stats) => ApplyStatusEffect(stats);
 
     // The inventory still lives on the client, so this asks the server (roadmap step 5 moves it).
     bool ApplyStatusEffect(PlayerStats stats)
     {
         if (statusEffect == null)
         {
-            Debug.LogWarning($"{name}: the Status Effect action has no Status Effect assigned.");
+            Debug.LogWarning($"{name}: no Status Effect is assigned.");
             return false;
         }
 

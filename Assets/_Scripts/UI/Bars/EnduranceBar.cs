@@ -13,7 +13,6 @@ public class EnduranceBar : NetworkBehaviour
     [SerializeField] Image enduranceBar_Back;
 
     [Header("Variables")]
-    bool isRecharging = false;
     float lerpSpeed = 5f;
     Coroutine lerpCoroutine;
 
@@ -27,12 +26,6 @@ public class EnduranceBar : NetworkBehaviour
 
         // Initialize the Endurance bar using the current Endurance and calculated total Endurance values.
         UpdateEnduranceBar(stats.TotalEndurance, stats.net_CurrentEndurance.Value);
-
-        // If the server has the player below max endurance, start the recharge coroutine.
-        if (IsServer && stats.net_CurrentEndurance.Value < stats.TotalEndurance)
-        {
-            if (!isRecharging) StartCoroutine(RechargeEndurance());
-        }
     }
 
     public override void OnNetworkDespawn()
@@ -52,15 +45,8 @@ public class EnduranceBar : NetworkBehaviour
             // Check whether the player has enough Endurance to pay the cost.
             if (stats.net_CurrentEndurance.Value >= amount)
             {
-                // Subtract the Endurance cost from the player's current Endurance.
+                // Subtract the Endurance cost. NaturalRegeneration refills it.
                 stats.net_CurrentEndurance.Value -= amount;
-
-                // Check whether Endurance is not already being recharged.
-                if (!isRecharging)
-                {
-                    // Start the Endurance recharge coroutine.
-                    StartCoroutine(RechargeEndurance());
-                }
             }
         }
         else
@@ -76,41 +62,9 @@ public class EnduranceBar : NetworkBehaviour
         // Check whether the player has enough Endurance to pay the cost.
         if (stats.net_CurrentEndurance.Value >= amount)
         {
-            // Subtract the Endurance cost from the player's current Endurance.
+            // Subtract the Endurance cost. NaturalRegeneration refills it.
             stats.net_CurrentEndurance.Value -= amount;
-
-            // Check whether Endurance is not already being recharged.
-            if (!isRecharging)
-            {
-                // Start the Endurance recharge coroutine on the server.
-                StartCoroutine(RechargeEndurance());
-            }
         }
-    }
-
-    IEnumerator RechargeEndurance()
-    {
-        // Mark Endurance as currently recharging so another recharge coroutine cannot be started.
-        isRecharging = true;
-
-        // Continue recharging until current Endurance reaches total maximum Endurance.
-        while (stats.net_CurrentEndurance.Value < stats.TotalEndurance)
-        {
-            // Wait for the player's total Endurance regeneration interval before restoring Endurance.
-            yield return new WaitForSeconds(stats.TotalEnduranceRegen);
-
-            // Add 5 Endurance to the player's current Endurance.
-            stats.net_CurrentEndurance.Value += 5f;
-
-            // Prevent current Endurance from exceeding the player's calculated maximum Endurance.
-            stats.net_CurrentEndurance.Value = Mathf.Min(
-                stats.net_CurrentEndurance.Value,
-                stats.TotalEndurance
-            );
-        }
-
-        // Mark Endurance as no longer recharging once maximum Endurance has been reached.
-        isRecharging = false;
     }
 
     void UpdateEnduranceBar(float maxEndurance, float currentEndurance)

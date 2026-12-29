@@ -981,6 +981,7 @@ GameObject:
   - component: {fileID: 8327961490475898999}
   - component: {fileID: 4683409872045749893}
   - component: {fileID: 7507229327019389366}
+  - component: {fileID: 7399586832130537971}
   m_Layer: 7
   m_Name: Prefab_Enemy
   m_TagString: Enemy
@@ -1516,6 +1517,23 @@ MonoBehaviour:
   controller: {fileID: 8327961490475898999}
   iconContainer: {fileID: 8641451937495037658}
   iconPrefab: {fileID: 8663160471251781542, guid: f3051082f78993f4494cdabf932538ee, type: 3}
+--- !u!114 &7399586832130537971
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4494865281095228816}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a9a0324f79b2a64982d4278a6adc27b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::NaturalRegeneration
+  ShowTopMostFoldoutHeaderGroup: 1
+  stats: {fileID: 878784667173873402}
+  combat: {fileID: 5255373655582306271}
+  statusEffects: {fileID: 8327961490475898999}
+  restingEffect: {fileID: 11400000, guid: 53ba6a04de8d46044b08e5a42b429240, type: 2}
 --- !u!1 &5078569791744150990
 GameObject:
   m_ObjectHideFlags: 0

@@ -9,6 +9,11 @@ using UnityEngine;
 
 public class PlayerSave : NetworkBehaviour
 {
+    // Endurance Regen used to mean "seconds between +5 endurance". It's now endurance per second,
+    // like the other regen stats. Old saves are converted once (5 / old value) under a new key.
+    const string EnduranceRegenKey = "EnduranceRegen";
+    const string OldEnduranceRegenKey = "EnduranceRecharge";
+
     [Header("Data")]
     [SerializeField] CharacterCustomizationData customizationData;
     [SerializeField] QuestList questList;
@@ -224,7 +229,7 @@ public class PlayerSave : NetworkBehaviour
 
         float end = PlayerPrefs.GetFloat($"{slot}MaxEndurance", stats.ScalingData.BaseEndurance);
         float currentEnd = PlayerPrefs.GetFloat($"{slot}CurrentEndurance", end);
-        float endRegen = PlayerPrefs.GetFloat($"{slot}EnduranceRecharge", stats.ScalingData.BaseEnduranceRegen);
+        float endRegen = LoadEnduranceRegen(slot);
 
         float precision = PlayerPrefs.GetFloat($"{slot}Precision", stats.ScalingData.BasePrecision);
         float ferocity = PlayerPrefs.GetFloat($"{slot}Ferocity", stats.ScalingData.BaseFerocity);
@@ -249,6 +254,18 @@ public class PlayerSave : NetworkBehaviour
         {
             LoadCharacterStatsServerRPC(health, currentHealth, healthRegen, recharge, dexterity, end, currentEnd, endRegen, precision, ferocity, power, vamp, armor, lethality, mana, currentMana, manaRegen, speed);
         }
+    }
+
+    float LoadEnduranceRegen(int slot)
+    {
+        string key = $"{slot}{EnduranceRegenKey}";
+        if (PlayerPrefs.HasKey(key)) return PlayerPrefs.GetFloat(key);
+
+        string oldKey = $"{slot}{OldEnduranceRegenKey}";
+        if (!PlayerPrefs.HasKey(oldKey)) return stats.ScalingData.BaseEnduranceRegen;
+
+        float secondsPerFive = PlayerPrefs.GetFloat(oldKey);
+        return secondsPerFive > 0f ? 5f / secondsPerFive : stats.ScalingData.BaseEnduranceRegen;
     }
 
     void ApplyCharacterStats(float health, float currentHealth, float healthRegen, float recharge, float dexterity, float end, float currentEnd, float endRegen, float precision, float ferocity, float power, float vamp, float armor, float lethality, float mana, float currentMana, float manaRegen, float speed)
@@ -329,7 +346,8 @@ public class PlayerSave : NetworkBehaviour
 
         PlayerPrefs.SetFloat($"{slot}MaxEndurance", stats.net_BaseEndurance.Value);
         PlayerPrefs.SetFloat($"{slot}CurrentEndurance", stats.net_CurrentEndurance.Value);
-        PlayerPrefs.SetFloat($"{slot}EnduranceRecharge", stats.net_BaseEnduranceRegen.Value);
+        PlayerPrefs.SetFloat($"{slot}{EnduranceRegenKey}", stats.net_BaseEnduranceRegen.Value);
+        PlayerPrefs.DeleteKey($"{slot}{OldEnduranceRegenKey}");
 
         PlayerPrefs.SetFloat($"{slot}Speed", stats.net_BaseSpeed.Value);
         PlayerPrefs.SetFloat($"{slot}Vamp", stats.net_BaseVamp.Value);
