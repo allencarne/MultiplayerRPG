@@ -14,6 +14,16 @@ public class PlayerSave : NetworkBehaviour
     const string EnduranceRegenKey = "EnduranceRegen";
     const string OldEnduranceRegenKey = "EnduranceRecharge";
 
+    // Skill tree picks. Version 0 (no version key) stored one index per old fixed slot; the tree's
+    // shape changed, so those saves get a free reset and PlayerSkillLoadout re-equips a skill in
+    // every unlocked slot. The class is saved with the picks so a class change also resets them.
+    const string SkillTreeVersionKey = "SkillTreeVersion";
+    const string SkillTreeClassKey = "SkillTreeClass";
+    const string SkillChoicesKey = "SkillChoices";
+    const string TalentChoicesKey = "TalentChoices";
+    readonly string[] oldSkillKeys = { "FirstPassive", "SecondPassive", "ThirdPassive", "Basic", "Offensive", "Mobility", "Defensive", "Utility", "Ultimate" };
+    readonly SkillLoadoutSaveFormat skillSaveFormat = new SkillLoadoutSaveFormat();
+
     [Header("Data")]
     [SerializeField] CharacterCustomizationData customizationData;
     [SerializeField] QuestList questList;
@@ -24,11 +34,11 @@ public class PlayerSave : NetworkBehaviour
     PlayerStateMachine stateMachine;
     PlayerCustomization custom;
     PlayerStats stats;
+    PlayerSkillLoadout skillLoadout;
     Inventory inventory;
     EquipmentManager equipment;
     [SerializeField] AttributePoints ap;
     [SerializeField] PlayerExperience exp;
-    [SerializeField] SkillPanelUI skillPanel;
     [SerializeField] PlayerQuest playerQuest;
 
     [Header("UI")]
@@ -40,6 +50,8 @@ public class PlayerSave : NetworkBehaviour
         stateMachine = GetComponent<PlayerStateMachine>();
         custom = GetComponent<PlayerCustomization>();
         stats = GetComponent<PlayerStats>();
+        skillLoadout = GetComponent<PlayerSkillLoadout>();
+        if (skillLoadout == null) Debug.LogError($"{name}: PlayerSave needs a PlayerSkillLoadout on the same object to load and save skills.", this);
         inventory = GetComponentInChildren<Inventory>();
         equipment = GetComponentInChildren<EquipmentManager>();
     }
@@ -58,7 +70,6 @@ public class PlayerSave : NetworkBehaviour
             equipment.LoadEquipment();
             equipment.ConsumableSlots.LoadConsumables();
             exp.Initialize();
-            stateMachine.SkillsOnSpawn();
             LoadQuests();
 
             statsInitialized = true;
@@ -96,14 +107,14 @@ public class PlayerSave : NetworkBehaviour
 
         ap.OnStatsApplied.AddListener(SaveStats);
         exp.OnEXP.AddListener(SaveStats);
-        skillPanel.OnSkillSelected.AddListener(SaveStats);
+        if (skillLoadout != null) skillLoadout.LoadoutChanged += SaveStats;
     }
 
     public override void OnNetworkDespawn()
     {
         ap.OnStatsApplied.RemoveListener(SaveStats);
         exp.OnEXP.RemoveListener(SaveStats);
-        skillPanel.OnSkillSelected.RemoveListener(SaveStats);
+        if (skillLoadout != null) skillLoadout.LoadoutChanged -= SaveStats;
 
         playerQuest.OnQuestStateChanged.RemoveListener(SaveQuests);
         playerQuest.OnQuestTurnedIn.RemoveListener(SaveQuestsOnTurnIn);
@@ -306,19 +317,33 @@ public class PlayerSave : NetworkBehaviour
         ApplyCharacterStats(health, currentHealth, healthRegen, recharge, dexterity, end, currentEnd, endRegen, precision, ferocity, power, vamp, armor, lethality, mana, currentMana, manaRegen, speed);
     }
 
+    // Runs after LoadPlayerStats, so the class is known and the server has the level before it
+    // checks these picks (RPCs from one client arrive in order).
     void LoadPlayerSkills()
     {
+        if (skillLoadout == null) return;
         int slot = PlayerPrefs.GetInt("SelectedCharacter");
 
-        player.FirstPassiveIndex = PlayerPrefs.GetInt($"{slot}FirstPassive", 0);
-        player.SecondPassiveIndex = PlayerPrefs.GetInt($"{slot}SecondPassive", -1);
-        player.ThirdPassiveIndex = PlayerPrefs.GetInt($"{slot}ThirdPassive", -1);
-        player.BasicIndex = PlayerPrefs.GetInt($"{slot}Basic", 0);
-        player.OffensiveIndex = PlayerPrefs.GetInt($"{slot}Offensive", -1);
-        player.MobilityIndex = PlayerPrefs.GetInt($"{slot}Mobility", -1);
-        player.DefensiveIndex = PlayerPrefs.GetInt($"{slot}Defensive", -1);
-        player.UtilityIndex = PlayerPrefs.GetInt($"{slot}Utility", -1);
-        player.UltimateIndex = PlayerPrefs.GetInt($"{slot}Ultimate", -1);
+        int version = PlayerPrefs.GetInt($"{slot}{SkillTreeVersionKey}", 0);
+        int savedClass = PlayerPrefs.GetInt($"{slot}{SkillTreeClassKey}", -1);
+        bool isUsable = version == SkillLoadoutSaveFormat.CurrentVersion && savedClass == (int)stats.playerClass;
+
+        int[] skills = isUsable ? skillSaveFormat.Parse(PlayerPrefs.GetString($"{slot}{SkillChoicesKey}", "")) : new int[0];
+        int[] talents = isUsable ? skillSaveFormat.Parse(PlayerPrefs.GetString($"{slot}{TalentChoicesKey}", "")) : new int[0];
+        skillLoadout.LoadFromSave(stats.playerClass, skills, talents);
+    }
+
+    void SavePlayerSkills(int slot)
+    {
+        // Until the server has answered the load, the loadout still holds spawn defaults: saving
+        // those would wipe the real picks.
+        if (skillLoadout == null || !skillLoadout.HasLoadedFor(stats.playerClass)) return;
+
+        PlayerPrefs.SetInt($"{slot}{SkillTreeVersionKey}", SkillLoadoutSaveFormat.CurrentVersion);
+        PlayerPrefs.SetInt($"{slot}{SkillTreeClassKey}", (int)skillLoadout.CurrentClass.PlayerClass);
+        PlayerPrefs.SetString($"{slot}{SkillChoicesKey}", skillSaveFormat.Format(skillLoadout.Loadout.CopySkillChoices()));
+        PlayerPrefs.SetString($"{slot}{TalentChoicesKey}", skillSaveFormat.Format(skillLoadout.Loadout.CopyTalentChoices()));
+        foreach (string oldKey in oldSkillKeys) PlayerPrefs.DeleteKey($"{slot}{oldKey}");
     }
 
     public void SaveStats()
@@ -356,16 +381,7 @@ public class PlayerSave : NetworkBehaviour
         PlayerPrefs.SetFloat($"{slot}CDR", stats.net_BaseCDR.Value);
         PlayerPrefs.SetFloat($"{slot}Armor", stats.net_BaseArmor.Value);
 
-        // Skills
-        PlayerPrefs.SetInt($"{slot}FirstPassive", player.FirstPassiveIndex);
-        PlayerPrefs.SetInt($"{slot}SecondPassive", player.SecondPassiveIndex);
-        PlayerPrefs.SetInt($"{slot}ThirdPassive", player.ThirdPassiveIndex);
-        PlayerPrefs.SetInt($"{slot}Basic", player.BasicIndex);
-        PlayerPrefs.SetInt($"{slot}Offensive", player.OffensiveIndex);
-        PlayerPrefs.SetInt($"{slot}Mobility", player.MobilityIndex);
-        PlayerPrefs.SetInt($"{slot}Defensive", player.DefensiveIndex);
-        PlayerPrefs.SetInt($"{slot}Utility", player.UtilityIndex);
-        PlayerPrefs.SetInt($"{slot}Ultimate", player.UltimateIndex);
+        SavePlayerSkills(slot);
 
         PlayerPrefs.Save();
         StartCoroutine(SaveText());

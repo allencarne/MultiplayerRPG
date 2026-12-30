@@ -1,273 +1,258 @@
 using System;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.UI;
 
+/// <summary>
+/// The Skill panel: a tab per class, the class's skills along the top (pick one per slot) and its
+/// talent line along the bottom. Any class can be viewed; only the player's own can be changed.
+/// Picks go to PlayerSkillLoadout, which asks the server. The strip at the bottom describes
+/// whatever is hovered or selected.
+/// </summary>
+/// <remarks>
+/// Remembers the level the panel was last closed at, so options unlocked since then glow as new.
+/// That's only a display hint, so it's kept on this machine, not in the server's data.
+/// </remarks>
 public class SkillPanelUI : MonoBehaviour
 {
-    [SerializeField] PlayerStateMachine stateMachine;
-    [SerializeField] Player player;
+    const string SeenLevelKey = "SkillPanelSeenLevel";
+
+    [Header("Player")]
+    [SerializeField] PlayerSkillLoadout loadout;
     [SerializeField] PlayerStats stats;
-    [SerializeField] PlayerExperience exp;
-    ClassSkillSet skillSet;
 
-    [Header("Passive 1")]
-    [SerializeField] GameObject[] object_Passive1;
-    [SerializeField] Image[] icon_Passive1;
-    [SerializeField] Image[] icon_Passive1_Lock;
-    [SerializeField] TextMeshProUGUI[] text_Passive1;
+    [Header("Parts")]
+    [Tooltip("Inactive tab copied once per class in the catalog.")]
+    [SerializeField] ClassTabUI tabTemplate;
+    [SerializeField] RectTransform tabRow;
+    [SerializeField] SkillRowView skillRow;
+    [SerializeField] TalentLineView talentLine;
 
-    [Header("Passive 2")]
-    [SerializeField] GameObject[] object_Passive2;
-    [SerializeField] Image[] icon_Passive2;
-    [SerializeField] Image[] icon_Passive2_Lock;
-    [SerializeField] TextMeshProUGUI[] text_Passive2;
+    [Header("Info Strip")]
+    [SerializeField] TMP_Text infoTitle;
+    [SerializeField] TMP_Text infoStatus;
+    [SerializeField] TMP_Text infoDescription;
 
-    [Header("Passive 3")]
-    [SerializeField] GameObject[] object_Passive3;
-    [SerializeField] Image[] icon_Passive3;
-    [SerializeField] Image[] icon_Passive3_Lock;
-    [SerializeField] TextMeshProUGUI[] text_Passive3;
-
-    [Header("Basic")]
-    [SerializeField] GameObject[] object_Basic;
-    [SerializeField] Image[] icon_Basic;
-    [SerializeField] Image[] icon_Basic_Lock;
-    [SerializeField] TextMeshProUGUI[] text_Basic;
-
-    [Header("Offensive")]
-    [SerializeField] GameObject[] object_Offensive;
-    [SerializeField] Image[] icon_Offensive;
-    [SerializeField] Image[] icon_Offensive_Lock;
-    [SerializeField] TextMeshProUGUI[] text_Offensive;
-
-    [Header("Mobility")]
-    [SerializeField] GameObject[] object_Mobility;
-    [SerializeField] Image[] icon_Mobility;
-    [SerializeField] Image[] icon_Mobility_Lock;
-    [SerializeField] TextMeshProUGUI[] text_Mobility;
-
-    [Header("Defensive")]
-    [SerializeField] GameObject[] object_Defensive;
-    [SerializeField] Image[] icon_Defensive;
-    [SerializeField] Image[] icon_Defensive_Lock;
-    [SerializeField] TextMeshProUGUI[] text_Defensive;
-
-    [Header("Utility")]
-    [SerializeField] GameObject[] object_Utility;
-    [SerializeField] Image[] icon_Utility;
-    [SerializeField] Image[] icon_Utility_Lock;
-    [SerializeField] TextMeshProUGUI[] text_Utility;
-
-    [Header("Ultimate")]
-    [SerializeField] GameObject[] object_Ultimate;
-    [SerializeField] Image[] icon_Ultimate;
-    [SerializeField] Image[] icon_Ultimate_Lock;
-    [SerializeField] TextMeshProUGUI[] text_Ultimate;
-
+    // Kept public and named as before: PlayerEffects listens to it for the power-up effect.
     [HideInInspector] public UnityEvent OnSkillSelected;
 
-    struct SkillSlot
-    {
-        public GameObject[] Objects;
-        public Image[] Icons;
-        public Image[] Locks;
-        public TextMeshProUGUI[] Texts;
-        public SkillData[] Data;
-        public Func<int> GetIndex;
-        public int ReqLevel;
-    }
+    /// <summary>Raised when the panel closes, since closing it clears the "new" glow.</summary>
+    public event Action SeenLevelChanged;
 
-    SkillSlot[] slots;
+    readonly SkillNodeDescriber describer = new SkillNodeDescriber();
+    readonly List<ClassTabUI> tabs = new List<ClassTabUI>();
+    SkillTreeNodeStates states;
+    ClassDefinition viewedClass;
+    ClassDefinition shownClass;
+    bool isOwnView;
+    SkillTreeNodeUI hoveredNode;
+    int seenLevel = -1;
+    bool isAwaitingPick;
+    bool isReady;
 
-    private void OnEnable()
+    /// <summary>True if anything in the player's own class unlocked since the panel was last closed.</summary>
+    public bool HasNewUnlocks
     {
-        stats.PlayerLevel.OnValueChanged += OnLevelChanged;
-        InvokeRepeating("SetYellowBorders", 0, 1);
-        InvokeRepeating("SetBlueBorders", 0, 1);
-        RefreshLocks();
-    }
-
-    private void OnDisable()
-    {
-        stats.PlayerLevel.OnValueChanged -= OnLevelChanged;
-        CancelInvoke();
-    }
-
-    public void Bind(ClassSkillSet set)
-    {
-        skillSet = set;
-        BuildSlots();
-        RefreshSlotVisibility();
-        SetIcons();
-        RefreshRequirementText();
-        RefreshLocks();
-    }
-
-    void BuildSlots()
-    {
-        slots = new[]
+        get
         {
-            new SkillSlot { Objects = object_Passive1, Icons = icon_Passive1, Locks = icon_Passive1_Lock, Texts = text_Passive1, Data = skillSet.firstPassive,  GetIndex = () => player.FirstPassiveIndex,  ReqLevel = skillSet.passive1Req },
-            new SkillSlot { Objects = object_Passive2, Icons = icon_Passive2, Locks = icon_Passive2_Lock, Texts = text_Passive2, Data = skillSet.secondPassive, GetIndex = () => player.SecondPassiveIndex, ReqLevel = skillSet.passive2Req },
-            new SkillSlot { Objects = object_Passive3, Icons = icon_Passive3, Locks = icon_Passive3_Lock, Texts = text_Passive3, Data = skillSet.thirdPassive,  GetIndex = () => player.ThirdPassiveIndex,  ReqLevel = skillSet.passive3Req },
-            new SkillSlot { Objects = object_Basic,     Icons = icon_Basic,     Locks = icon_Basic_Lock,     Texts = text_Basic,     Data = skillSet.basicAbilities,     GetIndex = () => player.BasicIndex,     ReqLevel = skillSet.basicReq },
-            new SkillSlot { Objects = object_Offensive, Icons = icon_Offensive, Locks = icon_Offensive_Lock, Texts = text_Offensive, Data = skillSet.offensiveAbilities, GetIndex = () => player.OffensiveIndex, ReqLevel = skillSet.offensiveReq },
-            new SkillSlot { Objects = object_Mobility,  Icons = icon_Mobility,  Locks = icon_Mobility_Lock,  Texts = text_Mobility,  Data = skillSet.mobilityAbilities,  GetIndex = () => player.MobilityIndex,  ReqLevel = skillSet.mobilityReq },
-            new SkillSlot { Objects = object_Defensive, Icons = icon_Defensive, Locks = icon_Defensive_Lock, Texts = text_Defensive, Data = skillSet.defensiveAbilities, GetIndex = () => player.DefensiveIndex, ReqLevel = skillSet.defensiveReq },
-            new SkillSlot { Objects = object_Utility,   Icons = icon_Utility,   Locks = icon_Utility_Lock,   Texts = text_Utility,   Data = skillSet.utilityAbilities,   GetIndex = () => player.UtilityIndex,   ReqLevel = skillSet.utilityReq },
-            new SkillSlot { Objects = object_Ultimate,  Icons = icon_Ultimate,  Locks = icon_Ultimate_Lock,  Texts = text_Ultimate,  Data = skillSet.ultimateAbilities,  GetIndex = () => player.UltimateIndex,  ReqLevel = skillSet.ultimateReq },
-        };
-    }
-
-    void RefreshSlotVisibility()
-    {
-        foreach (SkillSlot slot in slots)
-        {
-            for (int i = 0; i < slot.Objects.Length; i++)
-            {
-                slot.Objects[i].SetActive(i < slot.Data.Length);
-            }
+            if (!TryGetSeenLevel(out int seen)) return false;
+            ClassDefinition own = loadout.CurrentClass;
+            return own != null && loadout.Rules.HasNewUnlocks(own.Layout, seen, loadout.Level);
         }
     }
 
-    void RefreshRequirementText()
+    void Awake()
     {
-        foreach (SkillSlot slot in slots)
+        isReady = loadout != null && stats != null && tabTemplate != null && tabRow != null && skillRow != null && talentLine != null;
+        if (!isReady)
         {
-            string label = slot.ReqLevel > 0 ? slot.ReqLevel.ToString() : "";
-            foreach (TextMeshProUGUI text in slot.Texts)
-            {
-                if (text != null) text.text = label;
-            }
+            Debug.LogError($"{name}: SkillPanelUI is missing its loadout, stats, tab template, tab row, skill row or talent line.", this);
+            return;
+        }
+
+        states = new SkillTreeNodeStates(loadout.Rules);
+        CreateTabs();
+        skillRow.NodeHovered += HandleNodeHovered;
+        skillRow.NodeUnhovered += HandleNodeUnhovered;
+        skillRow.NodeClicked += HandleNodeClicked;
+        talentLine.NodeHovered += HandleNodeHovered;
+        talentLine.NodeUnhovered += HandleNodeUnhovered;
+        talentLine.NodeClicked += HandleNodeClicked;
+    }
+
+    void OnEnable()
+    {
+        if (!isReady) return;
+        loadout.LoadoutChanged += HandleLoadoutChanged;
+        loadout.PickRefused += HandlePickRefused;
+        stats.PlayerLevel.OnValueChanged += HandleLevelChanged;
+
+        viewedClass = loadout.CurrentClass;
+        hoveredNode = null;
+        Refresh();
+    }
+
+    void OnDisable()
+    {
+        if (!isReady) return;
+        loadout.LoadoutChanged -= HandleLoadoutChanged;
+        loadout.PickRefused -= HandlePickRefused;
+        stats.PlayerLevel.OnValueChanged -= HandleLevelChanged;
+        isAwaitingPick = false;
+        MarkSeen();
+    }
+
+    void CreateTabs()
+    {
+        ClassCatalog catalog = loadout.Catalog;
+        if (catalog == null) return;
+        foreach (ClassDefinition definition in catalog.Classes)
+        {
+            if (definition == null) continue;
+            ClassTabUI tab = Instantiate(tabTemplate, tabRow);
+            tab.name = $"Tab {definition.DisplayName}";
+            tab.gameObject.SetActive(true);
+            tab.Bind(definition, HandleTabClicked);
+            tabs.Add(tab);
         }
     }
 
-    void SetIcons()
+    void Refresh()
     {
-        foreach (SkillSlot slot in slots)
+        ClassDefinition own = loadout.CurrentClass;
+        shownClass = viewedClass != null ? viewedClass : own;
+        if (shownClass == null)
         {
-            for (int i = 0; i < slot.Icons.Length; i++)
-            {
-                AssignIcon(slot.Icons[i], slot.Data, i);
-                AssignToolTip(slot.Icons[i], slot.Data, i);
-            }
+            ShowInfo("Skills", "Loading your class...", string.Empty);
+            return;
         }
+
+        isOwnView = shownClass == own;
+        int level = loadout.Level;
+        int seen = TryGetSeenLevel(out int saved) ? saved : level;
+        skillRow.Show(shownClass, loadout.Loadout, level, seen, isOwnView, states);
+        talentLine.Show(shownClass, loadout.Loadout, level, seen, isOwnView, states);
+
+        foreach (ClassTabUI tab in tabs) tab.SetState(tab.Definition == shownClass, tab.Definition == own);
+
+        if (hoveredNode != null && hoveredNode.isActiveAndEnabled) ShowNodeInfo(hoveredNode);
+        else ShowClassInfo();
     }
 
-    void AssignIcon(Image icon, SkillData[] abilities, int index)
+    void HandleTabClicked(ClassDefinition definition)
     {
-        if (icon == null || abilities == null || index >= abilities.Length || abilities[index] == null) return;
-        if (abilities[index].Icon != null) icon.sprite = abilities[index].Icon;
+        viewedClass = definition;
+        hoveredNode = null;
+        Refresh();
     }
 
-    void AssignToolTip(Image icon, SkillData[] abilities, int index)
+    void HandleNodeHovered(SkillTreeNodeUI node)
     {
-        if (icon == null) return;
-
-        SkillPanelToolTip tooltip = icon.GetComponentInParent<SkillPanelToolTip>(true);
-        if (tooltip == null) return;
-
-        SkillData data = (abilities != null && index < abilities.Length) ? abilities[index] : null;
-        tooltip.SetSkillData(data);
+        hoveredNode = node;
+        ShowNodeInfo(node);
     }
 
-    public void SetYellowBorders()
+    void HandleNodeUnhovered(SkillTreeNodeUI node)
     {
-        foreach (SkillSlot slot in slots)
+        if (hoveredNode != node) return;
+        hoveredNode = null;
+        if (shownClass != null) ShowClassInfo();
+    }
+
+    void HandleNodeClicked(SkillTreeNodeUI node)
+    {
+        if (node.Kind == SkillTreeNodeUI.NodeKind.Emblem) return;
+        if (!isOwnView)
         {
-            foreach (Image icon in slot.Icons)
-            {
-                YellowBorder(slot.GetIndex(), slot.ReqLevel, icon);
-            }
+            SetStatus("Preview only: this isn't your class.");
+            return;
         }
+        if (!states.CanPick(node.State)) return;
+
+        isAwaitingPick = true;
+        if (node.Kind == SkillTreeNodeUI.NodeKind.Skill) loadout.RequestSkillChoice((ActiveSkillData.SkillType)node.Group, node.Option);
+        else loadout.RequestTalentChoice(node.Group, node.Option);
     }
 
-    public void SetBlueBorders()
+    void HandleLoadoutChanged()
     {
-        foreach (SkillSlot slot in slots)
+        if (isAwaitingPick)
         {
-            BlueBorder(slot.GetIndex(), slot.Icons[0], slot.Icons[1], slot.Icons[2]);
+            isAwaitingPick = false;
+            OnSkillSelected?.Invoke();
         }
+        Refresh();
     }
 
-    void RefreshLocks()
+    void HandlePickRefused(string reason)
     {
-        foreach (SkillSlot slot in slots)
+        isAwaitingPick = false;
+        SetStatus(reason);
+    }
+
+    void HandleLevelChanged(int oldLevel, int newLevel) => Refresh();
+
+    void ShowClassInfo()
+    {
+        ShowInfo(shownClass.DisplayName, describer.GetClassStatus(shownClass, isOwnView), shownClass.Description);
+    }
+
+    void ShowNodeInfo(SkillTreeNodeUI node)
+    {
+        if (node.Kind == SkillTreeNodeUI.NodeKind.Emblem)
         {
-            if (stats.PlayerLevel.Value < slot.ReqLevel) continue;
-            foreach (Image lockIcon in slot.Locks)
-            {
-                if (lockIcon != null) lockIcon.gameObject.SetActive(false);
-            }
+            ShowClassInfo();
+            return;
         }
-    }
-
-    void SetColor(Image icon, Color color)
-    {
-        if (icon == null) return;
-
-        Button button = icon.GetComponentInParent<Button>();
-        if (button != null)
+        if (node.Option < 0)
         {
-            ColorBlock colors = button.colors;
-            colors.normalColor = color;
-            button.colors = colors;
+            string slotName = skillRow.GetSlotName(node.Group);
+            ShowInfo($"No {slotName} skill", describer.GetEmptySlotStatus(shownClass, slotName), string.Empty);
+            return;
         }
+
+        string title = node.Data != null ? node.Data.Name : "Missing skill";
+        ShowInfo(title, describer.GetStatus(node.Kind, node.State, node.UnlockLevel, node.IsSingleTalent), describer.GetDescription(node.Data));
     }
 
-    void BlueBorder(int index, Image zero, Image one, Image two)
+    void ShowInfo(string title, string status, string description)
     {
-        if (index < 0) return;
-
-        switch (index)
-        {
-            case 0:
-                SetColor(zero, Color.softYellow);
-                SetColor(one, new Color(1f, 1f, 1f, 0f));
-                SetColor(two, new Color(1f, 1f, 1f, 0f));
-                break;
-            case 1:
-                SetColor(zero, new Color(1f, 1f, 1f, 0f));
-                SetColor(one, Color.softYellow);
-                SetColor(two, new Color(1f, 1f, 1f, 0f));
-                break;
-            case 2:
-                SetColor(zero, new Color(1f, 1f, 1f, 0f));
-                SetColor(one, new Color(1f, 1f, 1f, 0f));
-                SetColor(two, Color.softYellow);
-                break;
-        }
+        if (infoTitle != null) infoTitle.text = title;
+        SetStatus(status);
+        if (infoDescription != null) infoDescription.text = description;
     }
 
-    void YellowBorder(int index, int reqLevel, Image icon)
+    void SetStatus(string status)
     {
-        if (icon == null) return;
-        if (index > -1) return;
-        if (stats.PlayerLevel.Value < reqLevel) return;
-
-        SetColor(icon, Color.cyan);
+        if (infoStatus != null) infoStatus.text = status;
     }
 
-    void SelectAndHighlight(Image[] icons, int index)
+    // The seen level is per character, and starts at the current level the first time, so an
+    // existing character doesn't see its whole tree glowing as new after the update.
+    bool TryGetSeenLevel(out int seen)
     {
-        OnSkillSelected?.Invoke();
-        BlueBorder(index, icons[0], icons[1], icons[2]);
+        seen = seenLevel;
+        if (seenLevel >= 0) return true;
+        if (loadout == null || stats == null || !loadout.IsOwner || !loadout.HasLoadedFor(stats.playerClass)) return false;
+
+        seenLevel = PlayerPrefs.GetInt(SeenKey, -1);
+        if (seenLevel < 0) SaveSeenLevel(loadout.Level);
+        seen = seenLevel;
+        return true;
     }
 
-    public void FirstPassiveButton(int index) { if (stats.PlayerLevel.Value < skillSet.passive1Req) return; if (player.FirstPassiveIndex == index) return; player.FirstPassiveIndex = index; SelectAndHighlight(icon_Passive1, index); stateMachine.SetFirstPassive(skillSet.firstPassive[index], index); }
-    public void SecondPassiveButton(int index) { if (stats.PlayerLevel.Value < skillSet.passive2Req) return; if (player.SecondPassiveIndex == index) return; player.SecondPassiveIndex = index; SelectAndHighlight(icon_Passive2, index); stateMachine.SetSecondPassive(skillSet.secondPassive[index], index); }
-    public void ThirdPassiveButton(int index) { if (stats.PlayerLevel.Value < skillSet.passive3Req) return; if (player.ThirdPassiveIndex == index) return; player.ThirdPassiveIndex = index; SelectAndHighlight(icon_Passive3, index); stateMachine.SetThirdPassive(skillSet.thirdPassive[index], index); }
-    public void BasicButton(int index) { if (stats.PlayerLevel.Value < skillSet.basicReq) return; if (player.BasicIndex == index) return; player.BasicIndex = index; SelectAndHighlight(icon_Basic, index); }
-    public void OffensiveButton(int index) { if (stats.PlayerLevel.Value < skillSet.offensiveReq) return; if (player.OffensiveIndex == index) return; player.OffensiveIndex = index; SelectAndHighlight(icon_Offensive, index); }
-    public void MobilityButton(int index) { if (stats.PlayerLevel.Value < skillSet.mobilityReq) return; if (player.MobilityIndex == index) return; player.MobilityIndex = index; SelectAndHighlight(icon_Mobility, index); }
-    public void DefensiveButton(int index) { if (stats.PlayerLevel.Value < skillSet.defensiveReq) return; if (player.DefensiveIndex == index) return; player.DefensiveIndex = index; SelectAndHighlight(icon_Defensive, index); }
-    public void UtilityButton(int index) { if (stats.PlayerLevel.Value < skillSet.utilityReq) return; if (player.UtilityIndex == index) return; player.UtilityIndex = index; SelectAndHighlight(icon_Utility, index); }
-    public void UltimateButton(int index) { if (stats.PlayerLevel.Value < skillSet.ultimateReq) return; if (player.UltimateIndex == index) return; player.UltimateIndex = index; SelectAndHighlight(icon_Ultimate, index); }
-
-    void OnLevelChanged(int oldValue, int newValue)
+    void MarkSeen()
     {
-        RefreshLocks();
+        if (TryGetSeenLevel(out int seen) && loadout.Level > seen) SaveSeenLevel(loadout.Level);
+        SeenLevelChanged?.Invoke();
     }
+
+    void SaveSeenLevel(int level)
+    {
+        seenLevel = level;
+        PlayerPrefs.SetInt(SeenKey, level);
+    }
+
+    string SeenKey => $"{PlayerPrefs.GetInt("SelectedCharacter")}{SeenLevelKey}";
 }

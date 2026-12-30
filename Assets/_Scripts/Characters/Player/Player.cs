@@ -30,17 +30,6 @@ public class Player : NetworkBehaviour
     public bool CanSellItems = false;
     public bool CanUpgradeItems = false;
 
-    [Header("Ability Indexes")]
-    public int FirstPassiveIndex = 0;
-    public int SecondPassiveIndex = -1;
-    public int ThirdPassiveIndex = -1;
-    public int BasicIndex = 0;
-    public int OffensiveIndex = -1;
-    public int MobilityIndex = -1;
-    public int DefensiveIndex = -1;
-    public int UtilityIndex = -1;
-    public int UltimateIndex = -1;
-
     public override void OnNetworkSpawn()
     {
         if (IsOwner) PlayerCamera();

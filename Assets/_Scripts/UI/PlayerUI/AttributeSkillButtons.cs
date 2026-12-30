@@ -7,6 +7,8 @@ public class AttributeSkillButtons : MonoBehaviour
     [SerializeField] Player player;
     [SerializeField] PlayerStats stats;
     [SerializeField] SkillPanelUI skillPanel;
+    [Tooltip("The player's class and picked skills and talents.")]
+    [SerializeField] PlayerSkillLoadout loadout;
     [SerializeField] Inventory inventory;
 
     [SerializeField] AttributePoints ap;
@@ -35,7 +37,8 @@ public class AttributeSkillButtons : MonoBehaviour
         stats.AttributePoints.OnValueChanged += OnAPChanged;
 
         ap.OnStatsApplied.AddListener(HandleAttributes);
-        skillPanel.OnSkillSelected.AddListener(HandleAllSkills);
+        if (loadout != null) loadout.LoadoutChanged += HandleAllSkills;
+        if (skillPanel != null) skillPanel.SeenLevelChanged += HandleAllSkills;
         inventory.OnInventoryChanged.AddListener(HandleInventory);
         exp.OnLevelUp.AddListener(HandleInventory);
     }
@@ -46,7 +49,8 @@ public class AttributeSkillButtons : MonoBehaviour
         stats.AttributePoints.OnValueChanged -= OnAPChanged;
 
         ap.OnStatsApplied.RemoveListener(HandleAttributes);
-        skillPanel.OnSkillSelected.RemoveListener(HandleAllSkills);
+        if (loadout != null) loadout.LoadoutChanged -= HandleAllSkills;
+        if (skillPanel != null) skillPanel.SeenLevelChanged -= HandleAllSkills;
         inventory.OnInventoryChanged.RemoveListener(HandleInventory);
         exp.OnLevelUp.RemoveListener(HandleInventory);
     }
@@ -109,40 +113,20 @@ public class AttributeSkillButtons : MonoBehaviour
         }
     }
 
+    // Shows the Skill button while there's a talent to pick or something newly unlocked to look at.
     public void HandleAllSkills()
     {
-        HandleSkills(player.FirstPassiveIndex, 1);
-        HandleSkills(player.BasicIndex, 1);
-        HandleSkills(player.OffensiveIndex, 4);
-        HandleSkills(player.SecondPassiveIndex, 6);
-        HandleSkills(player.MobilityIndex, 8);
-        HandleSkills(player.DefensiveIndex, 12);
-        HandleSkills(player.ThirdPassiveIndex, 14);
-        HandleSkills(player.UtilityIndex, 16);
-        HandleSkills(player.UltimateIndex, 20);
+        bool hasSomethingToDo = HasTalentChoicesToMake() || (skillPanel != null && skillPanel.HasNewUnlocks);
+        bool isShown = hasSomethingToDo && !skillUI.activeInHierarchy;
+
+        skill_Button.SetActive(isShown && !isMobile);
+        m_skill_Button.SetActive(isShown && isMobile);
     }
 
-    void HandleSkills(int abilityIndex, int level)
+    bool HasTalentChoicesToMake()
     {
-        if (abilityIndex == -1)
-        {
-            if (stats.PlayerLevel.Value >= level)
-            {
-                if (isMobile)
-                {
-                    if (!skillUI.activeInHierarchy) m_skill_Button.SetActive(true);
-                }
-                else
-                {
-                    if (!skillUI.activeInHierarchy) skill_Button.SetActive(true);
-                }
-            }
-        }
-        else
-        {
-            skill_Button.SetActive(false);
-            m_skill_Button.SetActive(false);
-        }
+        if (loadout == null || loadout.CurrentClass == null) return false;
+        return loadout.Rules.CountTalentChoicesToMake(loadout.CurrentClass.Layout, loadout.Loadout, loadout.Level) > 0;
     }
 
     public void _AttributeButton()

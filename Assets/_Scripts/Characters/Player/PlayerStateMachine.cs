@@ -10,12 +10,11 @@ public class PlayerStateMachine : StateMachine
 
     [Header("Skills")]
     [HideInInspector] public ActiveSkill CurrentSkill;
-    [SerializeField] ClassSkillSelector setSkills;
-    [HideInInspector] public ClassSkillSet skills;
+    [Tooltip("The player's class and picked skills and talents.")]
+    [SerializeField] PlayerSkillLoadout loadout;
     public SkillBarUI[] coolDownTracker;
-    PassiveSkill firstPassiveInstance;
-    PassiveSkill secondPassiveInstance;
-    PassiveSkill thirdPassiveInstance;
+    // One per talent node; null where the talent is locked or not picked. Server only.
+    PassiveSkill[] talentPassives = new PassiveSkill[0];
 
     [Header("Scrips")]
     public Player player;
@@ -71,17 +70,13 @@ public class PlayerStateMachine : StateMachine
         state.EnterState();
     }
 
-    public void SkillsOnSpawn()
-    {
-        setSkills.SetClassSkills();
-        setSkills.RestoreSelections();
-    }
+    bool HasSkills => loadout != null && loadout.CurrentClass != null;
 
     private void Update()
     {
         if (!IsSpawned) return;
         if (!IsFullySpawned) return;
-        if (skills == null || player == null) return;
+        if (!HasSkills || player == null) return;
 
         // Defensive: sometimes a race/ownership issue can leave IsAttacking true while CurrentSkill is null or done.
         if (IsAttacking && (CurrentSkill == null || CurrentSkill.currentState == ActiveSkillData.SkillPhase.Done))
@@ -92,21 +87,17 @@ public class PlayerStateMachine : StateMachine
         }
 
         state.UpdateState();
-        firstPassiveInstance?.UpdatePassive(this);
-        secondPassiveInstance?.UpdatePassive(this);
-        thirdPassiveInstance?.UpdatePassive(this);
+        for (int i = 0; i < talentPassives.Length; i++) talentPassives[i]?.UpdatePassive(this);
     }
 
     private void FixedUpdate()
     {
         if (!IsSpawned) return;
         if (!IsFullySpawned) return;
-        if (skills == null || player == null) return;
+        if (!HasSkills || player == null) return;
 
         state.FixedUpdateState();
-        firstPassiveInstance?.FixedUpdatePassive(this);
-        secondPassiveInstance?.FixedUpdatePassive(this);
-        thirdPassiveInstance?.FixedUpdatePassive(this);
+        for (int i = 0; i < talentPassives.Length; i++) talentPassives[i]?.FixedUpdatePassive(this);
     }
 
     public override void Interrupt()
@@ -186,15 +177,12 @@ public class PlayerStateMachine : StateMachine
         if (!CanBasic) return;
         if (IsAttacking) return;
         if (!Equipment.IsWeaponEquipped) return;
-        if (player.BasicIndex < 0) return;
-        if (player.BasicIndex >= skills.basicAbilities.Length) return;
+        if (!TryGetEquipped(ActiveSkillData.SkillType.Basic, out ActiveSkillData data, out int index)) return;
         if (!StatusEffects.CanAttack) return;
 
         if (Input.BasicAbilityInput)
         {
-            ActiveSkillData data = skills.basicAbilities[player.BasicIndex];
-
-            StartAbility(data, player.BasicIndex);
+            StartAbility(data, index);
 
             CanBasic = false;
         }
@@ -205,8 +193,7 @@ public class PlayerStateMachine : StateMachine
         if (!IsFullySpawned) return;
         if (IsAttacking) return;
         if (!Equipment.IsWeaponEquipped) return;
-        if (player.OffensiveIndex < 0) return;
-        if (player.OffensiveIndex >= skills.offensiveAbilities.Length) return;
+        if (!TryGetEquipped(ActiveSkillData.SkillType.Offensive, out ActiveSkillData data, out int index)) return;
         if (!StatusEffects.CanCast) return;
 
         if (!TryAcquireOrHoldLock("Offensive", Input.IsOffensiveHeld))
@@ -215,7 +202,6 @@ public class PlayerStateMachine : StateMachine
             return;
         }
 
-        ActiveSkillData data = skills.offensiveAbilities[player.OffensiveIndex];
         Indicator.HandleAbilityIndicator(data, "Offensive", Input.IsOffensiveHeld, Input, playerInput.currentControlScheme, IsSkillUsable(data, CanOffensive));
 
         if (!Input.HasBufferedOffensiveInput)
@@ -227,7 +213,7 @@ public class PlayerStateMachine : StateMachine
         if (IsRolling) return;
         if (!CanOffensive) return;
 
-        if (StartAbility(data, player.OffensiveIndex))
+        if (StartAbility(data, index))
         {
             CanOffensive = false;
             Input.HasBufferedOffensiveInput = false;
@@ -245,8 +231,7 @@ public class PlayerStateMachine : StateMachine
         if (!IsFullySpawned) return;
         if (IsAttacking) return;
         if (!Equipment.IsWeaponEquipped) return;
-        if (player.MobilityIndex < 0) return;
-        if (player.MobilityIndex >= skills.mobilityAbilities.Length) return;
+        if (!TryGetEquipped(ActiveSkillData.SkillType.Mobility, out ActiveSkillData data, out int index)) return;
         if (!StatusEffects.CanCast) return;
 
         if (!TryAcquireOrHoldLock("Mobility", Input.IsMobilityHeld))
@@ -255,7 +240,6 @@ public class PlayerStateMachine : StateMachine
             return;
         }
 
-        ActiveSkillData data = skills.mobilityAbilities[player.MobilityIndex];
         Indicator.HandleAbilityIndicator(data, "Mobility", Input.IsMobilityHeld, Input, playerInput.currentControlScheme, IsSkillUsable(data, CanMobility));
 
         if (!Input.HasBufferedMobilityInput)
@@ -267,7 +251,7 @@ public class PlayerStateMachine : StateMachine
         if (IsRolling) return;
         if (!CanMobility) return;
 
-        if (StartAbility(data, player.MobilityIndex))
+        if (StartAbility(data, index))
         {
             CanMobility = false;
             Input.HasBufferedMobilityInput = false;
@@ -285,8 +269,7 @@ public class PlayerStateMachine : StateMachine
         if (!IsFullySpawned) return;
         if (IsAttacking) return;
         if (!Equipment.IsWeaponEquipped) return;
-        if (player.DefensiveIndex < 0) return;
-        if (player.DefensiveIndex >= skills.defensiveAbilities.Length) return;
+        if (!TryGetEquipped(ActiveSkillData.SkillType.Defensive, out ActiveSkillData data, out int index)) return;
         if (!StatusEffects.CanCast) return;
 
         if (!TryAcquireOrHoldLock("Defensive", Input.IsDefensiveHeld))
@@ -295,7 +278,6 @@ public class PlayerStateMachine : StateMachine
             return;
         }
 
-        ActiveSkillData data = skills.defensiveAbilities[player.DefensiveIndex];
         Indicator.HandleAbilityIndicator(data, "Defensive", Input.IsDefensiveHeld, Input, playerInput.currentControlScheme, IsSkillUsable(data, CanDefensive));
 
         if (!Input.HasBufferedDefensiveInput)
@@ -307,7 +289,7 @@ public class PlayerStateMachine : StateMachine
         if (IsRolling) return;
         if (!CanDefensive) return;
 
-        if (StartAbility(data, player.DefensiveIndex))
+        if (StartAbility(data, index))
         {
             CanDefensive = false;
             Input.HasBufferedDefensiveInput = false;
@@ -325,8 +307,7 @@ public class PlayerStateMachine : StateMachine
         if (!IsFullySpawned) return;
         if (IsAttacking) return;
         if (!Equipment.IsWeaponEquipped) return;
-        if (player.UtilityIndex < 0) return;
-        if (player.UtilityIndex >= skills.utilityAbilities.Length) return;
+        if (!TryGetEquipped(ActiveSkillData.SkillType.Utility, out ActiveSkillData data, out int index)) return;
         if (!StatusEffects.CanCast) return;
 
         if (!TryAcquireOrHoldLock("Utility", Input.IsUtilityHeld))
@@ -335,7 +316,6 @@ public class PlayerStateMachine : StateMachine
             return;
         }
 
-        ActiveSkillData data = skills.utilityAbilities[player.UtilityIndex];
         Indicator.HandleAbilityIndicator(data, "Utility", Input.IsUtilityHeld, Input, playerInput.currentControlScheme, IsSkillUsable(data, CanUtility));
 
         if (!Input.HasBufferedUtilityInput)
@@ -347,7 +327,7 @@ public class PlayerStateMachine : StateMachine
         if (IsRolling) return;
         if (!CanUtility) return;
 
-        if (StartAbility(data, player.UtilityIndex))
+        if (StartAbility(data, index))
         {
             CanUtility = false;
             Input.HasBufferedUtilityInput = false;
@@ -365,8 +345,7 @@ public class PlayerStateMachine : StateMachine
         if (!IsFullySpawned) return;
         if (IsAttacking) return;
         if (!Equipment.IsWeaponEquipped) return;
-        if (player.UltimateIndex < 0) return;
-        if (player.UltimateIndex >= skills.ultimateAbilities.Length) return;
+        if (!TryGetEquipped(ActiveSkillData.SkillType.Ultimate, out ActiveSkillData data, out int index)) return;
         if (!StatusEffects.CanCast) return;
 
         if (!TryAcquireOrHoldLock("Ultimate", Input.IsUltimateHeld))
@@ -375,7 +354,6 @@ public class PlayerStateMachine : StateMachine
             return;
         }
 
-        ActiveSkillData data = skills.ultimateAbilities[player.UltimateIndex];
         Indicator.HandleAbilityIndicator(data, "Ultimate", Input.IsUltimateHeld, Input, playerInput.currentControlScheme, IsSkillUsable(data, CanUltimate));
 
         if (!Input.HasBufferedUltimateInput)
@@ -387,7 +365,7 @@ public class PlayerStateMachine : StateMachine
         if (IsRolling) return;
         if (!CanUltimate) return;
 
-        if (StartAbility(data, player.UltimateIndex))
+        if (StartAbility(data, index))
         {
             CanUltimate = false;
             Input.HasBufferedUltimateInput = false;
@@ -412,79 +390,51 @@ public class PlayerStateMachine : StateMachine
         consumableSlots.TryConsume(ConsumableSlotType.Food);
     }
 
-    public void SetFirstPassive(PassiveSkillData data, int index)
+    /// <summary>
+    /// Server only. Runs one passive per talent node (null = none). Passives that didn't change keep
+    /// running, so a level-up doesn't reset their cooldowns. Called by PlayerSkillLoadout.
+    /// </summary>
+    public void SetTalentPassives(PassiveSkillData[] passives)
     {
         if (!IsServer)
         {
-            RequestSetFirstPassiveServerRpc(index);
+            Debug.LogWarning($"{name}: talent passives can only be set on the server.", this);
             return;
         }
 
-        firstPassiveInstance?.EndPassive(this);
-        firstPassiveInstance = new PassiveSkill(data, index);
-        firstPassiveInstance.StartPassive(this);
-    }
-
-    public void SetSecondPassive(PassiveSkillData data, int index)
-    {
-        if (!IsServer)
+        PassiveSkill[] next = new PassiveSkill[passives.Length];
+        for (int node = 0; node < talentPassives.Length; node++)
         {
-            RequestSetSecondPassiveServerRpc(index);
-            return;
+            PassiveSkill current = talentPassives[node];
+            if (current == null) continue;
+            if (node < passives.Length && current.passiveData == passives[node]) next[node] = current;
+            else current.EndPassive(this);
         }
 
-        secondPassiveInstance?.EndPassive(this);
-        secondPassiveInstance = new PassiveSkill(data, index);
-        secondPassiveInstance.StartPassive(this);
-    }
-
-    public void SetThirdPassive(PassiveSkillData data, int index)
-    {
-        if (!IsServer)
+        for (int node = 0; node < next.Length; node++)
         {
-            RequestSetThirdPassiveServerRpc(index);
-            return;
+            if (next[node] != null || passives[node] == null) continue;
+            next[node] = new PassiveSkill(passives[node], node);
+            next[node].StartPassive(this);
         }
-
-        thirdPassiveInstance?.EndPassive(this);
-        thirdPassiveInstance = new PassiveSkill(data, index);
-        thirdPassiveInstance.StartPassive(this);
-    }
-
-    [ServerRpc]
-    public void RequestSetFirstPassiveServerRpc(int index)
-    {
-        if (skills == null) return;
-        if (index < 0 || index >= skills.firstPassive.Length) return;
-        PassiveSkillData data = skills.firstPassive[index];
-        SetFirstPassive(data, index);
-    }
-
-    [ServerRpc]
-    public void RequestSetSecondPassiveServerRpc(int index)
-    {
-        if (skills == null) return;
-        if (index < 0 || index >= skills.secondPassive.Length) return;
-        PassiveSkillData data = skills.secondPassive[index];
-        SetSecondPassive(data, index);
-    }
-
-    [ServerRpc]
-    public void RequestSetThirdPassiveServerRpc(int index)
-    {
-        if (skills == null) return;
-        if (index < 0 || index >= skills.thirdPassive.Length) return;
-        PassiveSkillData data = skills.thirdPassive[index];
-        SetThirdPassive(data, index);
+        talentPassives = next;
     }
 
     public bool HasPassive(PassiveSkillData data)
     {
         if (data == null) return false;
-        if (firstPassiveInstance != null && firstPassiveInstance.passiveData == data) return true;
-        if (secondPassiveInstance != null && secondPassiveInstance.passiveData == data) return true;
-        if (thirdPassiveInstance != null && thirdPassiveInstance.passiveData == data) return true;
+        for (int i = 0; i < talentPassives.Length; i++)
+        {
+            if (talentPassives[i] != null && talentPassives[i].passiveData == data) return true;
+        }
         return false;
+    }
+
+    bool TryGetEquipped(ActiveSkillData.SkillType slot, out ActiveSkillData data, out int index)
+    {
+        index = loadout.GetSkillChoice(slot);
+        data = loadout.GetEquippedSkill(slot);
+        return data != null;
     }
 
     private bool StartAbility(ActiveSkillData data, int index)
@@ -535,16 +485,13 @@ public class PlayerStateMachine : StateMachine
         PlayerStats.GiveHeal(100, HealType.Percentage);
     }
 
-    protected override ActiveSkillData GetSkillData(ActiveSkillData.SkillType type, int index) => type switch
+    // On the server this uses the class the player loaded with, so the host looks up the right
+    // class's skills for other players.
+    protected override ActiveSkillData GetSkillData(ActiveSkillData.SkillType type, int index)
     {
-        ActiveSkillData.SkillType.Basic => skills.basicAbilities[index],
-        ActiveSkillData.SkillType.Offensive => skills.offensiveAbilities[index],
-        ActiveSkillData.SkillType.Mobility => skills.mobilityAbilities[index],
-        ActiveSkillData.SkillType.Defensive => skills.defensiveAbilities[index],
-        ActiveSkillData.SkillType.Utility => skills.utilityAbilities[index],
-        ActiveSkillData.SkillType.Ultimate => skills.ultimateAbilities[index],
-        _ => null
-    };
+        ClassDefinition playerClass = loadout != null ? loadout.CurrentClass : null;
+        return playerClass != null ? playerClass.GetSkill(type, index) : null;
+    }
 
     private bool TryAcquireOrHoldLock(string slotName, bool isHeldPhysically)
     {

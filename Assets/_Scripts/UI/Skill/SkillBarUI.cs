@@ -9,6 +9,8 @@ public class SkillBarUI : MonoBehaviour
 {
     [SerializeField] PlayerStats stats;
     [SerializeField] Player player;
+    [Tooltip("The player's class and equipped skills. The bar follows it.")]
+    [SerializeField] PlayerSkillLoadout loadout;
 
     [Header("Potion")]
     [SerializeField] Image img_Potion_Icon;
@@ -88,9 +90,7 @@ public class SkillBarUI : MonoBehaviour
         public Image Lock;
         public Image Tint;
         public TextMeshProUGUI Text;
-        public ActiveSkillData[] Data;
-        public Func<int> GetIndex;
-        public int ReqLevel;
+        public ActiveSkillData.SkillType Type;
         public Coroutine CooldownRoutine;
     }
 
@@ -103,8 +103,10 @@ public class SkillBarUI : MonoBehaviour
 
         consumableSlots.OnSlotsChanged.AddListener(RefreshConsumables);
         consumableSlots.OnConsumed += OnConsumableUsed;
+        if (loadout != null) loadout.LoadoutChanged += RefreshSkills;
 
         RefreshConsumables();
+        RefreshSkills();
 
         // If a cooldown is still running from before this was enabled, pick it back up
         foreach (ConsumableSlotType type in consumableBar.Keys)
@@ -120,6 +122,7 @@ public class SkillBarUI : MonoBehaviour
 
         consumableSlots.OnSlotsChanged.RemoveListener(RefreshConsumables);
         consumableSlots.OnConsumed -= OnConsumableUsed;
+        if (loadout != null) loadout.LoadoutChanged -= RefreshSkills;
 
         // Unity stops coroutines on disable, so clear the stale handles
         foreach (ConsumableBarSlot bar in consumableBar.Values) bar.Routine = null;
@@ -132,22 +135,33 @@ public class SkillBarUI : MonoBehaviour
             [ConsumableSlotType.Potion] = new ConsumableBarSlot { Icon = img_Potion_Icon, Background = img_Potion_Background, Quality = img_Potion_Quality, Tint = img_Potion_Tint, Amount = txt_Potion_Amount, Cooldown = txt_Potion_Cooldown },
             [ConsumableSlotType.Food] = new ConsumableBarSlot { Icon = img_Food_Icon, Background = img_Food_Background, Quality = img_Food_Quality, Tint = img_Food_Tint, Amount = txt_Food_Amount, Cooldown = txt_Food_Cooldown },
         };
-    }
 
-    public void Bind(ClassSkillSet set)
-    {
         slots = new Dictionary<ActiveSkillData.SkillType, SkillBarSlot>
         {
-            [ActiveSkillData.SkillType.Basic] = new SkillBarSlot { Icon = icon_Basic, Lock = icon_Basic_Lock, Tint = icon_Basic_Tint, Text = text_Basic, Data = set.basicAbilities, GetIndex = () => player.BasicIndex, ReqLevel = set.basicReq },
-            [ActiveSkillData.SkillType.Offensive] = new SkillBarSlot { Icon = icon_Offensive, Lock = icon_Offensive_Lock, Tint = icon_Offensive_Tint, Text = text_Offensive, Data = set.offensiveAbilities, GetIndex = () => player.OffensiveIndex, ReqLevel = set.offensiveReq },
-            [ActiveSkillData.SkillType.Mobility] = new SkillBarSlot { Icon = icon_Mobility, Lock = icon_Mobility_Lock, Tint = icon_Mobility_Tint, Text = text_Mobility, Data = set.mobilityAbilities, GetIndex = () => player.MobilityIndex, ReqLevel = set.mobilityReq },
-            [ActiveSkillData.SkillType.Defensive] = new SkillBarSlot { Icon = icon_Defensive, Lock = icon_Defensive_Lock, Tint = icon_Defensive_Tint, Text = text_Defensive, Data = set.defensiveAbilities, GetIndex = () => player.DefensiveIndex, ReqLevel = set.defensiveReq },
-            [ActiveSkillData.SkillType.Utility] = new SkillBarSlot { Icon = icon_Utility, Lock = icon_Utility_Lock, Tint = icon_Utility_Tint, Text = text_Utility, Data = set.utilityAbilities, GetIndex = () => player.UtilityIndex, ReqLevel = set.utilityReq },
-            [ActiveSkillData.SkillType.Ultimate] = new SkillBarSlot { Icon = icon_Ultimate, Lock = icon_Ultimate_Lock, Tint = icon_Ultimate_Tint, Text = text_Ultimate, Data = set.ultimateAbilities, GetIndex = () => player.UltimateIndex, ReqLevel = set.ultimateReq },
+            [ActiveSkillData.SkillType.Basic] = new SkillBarSlot { Icon = icon_Basic, Lock = icon_Basic_Lock, Tint = icon_Basic_Tint, Text = text_Basic, Type = ActiveSkillData.SkillType.Basic },
+            [ActiveSkillData.SkillType.Offensive] = new SkillBarSlot { Icon = icon_Offensive, Lock = icon_Offensive_Lock, Tint = icon_Offensive_Tint, Text = text_Offensive, Type = ActiveSkillData.SkillType.Offensive },
+            [ActiveSkillData.SkillType.Mobility] = new SkillBarSlot { Icon = icon_Mobility, Lock = icon_Mobility_Lock, Tint = icon_Mobility_Tint, Text = text_Mobility, Type = ActiveSkillData.SkillType.Mobility },
+            [ActiveSkillData.SkillType.Defensive] = new SkillBarSlot { Icon = icon_Defensive, Lock = icon_Defensive_Lock, Tint = icon_Defensive_Tint, Text = text_Defensive, Type = ActiveSkillData.SkillType.Defensive },
+            [ActiveSkillData.SkillType.Utility] = new SkillBarSlot { Icon = icon_Utility, Lock = icon_Utility_Lock, Tint = icon_Utility_Tint, Text = text_Utility, Type = ActiveSkillData.SkillType.Utility },
+            [ActiveSkillData.SkillType.Ultimate] = new SkillBarSlot { Icon = icon_Ultimate, Lock = icon_Ultimate_Lock, Tint = icon_Ultimate_Tint, Text = text_Ultimate, Type = ActiveSkillData.SkillType.Ultimate },
         };
 
+        if (loadout == null) Debug.LogError($"{name}: SkillBarUI has no PlayerSkillLoadout, so it can't show skills.", this);
+    }
+
+    void RefreshSkills()
+    {
         RefreshIcons();
         RefreshLocks();
+        RefreshTints();
+    }
+
+    ActiveSkillData GetSkill(SkillBarSlot slot) => loadout != null ? loadout.GetEquippedSkill(slot.Type) : null;
+
+    int GetUnlockLevel(SkillBarSlot slot)
+    {
+        if (loadout == null || loadout.CurrentClass == null) return int.MaxValue;
+        return loadout.CurrentClass.Layout.GetFirstSkillUnlockLevel((int)slot.Type);
     }
 
     public void RefreshIcons()
@@ -156,13 +170,10 @@ public class SkillBarUI : MonoBehaviour
 
         foreach (SkillBarSlot slot in slots.Values)
         {
-            int index = slot.GetIndex();
-            if (index < 0 || index >= slot.Data.Length || slot.Data[index] == null) continue;
-            if (slot.Data[index].Icon != null)
-            {
-                slot.Icon.sprite = slot.Data[index].Icon;
-                slot.Icon.color = Color.white;
-            }
+            ActiveSkillData data = GetSkill(slot);
+            if (data == null || data.Icon == null) continue;
+            slot.Icon.sprite = data.Icon;
+            slot.Icon.color = Color.white;
         }
     }
 
@@ -171,7 +182,7 @@ public class SkillBarUI : MonoBehaviour
         foreach (SkillBarSlot slot in slots.Values)
         {
             if (slot.Lock == null) continue;
-            slot.Lock.gameObject.SetActive(stats.PlayerLevel.Value < slot.ReqLevel);
+            slot.Lock.gameObject.SetActive(stats.PlayerLevel.Value < GetUnlockLevel(slot));
         }
     }
 
@@ -220,11 +231,10 @@ public class SkillBarUI : MonoBehaviour
     {
         if (slot == null || slot.Tint == null) return;
 
-        int index = slot.GetIndex();
-        bool hasValidSkill = !(index < 0 || index >= slot.Data.Length || slot.Data[index] == null);
+        ActiveSkillData data = GetSkill(slot);
 
-        // Skill doesn't exist or is locked by level
-        if (!hasValidSkill || stats.PlayerLevel.Value < slot.ReqLevel)
+        // No skill equipped (the slot is empty or still locked)
+        if (data == null)
         {
             slot.Tint.enabled = false;
 
@@ -235,7 +245,7 @@ public class SkillBarUI : MonoBehaviour
         }
 
         // Check mana
-        float manaCost = slot.Data[index].ManaCost;
+        float manaCost = data.ManaCost;
         bool lacksMana = manaCost > 0f && stats.net_CurrentMana.Value < manaCost;
 
         // Mana takes priority over cooldown color
