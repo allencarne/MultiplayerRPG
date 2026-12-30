@@ -16,12 +16,22 @@ MonoBehaviour:
   displayName: Beach
   minLevel: 1
   maxLevel: 1
-  bakeLayers:
-    serializedVersion: 2
-    m_Bits: 521
+  includesDropShadows: 0
   pixelsPerUnit: 8
   padding: 6
   backgroundColor: {r: 0.29, g: 0.565, b: 0.643, a: 1}
+  style:
+    Enabled: 1
+    Saturation: 0.8
+    PaperTint: {r: 0.96, g: 0.89, b: 0.72, a: 1}
+    PaperTintAmount: 0.16
+    Coastline: {r: 0.22, g: 0.17, b: 0.12, a: 0.85}
+    CoastlineWidth: 1
+    ShallowWater: {r: 0.56, g: 0.79, b: 0.8, a: 1}
+    ShallowWidth: 2
+    WaveLine: 1
+    Grain: 0.035
+    EdgeDarkening: 0.25
   mapTexture: {fileID: 2800000, guid: ea646363bc04ca14eb8f98a69474ad60, type: 3}
   worldBounds:
     serializedVersion: 2
@@ -80,5 +90,5 @@ MonoBehaviour:
     DisplayName: Windgrass Meadow
     Description: 
     Position: {x: 221.08292, y: 39.451813}
-  bakedFingerprint: 758f3715d329bcca-97512
-  bakedOn: 2026-12-30 15:10
+  bakedFingerprint: 1ee457f8b3917431-95948
+  bakedOn: 2026-12-30 15:38

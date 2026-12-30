@@ -51,7 +51,7 @@ public class MapBakePanel
                 EditorGUILayout.HelpBox("Not baked yet. Press Bake Map.", MessageType.Warning);
                 break;
             case MapBakeStatus.OutOfDate:
-                EditorGUILayout.HelpBox($"Out of date: the scene's tiles or map sprites changed since the last bake ({definition.BakedOn}). Press Bake Map.", MessageType.Warning);
+                EditorGUILayout.HelpBox($"Out of date: the scene's map features changed since the last bake ({definition.BakedOn}). Press Bake Map.", MessageType.Warning);
                 break;
             default:
                 EditorGUILayout.HelpBox($"Up to date (baked {definition.BakedOn}).", MessageType.Info);

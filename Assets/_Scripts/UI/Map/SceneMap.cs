@@ -31,9 +31,9 @@ public class SceneMap : MonoBehaviour
             Debug.LogWarning($"{name}: the map '{definition.name}' has never been baked. Select this object and press Bake Map.", this);
             return;
         }
-        MapSceneScan scan = new MapSceneScanner().Scan(gameObject.scene, definition.BakeLayers);
+        MapSceneScan scan = new MapSceneScanner().Scan(gameObject.scene, definition.IncludesDropShadows);
         if (scan.Fingerprint == definition.BakedFingerprint) return;
-        Debug.LogWarning($"{name}: the map '{definition.name}' is out of date: this scene's tiles or map sprites changed since " +
+        Debug.LogWarning($"{name}: the map '{definition.name}' is out of date: this scene's map features changed since " +
             $"it was baked ({definition.BakedOn}). Select this object and press Bake Map.", this);
     }
 #endif

@@ -12,9 +12,6 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Scriptable Objects/Map/Map Definition")]
 public class MapDefinition : ScriptableObject
 {
-    // Layers 3 (Obstacle) and 9 (Ground): what the old map camera showed, minus its icon layer.
-    private const int DefaultBakeLayers = (1 << 3) | (1 << 9);
-
     [Header("Area")]
     [Tooltip("The scene this map is baked from.")]
     [SerializeField] private string sceneName;
@@ -23,14 +20,28 @@ public class MapDefinition : ScriptableObject
     [SerializeField, Min(1)] private int maxLevel = 1;
 
     [Header("Bake settings")]
-    [Tooltip("Layers drawn into the map picture. Add Default to include the Foliage and Shadow tilemaps.")]
-    [SerializeField] private LayerMask bakeLayers = DefaultBakeLayers;
+    [Tooltip("Only objects with a MapFeature component are drawn. This also draws their child sprites named Shadow.")]
+    [SerializeField] private bool includesDropShadows;
     [Tooltip("Picture pixels per world unit. The game's sprites are 16; 8 keeps the file small and stays sharp up close.")]
     [SerializeField, Range(2, 16)] private int pixelsPerUnit = 8;
     [Tooltip("World units of sea kept around the land.")]
     [SerializeField, Min(0f)] private float padding = 6f;
-    [Tooltip("Fills everything with no tile, such as the sea.")]
+    [Tooltip("The sea: fills everything with no map feature.")]
     [SerializeField] private Color backgroundColor = new Color(0.29f, 0.565f, 0.643f, 1f);
+    [SerializeField] private MapStyle style = new MapStyle
+    {
+        Enabled = true,
+        Saturation = 0.8f,
+        PaperTint = new Color(0.96f, 0.89f, 0.72f),
+        PaperTintAmount = 0.16f,
+        Coastline = new Color(0.22f, 0.17f, 0.12f, 0.85f),
+        CoastlineWidth = 1,
+        ShallowWater = new Color(0.56f, 0.79f, 0.80f),
+        ShallowWidth = 2f,
+        WaveLine = true,
+        Grain = 0.035f,
+        EdgeDarkening = 0.25f,
+    };
 
     [Header("Baked (written by the baker)")]
     [SerializeField] private Texture2D mapTexture;
@@ -43,10 +54,11 @@ public class MapDefinition : ScriptableObject
     public string DisplayName => displayName;
     public int MinLevel => minLevel;
     public int MaxLevel => maxLevel;
-    public LayerMask BakeLayers => bakeLayers;
+    public bool IncludesDropShadows => includesDropShadows;
     public int PixelsPerUnit => pixelsPerUnit;
     public float Padding => padding;
     public Color BackgroundColor => backgroundColor;
+    public MapStyle Style => style;
     public Texture2D MapTexture => mapTexture;
     public Rect WorldBounds => worldBounds;
     public IReadOnlyList<MapMarkerRecord> Markers => markers;

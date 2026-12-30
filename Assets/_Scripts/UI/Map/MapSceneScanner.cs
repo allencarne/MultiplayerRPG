@@ -4,57 +4,73 @@ using UnityEngine.SceneManagement;
 using UnityEngine.Tilemaps;
 
 /// <summary>
-/// Reads every tile and sprite a map would show (active ones on the map's layers) in one scene, and
-/// works out the area they cover and a fingerprint of them. The baker stores the fingerprint; comparing
-/// a fresh one later tells whether the map picture is out of date.
+/// Finds everything a scene's map would show (the active tilemaps and sprites under MapFeature
+/// components) and works out the area they cover and a fingerprint of them. The baker stores the
+/// fingerprint; comparing a fresh one later tells whether the map picture is out of date.
 /// </summary>
 /// <remarks>Scans the whole scene, so it's for the Editor and for start-up checks, never per frame.</remarks>
 public class MapSceneScanner
 {
+    // Every prefab in the project names its drop shadow sprite this.
+    private const string DropShadowName = "Shadow";
+
     private readonly Dictionary<TileBase, int> tileIds = new Dictionary<TileBase, int>();
+    private readonly List<Renderer> renderers = new List<Renderer>();
+    private readonly HashSet<Renderer> seen = new HashSet<Renderer>();
     private StableHash hash;
     private Vector2 min;
     private Vector2 max;
     private MapSceneScan scan;
 
-    public MapSceneScan Scan(Scene scene, LayerMask layers)
+    /// <summary>The renderers the last Scan found: what the baker draws.</summary>
+    public IReadOnlyList<Renderer> Renderers => renderers;
+
+    public MapSceneScan Scan(Scene scene, bool includesDropShadows)
     {
-        hash = new StableHash();
-        tileIds.Clear();
-        min = new Vector2(float.MaxValue, float.MaxValue);
-        max = new Vector2(float.MinValue, float.MinValue);
-        scan = new MapSceneScan();
+        Begin();
         if (!scene.IsValid() || !scene.isLoaded) return scan;
 
-        GameObject[] roots = scene.GetRootGameObjects();
-        foreach (GameObject root in roots)
+        foreach (GameObject root in scene.GetRootGameObjects())
         {
-            foreach (TilemapRenderer renderer in root.GetComponentsInChildren<TilemapRenderer>(false))
+            foreach (MapFeature feature in root.GetComponentsInChildren<MapFeature>(false))
             {
-                if (IsDrawn(renderer, layers)) AddTilemap(renderer);
+                AddFeature(feature, includesDropShadows);
             }
         }
-        foreach (GameObject root in roots)
-        {
-            foreach (SpriteRenderer renderer in root.GetComponentsInChildren<SpriteRenderer>(false))
-            {
-                if (IsDrawn(renderer, layers) && renderer.sprite != null) AddSprite(renderer);
-            }
-        }
-
         hash.Add(scan.TileCount);
         hash.Add(scan.SpriteCount);
+        hash.Add(includesDropShadows ? 1 : 0);
         scan.Fingerprint = $"{hash}-{scan.TileCount}";
         if (scan.HasContent) scan.Bounds = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
         return scan;
     }
 
-    private bool IsDrawn(Renderer renderer, LayerMask layers) =>
-        renderer.enabled && (layers.value & (1 << renderer.gameObject.layer)) != 0;
+    private void Begin()
+    {
+        hash = new StableHash();
+        tileIds.Clear();
+        renderers.Clear();
+        seen.Clear();
+        min = new Vector2(float.MaxValue, float.MaxValue);
+        max = new Vector2(float.MinValue, float.MinValue);
+        scan = new MapSceneScan();
+    }
+
+    private void AddFeature(MapFeature feature, bool includesDropShadows)
+    {
+        foreach (Renderer renderer in feature.GetComponentsInChildren<Renderer>(false))
+        {
+            // A feature inside another feature would otherwise be counted twice.
+            if (!renderer.enabled || !seen.Add(renderer)) continue;
+            if (renderer is TilemapRenderer tiles) AddTilemap(tiles);
+            else if (renderer is SpriteRenderer sprite && sprite.sprite != null && (includesDropShadows || sprite.name != DropShadowName)) AddSprite(sprite);
+        }
+    }
 
     private void AddTilemap(TilemapRenderer renderer)
     {
         if (!renderer.TryGetComponent(out Tilemap tilemap)) return;
+        renderers.Add(renderer);
         scan.TilemapCount++;
         hash.Add(tilemap.name);
         hash.Add(renderer.sortingLayerID);
@@ -88,6 +104,7 @@ public class MapSceneScanner
 
     private void AddSprite(SpriteRenderer renderer)
     {
+        renderers.Add(renderer);
         scan.SpriteCount++;
         hash.Add(renderer.sprite.name);
         hash.Add(renderer.transform.position);

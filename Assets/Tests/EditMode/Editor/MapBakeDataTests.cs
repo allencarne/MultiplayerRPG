@@ -7,8 +7,6 @@ using UnityEngine.Tilemaps;
 
 public class MapBakeDataTests
 {
-    private const int GroundLayer = 9;
-
     private Scene scene;
     private Tilemap tilemap;
     private Tile sand;
@@ -20,7 +18,7 @@ public class MapBakeDataTests
         scene = EditorSceneManager.NewPreviewScene();
         GameObject grid = new GameObject("Grid", typeof(Grid));
         SceneManager.MoveGameObjectToScene(grid, scene);
-        GameObject map = new GameObject("Ground", typeof(Tilemap), typeof(TilemapRenderer)) { layer = GroundLayer };
+        GameObject map = new GameObject("Ground", typeof(Tilemap), typeof(TilemapRenderer), typeof(MapFeature));
         map.transform.SetParent(grid.transform, false);
         tilemap = map.GetComponent<Tilemap>();
         sand = ScriptableObject.CreateInstance<Tile>();
@@ -37,7 +35,16 @@ public class MapBakeDataTests
         Object.DestroyImmediate(grass);
     }
 
-    private MapSceneScan Scan() => new MapSceneScanner().Scan(scene, 1 << GroundLayer);
+    private MapSceneScan Scan(bool includesDropShadows = false) => new MapSceneScanner().Scan(scene, includesDropShadows);
+
+    private SpriteRenderer AddSprite(Transform parent, string objectName)
+    {
+        GameObject child = new GameObject(objectName, typeof(SpriteRenderer));
+        child.transform.SetParent(parent, false);
+        SpriteRenderer renderer = child.GetComponent<SpriteRenderer>();
+        renderer.sprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.one * 0.5f, 4f);
+        return renderer;
+    }
 
     [Test]
     public void Scan_BoundsCoverEveryTileEdgeToEdge()
@@ -78,11 +85,57 @@ public class MapBakeDataTests
     }
 
     [Test]
-    public void Scan_IgnoresTilemapsOffTheMapLayers()
+    public void Scan_IgnoresTilemapsWithoutAMapFeature()
     {
         tilemap.SetTile(new Vector3Int(0, 0, 0), sand);
-        tilemap.gameObject.layer = 0;
+        Object.DestroyImmediate(tilemap.GetComponent<MapFeature>());
         Assert.IsFalse(Scan().HasContent);
+    }
+
+    [Test]
+    public void Scan_SkipsDropShadowsUnlessAsked()
+    {
+        Object.DestroyImmediate(tilemap.GetComponent<MapFeature>());
+        GameObject tree = new GameObject("Tree", typeof(MapFeature));
+        SceneManager.MoveGameObjectToScene(tree, scene);
+        AddSprite(tree.transform, "Trunk");
+        AddSprite(tree.transform, "Shadow");
+
+        Assert.AreEqual(1, Scan().SpriteCount);
+        Assert.AreEqual(2, Scan(true).SpriteCount);
+    }
+
+    [Test]
+    public void Scan_CountsANestedFeatureOnce()
+    {
+        Object.DestroyImmediate(tilemap.GetComponent<MapFeature>());
+        GameObject hut = new GameObject("Hut", typeof(MapFeature));
+        SceneManager.MoveGameObjectToScene(hut, scene);
+        SpriteRenderer table = AddSprite(hut.transform, "Table");
+        table.gameObject.AddComponent<MapFeature>();
+
+        Assert.AreEqual(1, Scan().SpriteCount);
+    }
+
+    [Test]
+    public void Styler_InksTheShoreAndLeavesOpenSeaAlone()
+    {
+        // A 9x1 strip: land on the left, sea to the right.
+        const int width = 9;
+        Color32 sea = new Color32(70, 140, 160, 255);
+        Color32[] colors = new Color32[width];
+        bool[] isSea = new bool[width];
+        for (int x = 0; x < width; x++)
+        {
+            isSea[x] = x > 0;
+            colors[x] = isSea[x] ? sea : new Color32(200, 180, 120, 255);
+        }
+        MapStyle style = new MapStyle { Enabled = true, Saturation = 1f, Coastline = Color.black, CoastlineWidth = 1 };
+
+        new MapPictureStyler().Apply(colors, isSea, width, 1, style, 8);
+
+        Assert.AreEqual(new Color32(0, 0, 0, 255), colors[1], "The sea pixel touching land is inked.");
+        Assert.AreEqual(sea, colors[width - 1], "Open sea keeps its colour when grain, tint and edges are off.");
     }
 
     [Test]

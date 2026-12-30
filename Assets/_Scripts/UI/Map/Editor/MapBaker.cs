@@ -8,8 +8,9 @@ using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 
 /// <summary>
-/// Bakes a scene's map: renders the tiles and sprites on the map's layers once, from straight above,
-/// into a PNG next to the MapDefinition, and records the scene's map markers and a fingerprint of its tiles.
+/// Bakes a scene's map: renders only the map features (objects with MapFeature), unlit and from
+/// straight above, styles the result to look like a map, saves it as a PNG next to the MapDefinition,
+/// and records the scene's map markers and a fingerprint of its features.
 /// Baking again overwrites the same PNG, so its references never break.
 /// </summary>
 public class MapBaker
@@ -17,6 +18,11 @@ public class MapBaker
     // Large enough for any area we plan; graphics cards may support less, which is checked too.
     private const int MaxPictureSize = 8192;
     private const float CameraDistance = 10f;
+    private const string UnlitMaterialPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
+    private const string ProgressTitle = "Baking map";
+    // Rendered behind the features in a second pass to find the sea exactly; no art uses pure magenta.
+    private readonly Color32 seaKey = new Color32(255, 0, 255, 255);
+    private readonly MapPictureStyler styler = new MapPictureStyler();
 
     public MapBakeStatus GetStatus(MapDefinition definition)
     {
@@ -24,7 +30,7 @@ public class MapBaker
         Scene scene = SceneManager.GetSceneByName(definition.SceneName);
         if (!scene.IsValid() || !scene.isLoaded) return MapBakeStatus.SceneNotOpen;
         if (!definition.IsBaked) return MapBakeStatus.NotBaked;
-        MapSceneScan scan = new MapSceneScanner().Scan(scene, definition.BakeLayers);
+        MapSceneScan scan = new MapSceneScanner().Scan(scene, definition.IncludesDropShadows);
         return scan.Fingerprint == definition.BakedFingerprint ? MapBakeStatus.UpToDate : MapBakeStatus.OutOfDate;
     }
 
@@ -38,10 +44,11 @@ public class MapBaker
         }
         if (!TryGetScene(definition, report, out Scene scene)) return false;
 
-        MapSceneScan scan = new MapSceneScanner().Scan(scene, definition.BakeLayers);
+        MapSceneScanner scanner = new MapSceneScanner();
+        MapSceneScan scan = scanner.Scan(scene, definition.IncludesDropShadows);
         if (!scan.HasContent)
         {
-            report.AppendLine($"FAILED: nothing in '{scene.name}' is on the map's layers. Check Bake Layers on {definition.name}.");
+            report.AppendLine($"FAILED: nothing in '{scene.name}' has a MapFeature component. Add one to the land tilemaps and to prefabs such as trees and buildings.");
             return false;
         }
 
@@ -49,8 +56,16 @@ public class MapBaker
         int pixelsPerUnit = FitPixelsPerUnit(bounds, definition.PixelsPerUnit, report);
         Vector2Int size = new Vector2Int(Mathf.RoundToInt(bounds.width * pixelsPerUnit), Mathf.RoundToInt(bounds.height * pixelsPerUnit));
         string path = GetPicturePath(definition);
-        byte[] png = Render(definition, bounds, size);
-        File.WriteAllBytes(Path.Combine(Directory.GetParent(Application.dataPath).FullName, path), png);
+        try
+        {
+            EditorUtility.DisplayProgressBar(ProgressTitle, "Rendering the map features", 0.2f);
+            byte[] png = RenderPicture(definition, scanner.Renderers, bounds, size, pixelsPerUnit, report);
+            File.WriteAllBytes(Path.Combine(Directory.GetParent(Application.dataPath).FullName, path), png);
+        }
+        finally
+        {
+            EditorUtility.ClearProgressBar();
+        }
         Texture2D picture = ImportPicture(path, size);
 
         List<MapMarkerRecord> markers = CollectMarkers(scene, report);
@@ -100,7 +115,53 @@ public class MapBaker
         return $"{folder}/{definition.name}_Picture.png";
     }
 
-    private byte[] Render(MapDefinition definition, Rect bounds, Vector2Int size)
+    // Two renders of the same features: one over the sea colour for the picture, one over a key colour
+    // to tell sea from land exactly, which the coastline and shallows need.
+    private byte[] RenderPicture(MapDefinition definition, IReadOnlyList<Renderer> features, Rect bounds, Vector2Int size, int pixelsPerUnit, StringBuilder report)
+    {
+        Material unlit = AssetDatabase.LoadAssetAtPath<Material>(UnlitMaterialPath);
+        if (unlit == null) report.AppendLine($"NOTE: couldn't find {UnlitMaterialPath}, so the map keeps the scene's lighting.");
+        Color32[] colors;
+        bool[] isSea;
+        using (MapBakeStage stage = new MapBakeStage(features, unlit))
+        {
+            colors = Render(bounds, size, definition.BackgroundColor, stage.FeatureLayers);
+            isSea = FindSea(Render(bounds, size, seaKey, stage.FeatureLayers));
+        }
+        if (definition.Style.Enabled)
+        {
+            EditorUtility.DisplayProgressBar(ProgressTitle, "Styling the picture", 0.6f);
+            styler.Apply(colors, isSea, size.x, size.y, definition.Style, pixelsPerUnit);
+        }
+        return Encode(colors, size);
+    }
+
+    private bool[] FindSea(Color32[] keyed)
+    {
+        bool[] isSea = new bool[keyed.Length];
+        for (int i = 0; i < keyed.Length; i++)
+        {
+            Color32 c = keyed[i];
+            isSea[i] = c.r == seaKey.r && c.g == seaKey.g && c.b == seaKey.b;
+        }
+        return isSea;
+    }
+
+    private byte[] Encode(Color32[] colors, Vector2Int size)
+    {
+        Texture2D picture = new Texture2D(size.x, size.y, TextureFormat.RGBA32, false);
+        try
+        {
+            picture.SetPixels32(colors);
+            return picture.EncodeToPNG();
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(picture);
+        }
+    }
+
+    private Color32[] Render(Rect bounds, Vector2Int size, Color background, int cullingMask)
     {
         GameObject holder = new GameObject("Map Bake Camera") { hideFlags = HideFlags.HideAndDontSave };
         RenderTexture target = new RenderTexture(size.x, size.y, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
@@ -108,12 +169,12 @@ public class MapBaker
         RenderTexture previousActive = RenderTexture.active;
         try
         {
-            Camera camera = SetUpCamera(holder, definition, bounds, target);
+            Camera camera = SetUpCamera(holder, bounds, target, background, cullingMask);
             RenderOnce(camera, target);
             RenderTexture.active = target;
             readback.ReadPixels(new Rect(0, 0, size.x, size.y), 0, 0);
             readback.Apply();
-            return readback.EncodeToPNG();
+            return readback.GetPixels32();
         }
         finally
         {
@@ -125,7 +186,7 @@ public class MapBaker
         }
     }
 
-    private Camera SetUpCamera(GameObject holder, MapDefinition definition, Rect bounds, RenderTexture target)
+    private Camera SetUpCamera(GameObject holder, Rect bounds, RenderTexture target, Color background, int cullingMask)
     {
         holder.transform.position = new Vector3(bounds.center.x, bounds.center.y, -CameraDistance);
         Camera camera = holder.AddComponent<Camera>();
@@ -134,8 +195,8 @@ public class MapBaker
         camera.orthographicSize = bounds.height * 0.5f;
         camera.aspect = bounds.width / bounds.height;
         camera.clearFlags = CameraClearFlags.SolidColor;
-        camera.backgroundColor = definition.BackgroundColor;
-        camera.cullingMask = definition.BakeLayers;
+        camera.backgroundColor = background;
+        camera.cullingMask = cullingMask;
         camera.nearClipPlane = 0.01f;
         camera.farClipPlane = CameraDistance * 4f;
         camera.targetTexture = target;
