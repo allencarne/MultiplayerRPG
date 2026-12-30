@@ -135,6 +135,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ThemedButton
   themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
+  applySprite: 1
 --- !u!1001 &955052867261140222
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -146,6 +147,10 @@ PrefabInstance:
     - target: {fileID: 2015621031882473555, guid: b3ad78af1663dd34c9581f0c9138094d, type: 3}
       propertyPath: m_text
       value: Button
+      objectReference: {fileID: 0}
+    - target: {fileID: 2015621031882473555, guid: b3ad78af1663dd34c9581f0c9138094d, type: 3}
+      propertyPath: m_TextStyleHashCode
+      value: -1183493901
       objectReference: {fileID: 0}
     - target: {fileID: 2015621031882473555, guid: b3ad78af1663dd34c9581f0c9138094d, type: 3}
       propertyPath: m_VerticalAlignment
