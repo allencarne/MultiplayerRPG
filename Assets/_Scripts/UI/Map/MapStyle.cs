@@ -28,6 +28,13 @@ public struct MapStyle
     [Tooltip("A thin wave line drawn in the shallows.")]
     public bool WaveLine;
 
+    [Header("Symbols (features drawn as Tree, Rock or Building)")]
+    public Color TreeColor;
+    public Color RockColor;
+    public Color RoofColor;
+    [Tooltip("How dark the little shadow under each symbol is. 0 turns them off.")]
+    [Range(0f, 0.8f)] public float SymbolShadow;
+
     [Header("Paper")]
     [Tooltip("Fine speckle over the whole picture.")]
     [Range(0f, 0.15f)] public float Grain;

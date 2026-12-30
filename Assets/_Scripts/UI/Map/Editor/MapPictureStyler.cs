@@ -13,6 +13,8 @@ public class MapPictureStyler
     private const float GrainScale = 0.012f;
     private const float EdgeFraction = 0.06f;
 
+    private readonly MapPixelNoise noise = new MapPixelNoise();
+
     /// <param name="colors">The render, bottom row first. Changed in place.</param>
     /// <param name="isSea">True where nothing was drawn.</param>
     /// <param name="pixelsPerUnit">To turn the shallow width from world units into pixels.</param>
@@ -55,7 +57,7 @@ public class MapPictureStyler
 
     private Color AddPaper(Color color, int x, int y, int width, int height, float edgePixels, MapStyle style)
     {
-        float speckle = (Hash01(x, y) - 0.5f) * 2f * style.Grain;
+        float speckle = (noise.At(x, y) - 0.5f) * 2f * style.Grain;
         float blotch = (Mathf.PerlinNoise(x * GrainScale, y * GrainScale) - 0.5f) * style.Grain * 1.5f;
         float fromEdge = Mathf.Min(Mathf.Min(x, width - 1 - x), Mathf.Min(y, height - 1 - y)) / edgePixels;
         float edge = Mathf.Lerp(1f - style.EdgeDarkening, 1f, Mathf.SmoothStep(0f, 1f, fromEdge));
@@ -63,16 +65,6 @@ public class MapPictureStyler
         return new Color(color.r * shade, color.g * shade, color.b * shade, 1f);
     }
 
-    // Same value for the same pixel every bake, so re-baking doesn't reshuffle the grain.
-    private float Hash01(int x, int y)
-    {
-        unchecked
-        {
-            uint h = (uint)(x * 374761393 + y * 668265263);
-            h = (h ^ (h >> 13)) * 1274126177u;
-            return ((h ^ (h >> 16)) & 0xFFFF) / 65535f;
-        }
-    }
 
     /// <summary>Approximate distance from each sea pixel to the nearest land, in thirds of a pixel; capped.</summary>
     private int[] GetDistanceToLand(bool[] isSea, int width, int height, int capPixels)

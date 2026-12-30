@@ -39,6 +39,10 @@ public class MapDefinition : ScriptableObject
         ShallowWater = new Color(0.56f, 0.79f, 0.80f),
         ShallowWidth = 2f,
         WaveLine = true,
+        TreeColor = new Color(0.30f, 0.50f, 0.25f),
+        RockColor = new Color(0.60f, 0.57f, 0.52f),
+        RoofColor = new Color(0.66f, 0.40f, 0.27f),
+        SymbolShadow = 0.3f,
         Grain = 0.035f,
         EdgeDarkening = 0.25f,
     };

@@ -16,14 +16,19 @@ public class MapSceneScanner
 
     private readonly Dictionary<TileBase, int> tileIds = new Dictionary<TileBase, int>();
     private readonly List<Renderer> renderers = new List<Renderer>();
+    private readonly List<MapSymbol> symbols = new List<MapSymbol>();
     private readonly HashSet<Renderer> seen = new HashSet<Renderer>();
+    private readonly MapFootprintFinder footprints = new MapFootprintFinder();
     private StableHash hash;
     private Vector2 min;
     private Vector2 max;
     private MapSceneScan scan;
 
-    /// <summary>The renderers the last Scan found: what the baker draws.</summary>
+    /// <summary>The renderers the last Scan found: what the baker draws as sprites.</summary>
     public IReadOnlyList<Renderer> Renderers => renderers;
+
+    /// <summary>The features the last Scan found that are drawn as symbols instead.</summary>
+    public IReadOnlyList<MapSymbol> Symbols => symbols;
 
     public MapSceneScan Scan(Scene scene, bool includesDropShadows)
     {
@@ -34,11 +39,13 @@ public class MapSceneScanner
         {
             foreach (MapFeature feature in root.GetComponentsInChildren<MapFeature>(false))
             {
-                AddFeature(feature, includesDropShadows);
+                if (feature.DrawAs == MapFeatureLook.Sprites) AddFeature(feature, includesDropShadows);
+                else AddSymbol(feature);
             }
         }
         hash.Add(scan.TileCount);
         hash.Add(scan.SpriteCount);
+        hash.Add(scan.SymbolCount);
         hash.Add(includesDropShadows ? 1 : 0);
         scan.Fingerprint = $"{hash}-{scan.TileCount}";
         if (scan.HasContent) scan.Bounds = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
@@ -50,6 +57,7 @@ public class MapSceneScanner
         hash = new StableHash();
         tileIds.Clear();
         renderers.Clear();
+        symbols.Clear();
         seen.Clear();
         min = new Vector2(float.MaxValue, float.MaxValue);
         max = new Vector2(float.MinValue, float.MinValue);
@@ -65,6 +73,20 @@ public class MapSceneScanner
             if (renderer is TilemapRenderer tiles) AddTilemap(tiles);
             else if (renderer is SpriteRenderer sprite && sprite.sprite != null && (includesDropShadows || sprite.name != DropShadowName)) AddSprite(sprite);
         }
+    }
+
+    private void AddSymbol(MapFeature feature)
+    {
+        // Its sprites are claimed, so a feature nested inside doesn't draw them as well.
+        foreach (Renderer renderer in feature.GetComponentsInChildren<Renderer>(false)) seen.Add(renderer);
+        if (!footprints.TryFind(feature, out MapSymbol symbol)) return;
+        symbols.Add(symbol);
+        scan.SymbolCount++;
+        hash.Add((int)symbol.Look);
+        hash.Add(symbol.Center);
+        hash.Add(symbol.Size);
+        Encapsulate(symbol.Center - symbol.Size * 0.5f);
+        Encapsulate(symbol.Center + symbol.Size * 0.5f);
     }
 
     private void AddTilemap(TilemapRenderer renderer)

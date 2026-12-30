@@ -117,6 +117,89 @@ public class MapBakeDataTests
         Assert.AreEqual(1, Scan().SpriteCount);
     }
 
+    private MapFeature AddSymbolFeature(MapFeatureLook look)
+    {
+        Object.DestroyImmediate(tilemap.GetComponent<MapFeature>());
+        GameObject tree = new GameObject("Tree", typeof(MapFeature));
+        SceneManager.MoveGameObjectToScene(tree, scene);
+        tree.transform.position = new Vector3(10f, 20f, 0f);
+        MapFeature feature = tree.GetComponent<MapFeature>();
+        UnityEditor.SerializedObject serialized = new UnityEditor.SerializedObject(feature);
+        serialized.FindProperty("drawAs").enumValueIndex = (int)look;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        return feature;
+    }
+
+    [Test]
+    public void Footprint_StandsOnTheSolidColliderAndIsAsWideAsTheArt()
+    {
+        MapFeature tree = AddSymbolFeature(MapFeatureLook.Tree);
+        // The sprite is 1x1 around the root; make the art 3 wide and tall, rising above the trunk.
+        SpriteRenderer art = AddSprite(tree.transform, "Leaves");
+        art.transform.localScale = new Vector3(3f, 3f, 1f);
+        art.transform.localPosition = new Vector3(0f, 1.5f, 0f);
+        CircleCollider2D trunk = tree.gameObject.AddComponent<CircleCollider2D>();
+        trunk.radius = 0.25f;
+        AddSprite(tree.transform, "Shadow").transform.localScale = new Vector3(9f, 9f, 1f);
+
+        Assert.IsTrue(new MapFootprintFinder().TryFind(tree, out MapSymbol symbol));
+
+        Assert.AreEqual(new Vector2(10f, 20f), symbol.Center, "Centred on the trunk, not the leaves above it.");
+        Assert.AreEqual(3f, symbol.Size.x, 0.001f, "As wide as the art; the drop shadow doesn't count.");
+    }
+
+    [Test]
+    public void Footprint_IgnoresTriggersWhenThereIsASolidCollider()
+    {
+        MapFeature rock = AddSymbolFeature(MapFeatureLook.Rock);
+        AddSprite(rock.transform, "Rock");
+        BoxCollider2D trigger = rock.gameObject.AddComponent<BoxCollider2D>();
+        trigger.isTrigger = true;
+        trigger.offset = new Vector2(5f, 5f);
+        rock.gameObject.AddComponent<CircleCollider2D>().radius = 0.5f;
+
+        new MapFootprintFinder().TryFind(rock, out MapSymbol symbol);
+
+        Assert.AreEqual(new Vector2(10f, 20f), symbol.Center);
+    }
+
+    [Test]
+    public void Scan_DrawsSymbolFeaturesAsSymbolsNotSprites()
+    {
+        MapFeature tree = AddSymbolFeature(MapFeatureLook.Tree);
+        AddSprite(tree.transform, "Leaves");
+        MapSceneScanner scanner = new MapSceneScanner();
+
+        MapSceneScan result = scanner.Scan(scene, false);
+
+        Assert.AreEqual(0, result.SpriteCount);
+        Assert.AreEqual(1, result.SymbolCount);
+        Assert.AreEqual(0, scanner.Renderers.Count);
+    }
+
+    [Test]
+    public void Painter_PutsATreeOnTheSeaAndMarksItAsLand()
+    {
+        const int size = 16;
+        Color32 sea = new Color32(70, 140, 160, 255);
+        Color32[] colors = new Color32[size * size];
+        bool[] isSea = new bool[size * size];
+        for (int i = 0; i < colors.Length; i++)
+        {
+            colors[i] = sea;
+            isSea[i] = true;
+        }
+        MapSymbol tree = new MapSymbol { Look = MapFeatureLook.Tree, Center = new Vector2(8f, 8f), Size = new Vector2(8f, 8f) };
+        MapStyle style = new MapStyle { TreeColor = new Color(0.3f, 0.5f, 0.25f) };
+
+        new MapSymbolPainter().Paint(colors, isSea, size, size, new Rect(0f, 0f, size, size), 1, new[] { tree }, style);
+
+        int middle = 8 * size + 8;
+        Assert.IsFalse(isSea[middle], "The tree's middle counts as land, so the coastline goes around it.");
+        Assert.Greater(colors[middle].g, colors[middle].b, "The middle is leafy green, not sea blue.");
+        Assert.AreEqual(sea, colors[0], "Pixels away from the tree are untouched.");
+    }
+
     [Test]
     public void Styler_InksTheShoreAndLeavesOpenSeaAlone()
     {

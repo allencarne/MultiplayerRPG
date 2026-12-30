@@ -23,6 +23,7 @@ public class MapBaker
     // Rendered behind the features in a second pass to find the sea exactly; no art uses pure magenta.
     private readonly Color32 seaKey = new Color32(255, 0, 255, 255);
     private readonly MapPictureStyler styler = new MapPictureStyler();
+    private readonly MapSymbolPainter symbolPainter = new MapSymbolPainter();
 
     public MapBakeStatus GetStatus(MapDefinition definition)
     {
@@ -59,7 +60,7 @@ public class MapBaker
         try
         {
             EditorUtility.DisplayProgressBar(ProgressTitle, "Rendering the map features", 0.2f);
-            byte[] png = RenderPicture(definition, scanner.Renderers, bounds, size, pixelsPerUnit, report);
+            byte[] png = RenderPicture(definition, scanner, bounds, size, pixelsPerUnit, report);
             File.WriteAllBytes(Path.Combine(Directory.GetParent(Application.dataPath).FullName, path), png);
         }
         finally
@@ -75,7 +76,7 @@ public class MapBaker
 
         report.AppendLine($"Baked {definition.name} from '{scene.name}': {size.x}x{size.y} px at {pixelsPerUnit} px per unit.");
         report.AppendLine($"Covers x {bounds.xMin}..{bounds.xMax}, y {bounds.yMin}..{bounds.yMax} " +
-            $"({scan.TilemapCount} tilemaps, {scan.TileCount} tiles, {scan.SpriteCount} sprites).");
+            $"({scan.TilemapCount} tilemaps, {scan.TileCount} tiles, {scan.SpriteCount} sprites, {scan.SymbolCount} symbols).");
         report.AppendLine($"Picture: {path}");
         ReportMarkerCounts(markers, report);
         return true;
@@ -116,18 +117,19 @@ public class MapBaker
     }
 
     // Two renders of the same features: one over the sea colour for the picture, one over a key colour
-    // to tell sea from land exactly, which the coastline and shallows need.
-    private byte[] RenderPicture(MapDefinition definition, IReadOnlyList<Renderer> features, Rect bounds, Vector2Int size, int pixelsPerUnit, StringBuilder report)
+    // to tell sea from land exactly, which the coastline and shallows need. Symbols go on top, then the style.
+    private byte[] RenderPicture(MapDefinition definition, MapSceneScanner scanner, Rect bounds, Vector2Int size, int pixelsPerUnit, StringBuilder report)
     {
         Material unlit = AssetDatabase.LoadAssetAtPath<Material>(UnlitMaterialPath);
         if (unlit == null) report.AppendLine($"NOTE: couldn't find {UnlitMaterialPath}, so the map keeps the scene's lighting.");
         Color32[] colors;
         bool[] isSea;
-        using (MapBakeStage stage = new MapBakeStage(features, unlit))
+        using (MapBakeStage stage = new MapBakeStage(scanner.Renderers, unlit))
         {
             colors = Render(bounds, size, definition.BackgroundColor, stage.FeatureLayers);
             isSea = FindSea(Render(bounds, size, seaKey, stage.FeatureLayers));
         }
+        symbolPainter.Paint(colors, isSea, size.x, size.y, bounds, pixelsPerUnit, scanner.Symbols, definition.Style);
         if (definition.Style.Enabled)
         {
             EditorUtility.DisplayProgressBar(ProgressTitle, "Styling the picture", 0.6f);
