@@ -2648,7 +2648,9 @@ GameObject:
   m_Component:
   - component: {fileID: 8462940800763622835}
   - component: {fileID: 6740826938085779235}
-  - component: {fileID: 5389681206893489666}
+  - component: {fileID: 5274419086168974828}
+  - component: {fileID: 2837918619175253110}
+  - component: {fileID: 1776693366036106032}
   m_Layer: 5
   m_Name: Image
   m_TagString: Untagged
@@ -2683,7 +2685,7 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4847353298896920506}
   m_CullTransparentMesh: 1
---- !u!114 &5389681206893489666
+--- !u!114 &5274419086168974828
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -2692,27 +2694,54 @@ MonoBehaviour:
   m_GameObject: {fileID: 4847353298896920506}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Script: {fileID: 11500000, guid: 1344c3c82d62a2a41a3576d8abb8e3ea, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.RawImage
   m_Material: {fileID: 0}
-  m_Color: {r: 0.28235295, g: 0.28235295, b: 0.28235295, a: 1}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 9213962798777526176, guid: 1eefff1ce65e8df4ca14c06d67330a9f, type: 3}
-  m_Type: 0
-  m_PreserveAspect: 0
-  m_FillCenter: 1
-  m_FillMethod: 4
-  m_FillAmount: 1
-  m_FillClockwise: 1
-  m_FillOrigin: 0
-  m_UseSpriteMesh: 0
-  m_PixelsPerUnitMultiplier: 1
+  m_Texture: {fileID: 0}
+  m_UVRect:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 1
+    height: 1
+--- !u!114 &2837918619175253110
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4847353298896920506}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a917e522201d3442813ebbec05422b1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerPreviewDisplay
+  rigPrefab: {fileID: 2161837127323155287, guid: 629f4a81c275faf47b381b63194a6cc7, type: 3}
+  rigWorldPosition: {x: -10000, y: -10000, z: 0}
+--- !u!114 &1776693366036106032
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4847353298896920506}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b406f26ac94934248b3a2804535d4189, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::InventoryPlayerPreview
+  display: {fileID: 2837918619175253110}
+  customization: {fileID: 0}
+  stats: {fileID: 0}
+  itemList: {fileID: 0}
 --- !u!1 &4856500861343162432
 GameObject:
   m_ObjectHideFlags: 0

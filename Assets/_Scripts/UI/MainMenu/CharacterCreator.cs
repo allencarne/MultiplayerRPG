@@ -26,11 +26,13 @@ public class CharacterCreator : MonoBehaviour
     public int eyeStyleIndex = 0;
     public int eyeColorIndex = 0;
 
-    [Header("Image")]
-    [SerializeField] Image head;
-    [SerializeField] Image body;
-    [SerializeField] Image hair;
-    [SerializeField] Image eyes;
+    [Header("Preview")]
+    [SerializeField] PlayerPreviewDisplay preview;
+    [Tooltip("What the new character wears in the preview only. New characters still start with nothing equipped.")]
+    [SerializeField] Equipment previewHead;
+    [SerializeField] Equipment previewChest;
+    [SerializeField] Equipment previewLegs;
+    [SerializeField] Weapon previewWeapon;
 
     [Header("Buttons")]
     [SerializeField] Button randomButton;
@@ -84,15 +86,7 @@ public class CharacterCreator : MonoBehaviour
 
     public void UpdateUI()
     {
-        head.color = customizationData.skinColors[skinColorIndex];
-        body.color = customizationData.skinColors[skinColorIndex];
-        hair.sprite = customizationData.hairs[hairStyleIndex].sprites[0];
-        hair.color = customizationData.hairColors[hairColorIndex];
-
-        eyes.sprite = customizationData.eyes[eyeStyleIndex].sprites[0];
-
-        Material eyeMat = eyes.material;
-        eyeMat.SetColor("_NewColor", customizationData.eyeColors[eyeColorIndex]);
+        preview.Show(BuildPreviewLook());
     }
 
     public void ResetCreatorUI()
@@ -103,17 +97,30 @@ public class CharacterCreator : MonoBehaviour
         skinColorIndex = 0;
         hairStyleIndex = 0;
         hairColorIndex = 0;
+        eyeStyleIndex = 0;
+        eyeColorIndex = 0;
 
-        head.color = customizationData.skinColors[0];
-        body.color = customizationData.skinColors[0];
-        hair.sprite = customizationData.hairs[0].sprites[0];
-        hair.color = customizationData.hairColors[0];
-
-        eyes.sprite = customizationData.eyes[0].sprites[0];
-
-        Material eyeMat = eyes.material;
-        eyeMat.SetColor("_NewColor", customizationData.eyeColors[0]);
+        UpdateUI();
+        creatorUI.UpdateSelectionImages();
     }
+
+    CharacterLook BuildPreviewLook()
+    {
+        return new CharacterLook
+        {
+            SkinColor = customizationData.skinColors[skinColorIndex],
+            HairColor = customizationData.hairColors[hairColorIndex],
+            EyeColor = customizationData.eyeColors[eyeColorIndex],
+            HairStyleIndex = hairStyleIndex,
+            EyeStyleIndex = eyeStyleIndex,
+            HelmIndex = GetAnimationIndex(previewHead),
+            ChestIndex = GetAnimationIndex(previewChest),
+            LegsIndex = GetAnimationIndex(previewLegs),
+            Weapon = previewWeapon
+        };
+    }
+
+    int GetAnimationIndex(Equipment item) => item != null ? item.AnimationIndex : 0;
 
     void ValidateName(string name)
     {

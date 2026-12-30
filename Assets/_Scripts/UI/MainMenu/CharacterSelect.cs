@@ -9,36 +9,35 @@ public class CharacterSelect : MonoBehaviour
     [SerializeField] GameObject CharacterCreatorPanel;
     [SerializeField] CharacterCustomizationData customizationData;
     [SerializeField] QuestList questList;
+    [SerializeField] ItemList itemList;
 
     [Header("Character 1")]
     [SerializeField] GameObject playerPreview1;
     [SerializeField] TextMeshProUGUI Character1NameText;
-    [SerializeField] Image head1;
-    [SerializeField] Image body1;
-    [SerializeField] Image hair1;
-    [SerializeField] Image eye1;
+    [SerializeField] PlayerPreviewDisplay preview1;
     [SerializeField] Button deleteButton1;
     [SerializeField] GameObject statPreview1;
 
     [Header("Character 2")]
     [SerializeField] GameObject playerPreview2;
     [SerializeField] TextMeshProUGUI Character2NameText;
-    [SerializeField] Image head2;
-    [SerializeField] Image body2;
-    [SerializeField] Image hair2;
-    [SerializeField] Image eye2;
+    [SerializeField] PlayerPreviewDisplay preview2;
     [SerializeField] Button deleteButton2;
     [SerializeField] GameObject statPreview2;
 
     [Header("Character 3")]
     [SerializeField] GameObject playerPreview3;
     [SerializeField] TextMeshProUGUI Character3NameText;
-    [SerializeField] Image head3;
-    [SerializeField] Image body3;
-    [SerializeField] Image hair3;
-    [SerializeField] Image eye3;
+    [SerializeField] PlayerPreviewDisplay preview3;
     [SerializeField] Button deleteButton3;
     [SerializeField] GameObject statPreview3;
+
+    CharacterLookReader lookReader;
+
+    private void Awake()
+    {
+        lookReader = new CharacterLookReader(customizationData, itemList);
+    }
 
     private void Start()
     {
@@ -73,49 +72,37 @@ public class CharacterSelect : MonoBehaviour
         if (character1Exists)
         {
             Character1NameText.text = PlayerPrefs.GetString("Character1Name");
-            head1.color = customizationData.skinColors[PlayerPrefs.GetInt("Character1SkinColor")];
-            body1.color = customizationData.skinColors[PlayerPrefs.GetInt("Character1SkinColor")];
-            hair1.sprite = customizationData.hairs[PlayerPrefs.GetInt("Character1HairStyle")].sprites[0];
-            hair1.color = customizationData.hairColors[PlayerPrefs.GetInt("Character1HairColor")];
-            eye1.sprite = customizationData.eyes[PlayerPrefs.GetInt("Character1EyeStyle")].sprites[0];
-
-            Material eyeMat = eye1.material;
-            eyeMat.SetColor("_NewColor", customizationData.eyeColors[PlayerPrefs.GetInt("Character1EyeColor")]);
-
+            preview1.Show(lookReader.ReadSlot(1));
             deleteButton1.gameObject.SetActive(true);
             statPreview1.SetActive(true);
         }
+        else
+        {
+            preview1.Hide();
+        }
+
         if (character2Exists)
         {
             Character2NameText.text = PlayerPrefs.GetString("Character2Name");
-            head2.color = customizationData.skinColors[PlayerPrefs.GetInt("Character2SkinColor")];
-            head2.color = customizationData.skinColors[PlayerPrefs.GetInt("Character2SkinColor")];
-            body2.color = customizationData.skinColors[PlayerPrefs.GetInt("Character2SkinColor")];
-            hair2.sprite = customizationData.hairs[PlayerPrefs.GetInt("Character2HairStyle")].sprites[0];
-            hair2.color = customizationData.hairColors[PlayerPrefs.GetInt("Character2HairColor")];
-            eye2.sprite = customizationData.eyes[PlayerPrefs.GetInt("Character2EyeStyle")].sprites[0];
-
-            Material eyeMat = eye2.material;
-            eyeMat.SetColor("_NewColor", customizationData.eyeColors[PlayerPrefs.GetInt("Character2EyeColor")]);
-
+            preview2.Show(lookReader.ReadSlot(2));
             deleteButton2.gameObject.SetActive(true);
             statPreview2.SetActive(true);
         }
+        else
+        {
+            preview2.Hide();
+        }
+
         if (character3Exists)
         {
             Character3NameText.text = PlayerPrefs.GetString("Character3Name");
-            head3.color = customizationData.skinColors[PlayerPrefs.GetInt("Character3SkinColor")];
-            head3.color = customizationData.skinColors[PlayerPrefs.GetInt("Character3SkinColor")];
-            body3.color = customizationData.skinColors[PlayerPrefs.GetInt("Character3SkinColor")];
-            hair3.sprite = customizationData.hairs[PlayerPrefs.GetInt("Character3HairStyle")].sprites[0];
-            hair3.color = customizationData.hairColors[PlayerPrefs.GetInt("Character3HairColor")];
-            eye3.sprite = customizationData.eyes[PlayerPrefs.GetInt("Character3EyeStyle")].sprites[0];
-
-            Material eyeMat = eye3.material;
-            eyeMat.SetColor("_NewColor", customizationData.eyeColors[PlayerPrefs.GetInt("Character3EyeColor")]);
-
+            preview3.Show(lookReader.ReadSlot(3));
             deleteButton3.gameObject.SetActive(true);
             statPreview3.SetActive(true);
+        }
+        else
+        {
+            preview3.Hide();
         }
     }
 
@@ -132,14 +119,7 @@ public class CharacterSelect : MonoBehaviour
         ResetCharacterSaveData(1);
 
         Character1NameText.text = "Empty";
-        head1.color = Color.white;
-        body1.color = Color.white;
-        hair1.sprite = customizationData.hairs[0].sprites[0];
-        hair1.color = Color.black;
-        eye1.sprite = customizationData.eyes[0].sprites[0];
-
-        Material eyeMat = eye1.material;
-        eyeMat.SetColor("_NewColor", Color.black);
+        preview1.Hide();
     }
 
     public void DeleteCharacter2()
@@ -155,14 +135,7 @@ public class CharacterSelect : MonoBehaviour
         ResetCharacterSaveData(2);
 
         Character2NameText.text = "Empty";
-        head2.color = Color.white;
-        body2.color = Color.white;
-        hair2.sprite = customizationData.hairs[0].sprites[0];
-        hair2.color = Color.black;
-        eye2.sprite = customizationData.eyes[0].sprites[0];
-
-        Material eyeMat = eye2.material;
-        eyeMat.SetColor("_NewColor", Color.black);
+        preview2.Hide();
     }
 
     public void DeleteCharacter3()
@@ -178,14 +151,7 @@ public class CharacterSelect : MonoBehaviour
         ResetCharacterSaveData(3);
 
         Character3NameText.text = "Empty";
-        head3.color = Color.white;
-        body3.color = Color.white;
-        hair3.sprite = customizationData.hairs[0].sprites[0];
-        hair3.color = Color.black;
-        eye3.sprite = customizationData.eyes[0].sprites[0];
-
-        Material eyeMat = eye3.material;
-        eyeMat.SetColor("_NewColor", Color.black);
+        preview3.Hide();
     }
 
     public void SelectCharacter1()
