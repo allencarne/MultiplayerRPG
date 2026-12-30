@@ -1,4 +1,3 @@
-using System.Collections;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -7,7 +6,11 @@ using UnityEngine.UI;
 /// The "choose how to play" menu shown in the Beach scene before players spawn.
 /// Shows the dedicated server's status and drives <see cref="GameConnectionManager"/>.
 /// </summary>
-public class ConnectionMenu : MonoBehaviour
+/// <remarks>
+/// This component stays enabled the whole time so it keeps hearing connection events. Only the
+/// Menu Content child is shown and hidden, so its UIAppear entrance replays each time the menu returns.
+/// </remarks>
+public class ConnectionMenu : ThemedElement
 {
     private const int DotFrameCount = 4;
     private const float DotInterval = 0.35f;
@@ -18,10 +21,11 @@ public class ConnectionMenu : MonoBehaviour
     [SerializeField] private ServerStatusMonitor statusMonitor;
 
     [Header("Layout")]
-    [SerializeField] private CanvasGroup canvasGroup;
+    [Tooltip("Shown when the menu opens; plays its exit and disables itself when the player connects.")]
+    [SerializeField] private UIAppear contentAppear;
     [SerializeField] private RectTransform panel;
-    [SerializeField, Min(100f)] private float maxPanelWidth = 300f;
-    [SerializeField, Min(0f)] private float screenMargin = 16f;
+    [SerializeField, Min(100f)] private float maxPanelWidth = 224f;
+    [SerializeField, Min(0f)] private float screenMargin = 8f;
 
     [Header("Buttons")]
     [SerializeField] private Button dedicatedButton;
@@ -33,17 +37,19 @@ public class ConnectionMenu : MonoBehaviour
     [SerializeField] private TextMeshProUGUI messageText;
     [SerializeField] private TextMeshProUGUI versionText;
 
-    [Header("Colors")]
+    [Header("Status colors")]
+    [Tooltip("Online / full / offline mean the same in every theme, so these are not theme colors.")]
     [SerializeField] private Color onlineColor = new Color(0.45f, 0.9f, 0.4f);
     [SerializeField] private Color warningColor = new Color(1f, 0.76f, 0.28f);
     [SerializeField] private Color offlineColor = new Color(0.95f, 0.36f, 0.3f);
-    [SerializeField] private Color neutralColor = new Color(0.82f, 0.8f, 0.75f);
-
-    [Header("Animation")]
-    [SerializeField, Min(0.01f)] private float fadeSeconds = 0.25f;
 
     private RectTransform rootRect;
-    private Coroutine fadeRoutine;
+    private bool isShown;
+
+    // Set from the theme's Secondary and Warning text colors.
+    private Color neutralColor = Color.white;
+    private Color errorColor = Color.red;
+    private bool isMessageError;
 
     // Built once per message so the per-frame animation doesn't allocate strings.
     private readonly string[] connectingFrames = new string[DotFrameCount];
@@ -54,14 +60,16 @@ public class ConnectionMenu : MonoBehaviour
     private void Awake()
     {
         rootRect = transform as RectTransform;
+        isShown = contentAppear != null && contentAppear.gameObject.activeSelf;
         WarnAboutMissingReferences();
 
         if (dedicatedButton != null) dedicatedButton.onClick.AddListener(OnDedicatedClicked);
         if (hostedButton != null) hostedButton.onClick.AddListener(OnHostedClicked);
     }
 
-    private void OnEnable()
+    protected override void OnEnable()
     {
+        base.OnEnable();
         if (connectionManager != null)
         {
             connectionManager.StateChanged += HandleStateChanged;
@@ -74,8 +82,9 @@ public class ConnectionMenu : MonoBehaviour
         }
     }
 
-    private void OnDisable()
+    protected override void OnDisable()
     {
+        base.OnDisable();
         if (connectionManager != null)
         {
             connectionManager.StateChanged -= HandleStateChanged;
@@ -103,13 +112,14 @@ public class ConnectionMenu : MonoBehaviour
         }
 
         FitPanelToScreen();
-        SetMessage(string.Empty, neutralColor);
+        SetMessage(string.Empty, false);
         HandleStatusChanged(statusMonitor != null ? statusMonitor.Current : ServerStatusInfo.Checking);
         HandleStateChanged(connectionManager != null ? connectionManager.State : ConnectionState.Disconnected);
     }
 
     private void Update()
     {
+        if (!isShown) return;
         AnimateConnectingMessage();
         AnimateIndicatorPulse();
     }
@@ -117,6 +127,13 @@ public class ConnectionMenu : MonoBehaviour
     private void OnRectTransformDimensionsChange()
     {
         FitPanelToScreen();
+    }
+
+    protected override void ApplyTheme(UITheme theme)
+    {
+        neutralColor = theme.GetTextColor(UITextColorRole.Secondary);
+        errorColor = theme.GetTextColor(UITextColorRole.Warning);
+        if (messageText != null) messageText.color = isMessageError ? errorColor : neutralColor;
     }
 
     #region Button handlers
@@ -146,7 +163,7 @@ public class ConnectionMenu : MonoBehaviour
                 break;
             case ConnectionState.Connected:
                 EndConnectingMessage();
-                SetMessage(string.Empty, neutralColor);
+                SetMessage(string.Empty, false);
                 break;
             case ConnectionState.Leaving:
                 BeginConnectingMessage("Leaving");
@@ -156,8 +173,7 @@ public class ConnectionMenu : MonoBehaviour
                 break;
         }
 
-        bool showMenu = state != ConnectionState.Connected;
-        SetVisible(showMenu);
+        SetVisible(state != ConnectionState.Connected);
 
         // Only ask about the server while the player is choosing. Pausing during connecting also
         // keeps the status check from using up the search rate limit the join itself needs.
@@ -172,7 +188,7 @@ public class ConnectionMenu : MonoBehaviour
     private void HandleConnectionFailed(string message)
     {
         EndConnectingMessage();
-        SetMessage(message, offlineColor);
+        SetMessage(message, true);
         RefreshButtons();
     }
 
@@ -245,15 +261,16 @@ public class ConnectionMenu : MonoBehaviour
 
     #region Presentation
 
-    private void SetMessage(string message, Color color)
+    private void SetMessage(string message, bool isError)
     {
+        isMessageError = isError;
         if (messageText == null)
         {
             return;
         }
 
         messageText.text = message;
-        messageText.color = color;
+        messageText.color = isError ? errorColor : neutralColor;
     }
 
     private void BeginConnectingMessage(string message)
@@ -287,7 +304,7 @@ public class ConnectionMenu : MonoBehaviour
         }
 
         lastDotIndex = dotIndex;
-        SetMessage(connectingFrames[dotIndex], neutralColor);
+        SetMessage(connectingFrames[dotIndex], false);
     }
 
     private void AnimateIndicatorPulse()
@@ -302,7 +319,7 @@ public class ConnectionMenu : MonoBehaviour
         statusIndicator.color = color;
     }
 
-    /// <summary>Keeps the panel inside narrow windows (such as a small browser tab).</summary>
+    /// <summary>Keeps the window inside narrow windows (such as a small browser tab).</summary>
     private void FitPanelToScreen()
     {
         if (panel == null || rootRect == null)
@@ -315,45 +332,32 @@ public class ConnectionMenu : MonoBehaviour
         panel.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, width);
     }
 
+    // State changes repeat "show" (Disconnected -> Connecting -> Disconnected), so only act on a real change,
+    // or the entrance would replay on every state.
     private void SetVisible(bool visible)
     {
-        if (canvasGroup == null)
+        if (contentAppear == null || visible == isShown)
         {
-            gameObject.SetActive(visible);
             return;
         }
 
-        canvasGroup.interactable = visible;
-        canvasGroup.blocksRaycasts = visible;
-
-        if (fadeRoutine != null)
+        isShown = visible;
+        if (!visible)
         {
-            StopCoroutine(fadeRoutine);
+            contentAppear.Hide();
+            return;
         }
 
-        fadeRoutine = StartCoroutine(FadeTo(visible ? 1f : 0f));
-    }
-
-    private IEnumerator FadeTo(float targetAlpha)
-    {
-        float startAlpha = canvasGroup.alpha;
-        float elapsed = 0f;
-
-        while (elapsed < fadeSeconds)
-        {
-            elapsed += Time.unscaledDeltaTime;
-            canvasGroup.alpha = Mathf.Lerp(startAlpha, targetAlpha, elapsed / fadeSeconds);
-            yield return null;
-        }
-
-        canvasGroup.alpha = targetAlpha;
-        fadeRoutine = null;
+        // Still active means its exit is mid-way: restart the entrance instead.
+        if (contentAppear.gameObject.activeSelf) contentAppear.Play();
+        else contentAppear.gameObject.SetActive(true);
     }
 
     private void WarnAboutMissingReferences()
     {
         if (connectionManager == null) Debug.LogError($"{name}: ConnectionMenu has no GameConnectionManager assigned.", this);
         if (statusMonitor == null) Debug.LogWarning($"{name}: ConnectionMenu has no ServerStatusMonitor; server status won't show.", this);
+        if (contentAppear == null) Debug.LogError($"{name}: ConnectionMenu has no Content UIAppear; the menu can't show or hide.", this);
         if (dedicatedButton == null || hostedButton == null) Debug.LogError($"{name}: ConnectionMenu is missing a button reference.", this);
     }
 
