@@ -30,7 +30,10 @@ public class UIStaggerChildren : MonoBehaviour
     private bool isPlaying;
     private float elapsed;
 
-    private void OnEnable()
+    private void OnEnable() => Play();
+
+    /// <summary>Pops the children in again, for when they change while the object stays enabled (such as a new tab).</summary>
+    public void Play()
     {
         isWaiting = true;
         isPlaying = false;

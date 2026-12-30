@@ -37,6 +37,9 @@ public class SkillPanelBuilder
     private readonly SerializedFieldWriter writer;
     private readonly UIKitElements kit;
     private readonly UIPolishFactory polish;
+    // Animations SkillPanelUI plays again when another class tab opens.
+    private readonly List<Object> replayStaggers = new List<Object>();
+    private readonly List<Object> replayAppears = new List<Object>();
 
     public SkillPanelBuilder(UIThemeSettings settings, UITheme theme, SerializedFieldWriter writer)
     {
@@ -57,6 +60,8 @@ public class SkillPanelBuilder
     {
         Button oldClose = FindComponent<Button>(panel.transform, "_CloseButton");
         DragUI oldDrag = panel.GetComponentInChildren<DragUI>(true);
+        replayStaggers.Clear();
+        replayAppears.Clear();
         MoveChildrenToLegacy(panel.transform, report);
         SetUpRoot(panel, report);
 
@@ -71,6 +76,7 @@ public class SkillPanelBuilder
         ColumnTemplates columnTemplates = new ColumnTemplates(nodeTemplate, connectorTemplate, levelTemplate);
 
         RectTransform tabRow = BuildTabRow(content);
+        polish.AddStagger(tabRow.gameObject, 0.08f, 0.03f);
         AddDivider(content, 15f);
         SkillRowView skillRow = BuildSkillSection(content, columnTemplates);
         AddDivider(content, TalentSectionY - 2f);
@@ -85,6 +91,8 @@ public class SkillPanelBuilder
         writer.SetObject(fields, "skillRow", skillRow);
         writer.SetObject(fields, "talentLine", talentLine);
         writer.SetObject(fields, "noticeText", notice);
+        writer.SetObjectArray(fields, "replayStaggers", replayStaggers.ToArray());
+        writer.SetObjectArray(fields, "replayAppears", replayAppears.ToArray());
         fields.ApplyModifiedPropertiesWithoutUndo();
         if (player == null) report.AppendLine("WARNING: no Player found: set SkillPanelUI's Player by hand, or tooltips won't show.");
         report.AppendLine("Built the Skill panel and wired SkillPanelUI.");
@@ -107,7 +115,8 @@ public class SkillPanelBuilder
         report.AppendLine($"Moved {children.Count} old children under '{LegacyName}'.");
     }
 
-    // UIAppear fades and slides only, so it doesn't fight UIZoom's scale the way the bounce did.
+    // The entrance lives on the Window, like the Inventory panel: UIZoom owns the root's scale, and an
+    // entrance that scaled the root would undo the player's zoom.
     private void SetUpRoot(SkillPanelUI panel, StringBuilder report)
     {
         RectTransform rect = (RectTransform)panel.transform;
@@ -117,9 +126,9 @@ public class SkillPanelBuilder
         if (bounce != null)
         {
             Object.DestroyImmediate(bounce, true);
-            report.AppendLine("Replaced UIBounceAnimation with UIAppear, like the other panels.");
+            report.AppendLine("Removed UIBounceAnimation; the Window plays a UIAppear instead, like the other panels.");
         }
-        polish.AddAppear(panel.gameObject, new UIAppearSettings { FromOffset = new Vector2(0f, -6f) });
+        RemoveRootAppear(panel.gameObject, report);
 
         UIZoom zoom = panel.GetComponent<UIZoom>();
         if (zoom != null)
@@ -130,10 +139,19 @@ public class SkillPanelBuilder
         }
     }
 
+    private void RemoveRootAppear(GameObject root, StringBuilder report)
+    {
+        if (!root.TryGetComponent(out UIAppear appear)) return;
+        Object.DestroyImmediate(appear, true);
+        if (root.TryGetComponent(out CanvasGroup group)) Object.DestroyImmediate(group, true);
+        report.AppendLine("Moved the entrance animation from the panel root to its Window.");
+    }
+
     private RectTransform BuildWindow(SkillPanelUI panel, Button oldClose, DragUI oldDrag, StringBuilder report)
     {
         GameObject window = kit.Kit(UIKitPrefabFactory.WindowName, panel.transform, WindowObjectName);
         kit.Stretch(window.transform, 0f, 0f, 0f, 0f);
+        polish.AddAppear(window, new UIAppearSettings { FromOffset = new Vector2(0f, -6f), FromScale = 0.94f });
 
         TMP_Text title = FindComponent<TMP_Text>(window.transform, "Title");
         if (title != null)
@@ -219,7 +237,7 @@ public class SkillPanelBuilder
         GameObject section = kit.Empty("Skills", content);
         kit.PlaceTopLeft(section.transform, 0f, SkillSectionY, ContentWidth, SectionHeight);
         AddSectionHeader(section.transform, "Skills");
-        SkillTreeColumnLine line = AddColumnLine(section, templates, NodeSize * 0.5f);
+        SkillTreeColumnLine line = AddColumnLine(section, templates, NodeSize * 0.5f, 0.14f);
 
         int slotCount = System.Enum.GetValues(typeof(ActiveSkillData.SkillType)).Length;
         Object[] labels = new Object[slotCount];
@@ -246,10 +264,11 @@ public class SkillPanelBuilder
         GameObject section = kit.Empty("Talents", content);
         kit.PlaceTopLeft(section.transform, 0f, TalentSectionY, ContentWidth, SectionHeight);
         AddSectionHeader(section.transform, "Talents");
-        SkillTreeColumnLine line = AddColumnLine(section, templates, DiamondHalfWidth);
+        SkillTreeColumnLine line = AddColumnLine(section, templates, DiamondHalfWidth, 0.24f);
 
         SkillTreeNodeUI emblem = BuildNode(section.transform, "Class Emblem", EmblemSize, SquareFrame, false);
         kit.PlaceTopLeft(emblem.transform, EmblemLeft, CenterY - EmblemSize * 0.5f, EmblemSize, EmblemSize);
+        replayAppears.Add(polish.AddAppear(emblem.gameObject, new UIAppearSettings { Delay = 0.18f, Fade = false, FromScale = 0.4f }));
 
         TMP_Text endCap = kit.Text(UIKitPrefabFactory.TextSmallName, section.transform, "Next Class", "Choose a class\nat level 10",
             UITextStyleRole.Small, UITextColorRole.Secondary, TextAlignmentOptions.Left);
@@ -286,13 +305,16 @@ public class SkillPanelBuilder
         kit.PlaceTopLeft(header, 4f, 1f, 40f, 9f);
     }
 
-    // Lines sit under nodes, so the "Lines" area comes first.
-    private SkillTreeColumnLine AddColumnLine(GameObject section, ColumnTemplates templates, float nodeHalfWidth)
+    // Lines sit under nodes, so the "Lines" area comes first. Nodes and their level labels pop in left
+    // to right (they're created column by column); the lines fade in behind them.
+    private SkillTreeColumnLine AddColumnLine(GameObject section, ColumnTemplates templates, float nodeHalfWidth, float popDelay)
     {
         GameObject lines = kit.Empty("Lines", section.transform);
         kit.Stretch(lines.transform, 0f, 0f, 0f, 0f);
+        replayAppears.Add(polish.AddAppear(lines, new UIAppearSettings { Delay = popDelay + 0.05f, Duration = 0.35f }));
         GameObject nodes = kit.Empty("Nodes", section.transform);
         kit.Stretch(nodes.transform, 0f, 0f, 0f, 0f);
+        replayStaggers.Add(polish.AddStagger(nodes, popDelay, 0.015f));
 
         SkillTreeColumnLine line = section.AddComponent<SkillTreeColumnLine>();
         SerializedObject fields = new SerializedObject(line);

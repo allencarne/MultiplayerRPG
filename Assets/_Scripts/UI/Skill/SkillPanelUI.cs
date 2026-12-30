@@ -34,6 +34,11 @@ public class SkillPanelUI : MonoBehaviour
     [SerializeField] TMP_Text noticeText;
     [SerializeField, Min(0.5f)] float noticeSeconds = 2.5f;
 
+    [Header("Animation")]
+    [Tooltip("Played again when another class tab is opened, so the new tree pops in like the first.")]
+    [SerializeField] UIStaggerChildren[] replayStaggers = new UIStaggerChildren[0];
+    [SerializeField] UIAppear[] replayAppears = new UIAppear[0];
+
     // Kept public and named as before: PlayerEffects listens to it for the power-up effect.
     [HideInInspector] public UnityEvent OnSkillSelected;
 
@@ -149,8 +154,22 @@ public class SkillPanelUI : MonoBehaviour
 
     void HandleTabClicked(ClassDefinition definition)
     {
+        bool isNewTab = definition != view.Shown;
         viewedClass = definition;
         Refresh();
+        if (isNewTab) ReplayAnimations();
+    }
+
+    void ReplayAnimations()
+    {
+        foreach (UIStaggerChildren stagger in replayStaggers)
+        {
+            if (stagger != null && stagger.isActiveAndEnabled) stagger.Play();
+        }
+        foreach (UIAppear appear in replayAppears)
+        {
+            if (appear != null && appear.isActiveAndEnabled) appear.Play();
+        }
     }
 
     void HandleNodeHovered(SkillTreeNodeUI node)
