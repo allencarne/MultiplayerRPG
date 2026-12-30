@@ -26,6 +26,18 @@ public class SerializedFieldWriter
         if (property != null) property.floatValue = value;
     }
 
+    public void SetInt(SerializedObject target, string path, int value)
+    {
+        SerializedProperty property = Find(target, path);
+        if (property != null) property.intValue = value;
+    }
+
+    public void SetVector2(SerializedObject target, string path, Vector2 value)
+    {
+        SerializedProperty property = Find(target, path);
+        if (property != null) property.vector2Value = value;
+    }
+
     public void SetColor(SerializedObject target, string path, Color value)
     {
         SerializedProperty property = Find(target, path);

@@ -142,6 +142,8 @@ public class UIKitPrefabFactory
         GameObject label = InstantiateChild(textPrefab, root.transform, "Label");
         Stretch(label, 2f, 2f, 1f, 1f);
         SetText(label, "Button", TextAlignmentOptions.Center);
+
+        new UIPolishFactory(settings, theme, writer).AddSelectionFeedback(root, new UISelectionFeedbackSettings());
         return root;
     }
 

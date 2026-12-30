@@ -77,7 +77,8 @@ public class CharacterSelectUIWiring
         fields.ApplyModifiedProperties();
     }
 
-    public void AddSlotListeners(CharacterSelect select, CharacterSlotCardParts slot, int slotNumber)
+    public void AddSlotListeners(CharacterSelect select, CharacterSlotCardParts slot, int slotNumber,
+        EventSystem eventSystem)
     {
         UnityEventTools.AddPersistentListener(slot.SelectButton.onClick, SelectAction(select, slotNumber));
         Record(slot.SelectButton);
@@ -86,6 +87,12 @@ public class CharacterSelectUIWiring
         UnityEventTools.AddPersistentListener(onDelete, DeleteAction(select, slotNumber));
         UnityEventTools.AddBoolPersistentListener(onDelete, slot.Stats.SetActive, false);
         UnityEventTools.AddBoolPersistentListener(onDelete, slot.DeleteButton.gameObject.SetActive, false);
+        // The delete button hides itself, which would leave a controller with nothing selected.
+        if (eventSystem != null)
+        {
+            UnityEventTools.AddObjectPersistentListener<GameObject>(onDelete, eventSystem.SetSelectedGameObject,
+                slot.SelectButton.gameObject);
+        }
         Record(slot.DeleteButton);
     }
 
@@ -94,20 +101,21 @@ public class CharacterSelectUIWiring
         CharacterSlotCardParts[] slots, EventSystem eventSystem)
     {
         UnityEventTools.AddPersistentListener(panel.CloseButton.onClick, creator.ResetCreatorUI);
-        AddReturnToSlots(panel.CloseButton, panel.Root, slots, eventSystem);
+        AddReturnToSlots(panel.CloseButton, panel.Appear, slots, eventSystem);
 
         UnityEventTools.AddPersistentListener(panel.ContinueButton.onClick, creator.ContinueButton);
-        AddReturnToSlots(panel.ContinueButton, panel.Root, slots, eventSystem);
+        AddReturnToSlots(panel.ContinueButton, panel.Appear, slots, eventSystem);
 
         UnityEventTools.AddPersistentListener(panel.RandomButton.onClick, creator.RandomizeCharacter);
         Record(panel.RandomButton);
     }
 
-    private void AddReturnToSlots(Button button, GameObject creatorRoot, CharacterSlotCardParts[] slots,
+    // Hide() fades the creator out before disabling it, while the slots play their entrance.
+    private void AddReturnToSlots(Button button, UIAppear creatorAppear, CharacterSlotCardParts[] slots,
         EventSystem eventSystem)
     {
         Button.ButtonClickedEvent onClick = button.onClick;
-        UnityEventTools.AddBoolPersistentListener(onClick, creatorRoot.SetActive, false);
+        UnityEventTools.AddPersistentListener(onClick, creatorAppear.Hide);
         foreach (CharacterSlotCardParts slot in slots)
         {
             UnityEventTools.AddBoolPersistentListener(onClick, slot.Root.SetActive, true);
@@ -116,7 +124,7 @@ public class CharacterSelectUIWiring
         if (eventSystem != null)
         {
             UnityEventTools.AddObjectPersistentListener<GameObject>(onClick, eventSystem.SetSelectedGameObject,
-                slots[0].Root);
+                slots[0].SelectButton.gameObject);
         }
         else
         {

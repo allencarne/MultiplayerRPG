@@ -6,6 +6,8 @@ using UnityEngine.UI;
 public class CharacterCreatorPanelParts
 {
     public GameObject Root { get; set; }
+    /// <summary>Plays the panel's entrance; its Hide() is what Close and Create call.</summary>
+    public UIAppear Appear { get; set; }
     public Button CloseButton { get; set; }
     public TMP_InputField NameInput { get; set; }
     public TextMeshProUGUI Feedback { get; set; }
