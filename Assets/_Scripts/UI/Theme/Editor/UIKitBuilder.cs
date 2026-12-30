@@ -40,7 +40,7 @@ public class UIKitBuilder : ScriptableObject
     // Called by Unity when the asset is created: start from the sprites the connection menu already uses.
     private void Reset()
     {
-        font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Fonts/Font_Retro Gaming SDF.asset");
+        font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Fonts/Dream Orphans SDF.asset");
         panelSprite = LoadSprite("Spr_9Slice_Brown.png");
         panelInsetSprite = LoadSprite("Spr_9Slice_Brown.png");
         slotSprite = LoadSprite("9Slice_Black_Transparent.png");

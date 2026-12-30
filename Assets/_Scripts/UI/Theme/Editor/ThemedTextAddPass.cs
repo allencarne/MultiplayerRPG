@@ -27,6 +27,8 @@ public class ThemedTextAddPass : IThemedTextPass
     public string PreviewVerb => "Would add ThemedText to";
     public string ApplyVerb => "Added ThemedText to";
 
+    public void Begin(ThemedTextMigrationReport report, bool apply) { }
+
     public int Process(GameObject root, string path, ThemedTextMigrationReport report, bool apply)
     {
         int count = 0;

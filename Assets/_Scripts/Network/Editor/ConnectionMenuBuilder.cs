@@ -24,7 +24,7 @@ public static class ConnectionMenuBuilder
     private const string SettingsFolder = "Assets/ScriptableObjects/Network";
     private const string SettingsPath = SettingsFolder + "/ConnectionSettings.asset";
 
-    private const string FontPath = "Assets/TextMesh Pro/Fonts/Font_Retro Gaming SDF.asset";
+    private const string FontPath = "Assets/TextMesh Pro/Fonts/Dream Orphans SDF.asset";
     private const string PanelSpritePath = "Assets/Art/Misc/9Slice/Spr_9Slice_Brown.png";
     private const string PrimaryButtonSpritePath = "Assets/Art/Misc/9Slice/Spr_9Slice_LimeGreen_Dark.png";
     private const string SecondaryButtonSpritePath = "Assets/Art/Misc/9Slice/Spr_9Slice_Brown.png";

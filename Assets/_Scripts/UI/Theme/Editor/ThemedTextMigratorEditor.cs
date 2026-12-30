@@ -13,35 +13,40 @@ public class ThemedTextMigratorEditor : Editor
     public override void OnInspectorGUI()
     {
         EditorGUILayout.HelpBox(
-            "Step 1 adds ThemedText to text using the old fonts. Size and color stay as they are.\n" +
-            "Step 2 bakes the Default theme's font into that text, so the Editor matches the game and the " +
-            "old fonts can be deleted. Run Step 2 again whenever you change the Default theme's fonts.\n" +
+            "Step 1 adds ThemedText to text using the old fonts (size and color stay as they are).\n" +
+            "Step 2 bakes the Default theme's font into themed text, so the Editor matches the game.\n" +
+            "Step 3 switches every remaining use of the old fonts to the replacement font, keeping outlines.\n" +
+            "Step 4 checks nothing still uses the old fonts, then moves them to the Recycle Bin.\n" +
             "Preview changes nothing and lists what Apply would do.",
             MessageType.Info);
 
         DrawDefaultInspector();
+        ThemedTextMigrator migrator = (ThemedTextMigrator)target;
+        if (GUILayout.Button("Find Old Fonts")) EditorApplication.delayCall += migrator.FindOldFonts;
         EditorGUILayout.Space();
 
-        ThemedTextMigrator migrator = (ThemedTextMigrator)target;
-        DrawStep("Step 1: Add ThemedText", migrator.PreviewAdd, migrator.ApplyAdd);
-        DrawStep("Step 2: Bake Theme Fonts", migrator.PreviewBake, migrator.ApplyBake);
+        DrawStep("Step 1: Add ThemedText", "Preview", migrator.PreviewAdd, "Apply", migrator.ApplyAdd);
+        DrawStep("Step 2: Bake Theme Fonts", "Preview", migrator.PreviewBake, "Apply", migrator.ApplyBake);
+        DrawStep("Step 3: Replace Old Fonts", "Preview", migrator.PreviewReplace, "Apply", migrator.ApplyReplace);
+        DrawStep("Step 4: Remove Old Fonts", "Check References", migrator.CheckOldFontReferences,
+            "Move To Recycle Bin", migrator.MoveOldFontsToTrash);
         DrawReport(migrator.LastReport);
     }
 
     // delayCall runs the work after the Inspector finishes drawing; opening scenes
     // in the middle of OnInspectorGUI causes layout errors.
-    private void DrawStep(string label, Action preview, Action apply)
+    private void DrawStep(string label, string firstLabel, Action first, string secondLabel, Action second)
     {
         EditorGUILayout.LabelField(label, EditorStyles.boldLabel);
         using (new EditorGUILayout.HorizontalScope())
         {
-            if (GUILayout.Button("Preview", GUILayout.Height(ButtonHeight)))
+            if (GUILayout.Button(firstLabel, GUILayout.Height(ButtonHeight)))
             {
-                EditorApplication.delayCall += () => { preview(); Repaint(); };
+                EditorApplication.delayCall += () => { first(); Repaint(); };
             }
-            if (GUILayout.Button("Apply", GUILayout.Height(ButtonHeight)))
+            if (GUILayout.Button(secondLabel, GUILayout.Height(ButtonHeight)))
             {
-                EditorApplication.delayCall += () => { apply(); Repaint(); };
+                EditorApplication.delayCall += () => { second(); Repaint(); };
             }
         }
         EditorGUILayout.Space();
