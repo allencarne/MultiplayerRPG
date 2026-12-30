@@ -12,7 +12,7 @@ public class JournalQuestRowUI : MonoBehaviour
     [SerializeField] private GameObject trackedMark;
     [SerializeField] private GameObject selectedMark;
     [Tooltip("Optional. Slides the row in when it appears.")]
-    [SerializeField] private UILayoutAppear appear;
+    [SerializeField] private UIAppear appear;
 
     private Quest quest;
 

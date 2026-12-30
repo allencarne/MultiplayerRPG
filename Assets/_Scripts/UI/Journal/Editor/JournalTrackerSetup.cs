@@ -34,10 +34,11 @@ public class JournalTrackerSetup : ScriptableObject
         SerializedFieldWriter writer = new SerializedFieldWriter();
         UIKitElements kit = new UIKitElements(settings, theme, writer);
         string missingKit = kit.FindMissingKitPrefab(UIKitPrefabFactory.WindowName, UIKitPrefabFactory.TextName, UIKitPrefabFactory.TextSmallName,
-            UIKitPrefabFactory.TextHeaderName, UIKitPrefabFactory.ButtonName, UIKitPrefabFactory.PanelInsetName, UIKitPrefabFactory.DividerName);
+            UIKitPrefabFactory.TextHeaderName, UIKitPrefabFactory.ButtonName, UIKitPrefabFactory.PanelInsetName, UIKitPrefabFactory.DividerName,
+            UIKitPrefabFactory.ListRowName, UIKitPrefabFactory.GroupHeaderName, UIKitPrefabFactory.TabName);
         if (missingKit != null)
         {
-            report.AppendLine($"FAILED: the kit prefab '{missingKit}' is missing from {UIKitElements.KitFolder}.");
+            report.AppendLine($"FAILED: the kit prefab '{missingKit}' is missing from {UIKitElements.KitFolder}. Press Build UI Kit on the UI Kit Builder asset first; it adds the missing pieces and keeps the rest.");
             Finish(report, false);
             return;
         }

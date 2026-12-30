@@ -378,9 +378,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2625a55486a243b47becf624f651fd59, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIAppear
+  profile: {fileID: 11400000, guid: 186fc8688d8425a4fbfc846d55c29115, type: 2}
+  role: 5
+  slideFrom: 0
   delay: 0
   duration: 0.25
   hideDuration: 0.15
+  siblingStagger: 0
   fromAlpha: 0
   fromOffset: {x: 0, y: 0}
   fromScale: 1
@@ -1698,6 +1702,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerPreviewDisplay
   rigPrefab: {fileID: 2161837127323155287, guid: 629f4a81c275faf47b381b63194a6cc7, type: 3}
   rigWorldPosition: {x: -10000, y: -10000, z: 0}
+  overridesFraming: 0
+  cameraHeight: 1.6
+  orthographicSize: 0.625
 --- !u!1 &3114696362345282612
 GameObject:
   m_ObjectHideFlags: 0
@@ -1785,6 +1792,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerPreviewDisplay
   rigPrefab: {fileID: 2161837127323155287, guid: 629f4a81c275faf47b381b63194a6cc7, type: 3}
   rigWorldPosition: {x: -9850, y: -10000, z: 0}
+  overridesFraming: 0
+  cameraHeight: 1.6
+  orthographicSize: 0.625
 --- !u!1 &3115450144797367096
 GameObject:
   m_ObjectHideFlags: 0
@@ -2000,6 +2010,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerPreviewDisplay
   rigPrefab: {fileID: 2161837127323155287, guid: 629f4a81c275faf47b381b63194a6cc7, type: 3}
   rigWorldPosition: {x: -9950, y: -10000, z: 0}
+  overridesFraming: 0
+  cameraHeight: 1.6
+  orthographicSize: 0.625
 --- !u!1 &3307882916968554792
 GameObject:
   m_ObjectHideFlags: 0
@@ -2067,9 +2080,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2625a55486a243b47becf624f651fd59, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIAppear
+  profile: {fileID: 11400000, guid: 186fc8688d8425a4fbfc846d55c29115, type: 2}
+  role: 2
+  slideFrom: 1
   delay: 0.15
   duration: 0.35
   hideDuration: 0.15
+  siblingStagger: 0
   fromAlpha: 0
   fromOffset: {x: 0, y: -10}
   fromScale: 1
@@ -2637,6 +2654,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8ba545e86df265e4da49c0495cd26b03, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIStaggerChildren
+  profile: {fileID: 11400000, guid: 186fc8688d8425a4fbfc846d55c29115, type: 2}
+  role: 1
   startDelay: 0.3
   interval: 0.015
   duration: 0.25
@@ -3548,9 +3567,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2625a55486a243b47becf624f651fd59, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIAppear
+  profile: {fileID: 11400000, guid: 186fc8688d8425a4fbfc846d55c29115, type: 2}
+  role: 5
+  slideFrom: 0
   delay: 0
   duration: 0.2
   hideDuration: 0.18
+  siblingStagger: 0
   fromAlpha: 0
   fromOffset: {x: 0, y: 0}
   fromScale: 1
@@ -4161,6 +4184,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8ba545e86df265e4da49c0495cd26b03, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIStaggerChildren
+  profile: {fileID: 11400000, guid: 186fc8688d8425a4fbfc846d55c29115, type: 2}
+  role: 1
   startDelay: 0.42000002
   interval: 0.015
   duration: 0.25
@@ -4488,9 +4513,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2625a55486a243b47becf624f651fd59, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIAppear
+  profile: {fileID: 11400000, guid: 186fc8688d8425a4fbfc846d55c29115, type: 2}
+  role: 2
+  slideFrom: 1
   delay: 0.26
   duration: 0.4
   hideDuration: 0.15
+  siblingStagger: 0
   fromAlpha: 0
   fromOffset: {x: 0, y: -16}
   fromScale: 1
@@ -4812,6 +4841,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8ba545e86df265e4da49c0495cd26b03, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIStaggerChildren
+  profile: {fileID: 11400000, guid: 186fc8688d8425a4fbfc846d55c29115, type: 2}
+  role: 1
   startDelay: 0.48000002
   interval: 0.015
   duration: 0.25
@@ -4989,9 +5020,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2625a55486a243b47becf624f651fd59, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIAppear
+  profile: {fileID: 11400000, guid: 186fc8688d8425a4fbfc846d55c29115, type: 2}
+  role: 2
+  slideFrom: 1
   delay: 0.19
   duration: 0.4
   hideDuration: 0.15
+  siblingStagger: 0
   fromAlpha: 0
   fromOffset: {x: 0, y: -16}
   fromScale: 1
@@ -5385,9 +5420,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2625a55486a243b47becf624f651fd59, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIAppear
+  profile: {fileID: 11400000, guid: 186fc8688d8425a4fbfc846d55c29115, type: 2}
+  role: 5
+  slideFrom: 0
   delay: 0
   duration: 0.25
   hideDuration: 0.15
+  siblingStagger: 0
   fromAlpha: 0
   fromOffset: {x: 0, y: 0}
   fromScale: 1
@@ -5536,6 +5575,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8ba545e86df265e4da49c0495cd26b03, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIStaggerChildren
+  profile: {fileID: 11400000, guid: 186fc8688d8425a4fbfc846d55c29115, type: 2}
+  role: 1
   startDelay: 0.54
   interval: 0.015
   duration: 0.25
@@ -5867,9 +5908,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2625a55486a243b47becf624f651fd59, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIAppear
+  profile: {fileID: 11400000, guid: 186fc8688d8425a4fbfc846d55c29115, type: 2}
+  role: 5
+  slideFrom: 0
   delay: 0
   duration: 0.25
   hideDuration: 0.15
+  siblingStagger: 0
   fromAlpha: 0
   fromOffset: {x: 0, y: 0}
   fromScale: 1
@@ -6182,6 +6227,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerPreviewDisplay
   rigPrefab: {fileID: 2161837127323155287, guid: 629f4a81c275faf47b381b63194a6cc7, type: 3}
   rigWorldPosition: {x: -9900, y: -10000, z: 0}
+  overridesFraming: 0
+  cameraHeight: 1.6
+  orthographicSize: 0.625
 --- !u!1 &8112002311884393806
 GameObject:
   m_ObjectHideFlags: 0
@@ -6634,9 +6682,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2625a55486a243b47becf624f651fd59, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIAppear
+  profile: {fileID: 11400000, guid: 186fc8688d8425a4fbfc846d55c29115, type: 2}
+  role: 2
+  slideFrom: 1
   delay: 0.12
   duration: 0.4
   hideDuration: 0.15
+  siblingStagger: 0
   fromAlpha: 0
   fromOffset: {x: 0, y: -16}
   fromScale: 1
@@ -6846,6 +6898,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8ba545e86df265e4da49c0495cd26b03, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIStaggerChildren
+  profile: {fileID: 11400000, guid: 186fc8688d8425a4fbfc846d55c29115, type: 2}
+  role: 1
   startDelay: 0.36
   interval: 0.015
   duration: 0.25
@@ -7449,9 +7503,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2625a55486a243b47becf624f651fd59, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIAppear
+  profile: {fileID: 0}
+  role: 0
+  slideFrom: 0
   delay: 0.1
   duration: 0.3
   hideDuration: 0.15
+  siblingStagger: 0
   fromAlpha: 0
   fromOffset: {x: 0, y: 0}
   fromScale: 0.6
@@ -7800,9 +7858,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2625a55486a243b47becf624f651fd59, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIAppear
+  profile: {fileID: 11400000, guid: 186fc8688d8425a4fbfc846d55c29115, type: 2}
+  role: 3
+  slideFrom: 3
   delay: 0.12
   duration: 0.35
   hideDuration: 0.15
+  siblingStagger: 0
   fromAlpha: 0
   fromOffset: {x: -12, y: 0}
   fromScale: 1
@@ -9122,9 +9184,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2625a55486a243b47becf624f651fd59, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIAppear
+  profile: {fileID: 0}
+  role: 0
+  slideFrom: 0
   delay: 0.1
   duration: 0.3
   hideDuration: 0.15
+  siblingStagger: 0
   fromAlpha: 0
   fromOffset: {x: 0, y: 0}
   fromScale: 0.6
@@ -9567,9 +9633,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2625a55486a243b47becf624f651fd59, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIAppear
+  profile: {fileID: 0}
+  role: 0
+  slideFrom: 0
   delay: 0
   duration: 0.3
   hideDuration: 0.15
+  siblingStagger: 0
   fromAlpha: 0
   fromOffset: {x: 0, y: 0}
   fromScale: 0.6
@@ -10623,9 +10693,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2625a55486a243b47becf624f651fd59, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIAppear
+  profile: {fileID: 11400000, guid: 186fc8688d8425a4fbfc846d55c29115, type: 2}
+  role: 3
+  slideFrom: 4
   delay: 0.18
   duration: 0.35
   hideDuration: 0.15
+  siblingStagger: 0
   fromAlpha: 0
   fromOffset: {x: 12, y: 0}
   fromScale: 1
@@ -11458,9 +11532,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2625a55486a243b47becf624f651fd59, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIAppear
+  profile: {fileID: 11400000, guid: 186fc8688d8425a4fbfc846d55c29115, type: 2}
+  role: 5
+  slideFrom: 0
   delay: 0.45
   duration: 0.5
   hideDuration: 0.15
+  siblingStagger: 0
   fromAlpha: 0
   fromOffset: {x: 0, y: 0}
   fromScale: 1
@@ -12025,9 +12103,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2625a55486a243b47becf624f651fd59, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIAppear
+  profile: {fileID: 11400000, guid: 186fc8688d8425a4fbfc846d55c29115, type: 2}
+  role: 2
+  slideFrom: 2
   delay: 0
   duration: 0.45
   hideDuration: 0.15
+  siblingStagger: 0
   fromAlpha: 0
   fromOffset: {x: 0, y: 12}
   fromScale: 1
@@ -12356,9 +12438,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2625a55486a243b47becf624f651fd59, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIAppear
+  profile: {fileID: 11400000, guid: 186fc8688d8425a4fbfc846d55c29115, type: 2}
+  role: 1
+  slideFrom: 1
   delay: 0.03
   duration: 0.35
   hideDuration: 0.15
+  siblingStagger: 0
   fromAlpha: 0
   fromOffset: {x: 0, y: -8}
   fromScale: 0.92
@@ -12777,9 +12863,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2625a55486a243b47becf624f651fd59, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIAppear
+  profile: {fileID: 0}
+  role: 0
+  slideFrom: 0
   delay: 0.1
   duration: 0.3
   hideDuration: 0.15
+  siblingStagger: 0
   fromAlpha: 0
   fromOffset: {x: 0, y: 0}
   fromScale: 0.6

@@ -28,8 +28,8 @@ public class HudTrackerPrefabBuilder
     private readonly UIPolishFactory polish;
 
     // Things slide in from the nearest screen edge: the PC tracker sits top-right, mobile's on the left.
-    private readonly Vector2 slideFrom = new Vector2(14f, 0f);
-    private readonly Vector2 mobileSlideFrom = new Vector2(-14f, 0f);
+    private const UISlideFrom PcSlideFrom = UISlideFrom.Right;
+    private const UISlideFrom MobileSlideFrom = UISlideFrom.Left;
 
     public HudTrackerPrefabBuilder(UIThemeSettings settings, SerializedFieldWriter writer, UIKitElements kit, PanelWindowShell shell, UIPolishFactory polish)
     {
@@ -122,33 +122,29 @@ public class HudTrackerPrefabBuilder
         if (section.TryGetComponent(out Image background)) background.raycastTarget = false;
         shell.AddColumn(section, 2f, new RectOffset(4, 4, 2, 4));
 
-        GameObject header = kit.Empty("Header", section.transform);
-        shell.SetLayout(header, 11f);
-        Button button = shell.AddStripButton(header);
-        TMP_Text chevron = kit.Text(UIKitPrefabFactory.TextSmallName, header.transform, "Chevron", "-", UITextStyleRole.Small, UITextColorRole.Accent, TextAlignmentOptions.Center);
-        kit.Place(chevron, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(3.5f, 0f), new Vector2(7f, 9f));
-        TMP_Text label = kit.Text(UIKitPrefabFactory.TextSmallName, header.transform, "Title", title, UITextStyleRole.Small, UITextColorRole.Accent, TextAlignmentOptions.Left);
-        kit.Stretch(label, 9f, 20f, 0f, 0f);
-        TMP_Text count = kit.Text(UIKitPrefabFactory.TextSmallName, header.transform, "Count", "0", UITextStyleRole.Small, UITextColorRole.Secondary, TextAlignmentOptions.Right);
-        kit.Place(count, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-1f, 0f), new Vector2(18f, 9f));
+        // A kit group header: chevron, title and count, with their punches already on.
+        GameObject header = kit.Kit(UIKitPrefabFactory.GroupHeaderName, section.transform, "Header");
+        TMP_Text label = shell.Find<TMP_Text>(header.transform, "Title");
+        label.text = title;
+        kit.Record(label);
+        TMP_Text chevron = shell.Find<TMP_Text>(header.transform, "Chevron");
+        TMP_Text count = shell.Find<TMP_Text>(header.transform, "Count");
 
         GameObject body = kit.Empty("Entries", section.transform);
         shell.AddColumn(body, 4f, new RectOffset(0, 0, 1, 0));
 
         // Sections slide in one after the other when the HUD appears.
-        UILayoutAppear appear = polish.AddLayoutAppear(section, slideFrom, 0.35f, 0.1f);
-        UIPunch countPunch = polish.AddPunch(count.gameObject, null, 25f);
-        UIPunch chevronPunch = polish.AddPunch(chevron.gameObject, null, 20f);
+        UIAppear appear = polish.AddAppear(section, UIEntranceRole.Row, PcSlideFrom);
 
         TrackerSectionUI view = section.AddComponent<TrackerSectionUI>();
         SerializedObject fields = new SerializedObject(view);
-        writer.SetObject(fields, "header", button);
+        writer.SetObject(fields, "header", header.GetComponent<Button>());
         writer.SetObject(fields, "countText", count);
         writer.SetObject(fields, "chevronText", chevron);
         writer.SetObject(fields, "body", body);
         writer.SetObject(fields, "appear", appear);
-        writer.SetObject(fields, "countPunch", countPunch);
-        writer.SetObject(fields, "chevronPunch", chevronPunch);
+        writer.SetObject(fields, "countPunch", count.GetComponent<UIPunch>());
+        writer.SetObject(fields, "chevronPunch", chevron.GetComponent<UIPunch>());
         fields.ApplyModifiedPropertiesWithoutUndo();
         return new Section { View = view, Body = body.transform };
     }
@@ -183,10 +179,10 @@ public class HudTrackerPrefabBuilder
         // Left-aligned text punches from its left edge, or it would seem to jump sideways.
         SetLeftPivot(line.rectTransform);
         SetLeftPivot(title.rectTransform);
-        polish.AddPunch(line.gameObject, line, 10f);
-        UIPunch titlePunch = polish.AddPunch(title.gameObject, title, 12f);
+        polish.AddPunch(line.gameObject, line, UIPunchRole.Nudge);
+        UIPunch titlePunch = polish.AddPunch(title.gameObject, title, UIPunchRole.Celebrate);
         line.gameObject.SetActive(false);
-        UILayoutAppear appear = polish.AddLayoutAppear(entry, slideFrom, 0.32f, 0.06f);
+        UIAppear appear = polish.AddAppear(entry, UIEntranceRole.Row, PcSlideFrom);
 
         TrackerQuestEntryUI view = entry.AddComponent<TrackerQuestEntryUI>();
         SerializedObject fields = new SerializedObject(view);
@@ -218,10 +214,10 @@ public class HudTrackerPrefabBuilder
         RectTransform timerFill = shell.AddBar(entry.transform, "Timer Bar", 2f, kit.Theme.GetTextColor(UITextColorRole.Secondary));
 
         foreach (TMP_Text text in new[] { eventName, objective, timer }) SetLeftPivot(text.rectTransform);
-        UIPunch namePunch = polish.AddPunch(eventName.gameObject, eventName, 12f);
-        UIPunch objectivePunch = polish.AddPunch(objective.gameObject, objective, 12f);
-        UIPunch timerPunch = polish.AddPunch(timer.gameObject, timer, 10f);
-        UILayoutAppear appear = polish.AddLayoutAppear(entry, slideFrom, 0.35f, 0.06f);
+        UIPunch namePunch = polish.AddPunch(eventName.gameObject, eventName, UIPunchRole.Celebrate);
+        UIPunch objectivePunch = polish.AddPunch(objective.gameObject, objective, UIPunchRole.Nudge);
+        UIPunch timerPunch = polish.AddPunch(timer.gameObject, timer, UIPunchRole.Nudge);
+        UIAppear appear = polish.AddAppear(entry, UIEntranceRole.Row, PcSlideFrom);
 
         TrackerEventEntryUI view = entry.AddComponent<TrackerEventEntryUI>();
         SerializedObject fields = new SerializedObject(view);
@@ -243,10 +239,11 @@ public class HudTrackerPrefabBuilder
     private void MakeMobile(GameObject instance)
     {
         Transform root = instance.transform;
-        foreach (UILayoutAppear appear in root.GetComponentsInChildren<UILayoutAppear>(true))
+        foreach (UIAppear appear in root.GetComponentsInChildren<UIAppear>(true))
         {
             SerializedObject appearFields = new SerializedObject(appear);
-            writer.SetVector2(appearFields, "fromOffset", mobileSlideFrom);
+            if (appearFields.FindProperty("slideFrom").enumValueIndex != (int)PcSlideFrom) continue;
+            writer.SetEnum(appearFields, "slideFrom", (int)MobileSlideFrom);
             appearFields.ApplyModifiedPropertiesWithoutUndo();
         }
         foreach (TrackerSectionUI section in root.GetComponentsInChildren<TrackerSectionUI>(true))

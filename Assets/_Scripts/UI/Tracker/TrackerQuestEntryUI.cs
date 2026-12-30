@@ -23,7 +23,7 @@ public class TrackerQuestEntryUI : MonoBehaviour, IPointerEnterHandler, IPointer
     [SerializeField] private bool showsUntrackOnHover = true;
 
     [Header("Juice (optional)")]
-    [SerializeField] private UILayoutAppear appear;
+    [SerializeField] private UIAppear appear;
     [SerializeField] private UIPunch titlePunch;
     [Tooltip("The colour a line flashes when it changes.")]
     [SerializeField] private Color flashColor = new Color(1f, 0.92f, 0.55f);
@@ -91,7 +91,7 @@ public class TrackerQuestEntryUI : MonoBehaviour, IPointerEnterHandler, IPointer
         isRedraw = quest == shownQuest;
         quest = shownQuest;
         if (title != null) title.text = shownTitle;
-        if (isRedraw && isReady && !wasReady && titlePunch != null) titlePunch.Flash(readyColor, 1.6f);
+        if (isRedraw && isReady && !wasReady && titlePunch != null) titlePunch.Flash(readyColor);
         wasReady = isReady;
         lineCount = 0;
     }

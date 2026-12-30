@@ -1,0 +1,164 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7e0293bd0d958814da5ad2a5735ced01, type: 3}
+  m_Name: SO_UIMotionProfile
+  m_EditorClassIdentifier: Assembly-CSharp::UIMotionProfile
+  window:
+    Duration: 0.3
+    HideDuration: 0.15
+    SlideDistance: 6
+    FromScale: 0.94
+    Fades: 1
+    Overshoots: 1
+    SiblingStagger: 0
+  page:
+    Duration: 0.25
+    HideDuration: 0
+    SlideDistance: 6
+    FromScale: 1
+    Fades: 1
+    Overshoots: 1
+    SiblingStagger: 0
+  row:
+    Duration: 0.3
+    HideDuration: 0.18
+    SlideDistance: 12
+    FromScale: 1
+    Fades: 1
+    Overshoots: 1
+    SiblingStagger: 0.04
+  pop:
+    Duration: 0.25
+    HideDuration: 0
+    SlideDistance: 0
+    FromScale: 0
+    Fades: 0
+    Overshoots: 1
+    SiblingStagger: 0
+  fade:
+    Duration: 0.3
+    HideDuration: 0.15
+    SlideDistance: 0
+    FromScale: 1
+    Fades: 1
+    Overshoots: 0
+    SiblingStagger: 0
+  slots:
+    StartDelay: 0.1
+    Interval: 0.03
+    Duration: 0.25
+    FromScale: 0
+  rows:
+    StartDelay: 0.1
+    Interval: 0.05
+    Duration: 0.3
+    FromScale: 0
+  nudge:
+    Strength: 12
+    Frequency: 5
+    Damping: 0.35
+    FlashDuration: 0.6
+  celebrate:
+    Strength: 22
+    Frequency: 4.5
+    Damping: 0.3
+    FlashDuration: 0.9
+  overshootCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 3.2
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.6
+      value: 1.06
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  easeCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  cascadeCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 3.2
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 0.6
+      value: 1.12
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4

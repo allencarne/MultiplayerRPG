@@ -1179,6 +1179,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8ba545e86df265e4da49c0495cd26b03, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIStaggerChildren
+  profile: {fileID: 11400000, guid: 186fc8688d8425a4fbfc846d55c29115, type: 2}
+  role: 1
   startDelay: 0.2
   interval: 0.012
   duration: 0.25
@@ -2726,6 +2728,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerPreviewDisplay
   rigPrefab: {fileID: 2161837127323155287, guid: 629f4a81c275faf47b381b63194a6cc7, type: 3}
   rigWorldPosition: {x: -10000, y: -10000, z: 0}
+  overridesFraming: 0
+  cameraHeight: 1.6
+  orthographicSize: 0.625
 --- !u!114 &1776693366036106032
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4466,6 +4471,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8ba545e86df265e4da49c0495cd26b03, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIStaggerChildren
+  profile: {fileID: 11400000, guid: 186fc8688d8425a4fbfc846d55c29115, type: 2}
+  role: 1
   startDelay: 0.12
   interval: 0.03
   duration: 0.25
@@ -21746,9 +21753,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 2625a55486a243b47becf624f651fd59, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::UIAppear
+  profile: {fileID: 11400000, guid: 186fc8688d8425a4fbfc846d55c29115, type: 2}
+  role: 1
+  slideFrom: 1
   delay: 0
   duration: 0.3
   hideDuration: 0.15
+  siblingStagger: 0
   fromAlpha: 0
   fromOffset: {x: 0, y: -6}
   fromScale: 0.94

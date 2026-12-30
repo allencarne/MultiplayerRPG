@@ -10,6 +10,8 @@ public class JournalGroupHeaderUI : MonoBehaviour
     [SerializeField] private TMP_Text label;
     [Tooltip("Shows - when the group is open and + when it's closed.")]
     [SerializeField] private TMP_Text chevron;
+    [Tooltip("Optional. If set, the count shows here and the label shows just the title.")]
+    [SerializeField] private TMP_Text countText;
     [Tooltip("Optional. Punches the chevron when the group opens or closes.")]
     [SerializeField] private UIPunch chevronPunch;
 
@@ -36,7 +38,8 @@ public class JournalGroupHeaderUI : MonoBehaviour
     public void Show(JournalQuestGroup shownGroup, string title, int count, bool isOpen)
     {
         group = shownGroup;
-        if (label != null) label.text = $"{title} ({count})";
+        if (countText != null) countText.text = count.ToString();
+        if (label != null) label.text = countText != null ? title : $"{title} ({count})";
         if (chevron != null) chevron.text = isOpen ? "-" : "+";
     }
 }

@@ -27,12 +27,21 @@ public class UIKitPrefabFactory
     public const string SlotName = "Prefab_UI_Kit_Slot";
     public const string DividerName = "Prefab_UI_Kit_Divider";
     public const string WindowName = "Prefab_UI_Kit_Window";
+    public const string ListRowName = "Prefab_UI_Kit_ListRow";
+    public const string GroupHeaderName = "Prefab_UI_Kit_GroupHeader";
+    public const string TabName = "Prefab_UI_Kit_Tab";
+
+    private const float ListRowHeight = 12f;
+    private const float GroupHeaderHeight = 11f;
 
     private readonly UITheme theme;
     private readonly UIThemeSettings settings;
     private readonly SerializedFieldWriter writer;
     private readonly List<string> report;
     private Scene workScene;
+    private UIPolishFactory polish;
+
+    private UIPolishFactory Polish => polish ??= new UIPolishFactory(settings, theme, writer);
 
     public UIKitPrefabFactory(UITheme theme, UIThemeSettings settings, SerializedFieldWriter writer, List<string> report)
     {
@@ -50,7 +59,7 @@ public class UIKitPrefabFactory
         if (!AssetDatabase.IsValidFolder(KitFolder)) AssetDatabase.CreateFolder(KitParentFolder, KitFolderName);
 
         GameObject text = BuildIfMissing(TextName, CreateText);
-        BuildIfMissing(TextSmallName, () => CreateTextVariant(text, TextSmallName, UITextStyleRole.Small,
+        GameObject small = BuildIfMissing(TextSmallName, () => CreateTextVariant(text, TextSmallName, UITextStyleRole.Small,
             UITextColorRole.Secondary, "Small text", new Vector2(100f, 10f)));
         GameObject header = BuildIfMissing(TextHeaderName, () => CreateTextVariant(text, TextHeaderName,
             UITextStyleRole.Header, UITextColorRole.Primary, "Header", new Vector2(120f, 16f)));
@@ -64,6 +73,11 @@ public class UIKitPrefabFactory
         BuildIfMissing(SlotName, CreateSlot);
         BuildIfMissing(DividerName, CreateDivider);
         BuildIfMissing(WindowName, () => CreateWindow(panel, header, button));
+
+        // Pieces that come with their animation, so a panel built from them is juiced already.
+        BuildIfMissing(ListRowName, () => CreateListRow(text));
+        BuildIfMissing(GroupHeaderName, () => CreateGroupHeader(small));
+        BuildIfMissing(TabName, () => CreateTab(button));
     }
 
     private GameObject BuildIfMissing(string prefabName, Func<GameObject> create)
@@ -143,8 +157,144 @@ public class UIKitPrefabFactory
         Stretch(label, 2f, 2f, 1f, 1f);
         SetText(label, "Button", TextAlignmentOptions.Center);
 
-        new UIPolishFactory(settings, theme, writer).AddSelectionFeedback(root, new UISelectionFeedbackSettings());
+        Polish.AddSelectionFeedback(root, new UISelectionFeedbackSettings());
         return root;
+    }
+
+    /// <summary>
+    /// A clickable list row with no frame: a label and a "Selected" highlight. Slides in with the Row
+    /// role, cascading down its list. Its label colour is left to code (rows colour by state).
+    /// </summary>
+    private GameObject CreateListRow(GameObject textPrefab)
+    {
+        GameObject root = CreateUiObject(ListRowName, new Vector2(120f, ListRowHeight), null);
+        AddStripButton(root);
+        root.AddComponent<LayoutElement>().preferredHeight = ListRowHeight;
+
+        Color selectedColor = theme.ButtonColors.highlightedColor;
+        selectedColor.a = 0.22f;
+        GameObject selected = CreateUiObject("Selected", Vector2.zero, root.transform);
+        Stretch(selected, 0f, 0f, 0f, 0f);
+        Image selectedImage = selected.AddComponent<Image>();
+        selectedImage.color = selectedColor;
+        selectedImage.raycastTarget = false;
+        Polish.AddAppear(selected, UIEntranceRole.Fade);
+        selected.SetActive(false);
+
+        GameObject label = InstantiateChild(textPrefab, root.transform, "Label");
+        Stretch(label, 3f, 2f, 0f, 0f);
+        SetText(label, "List row", TextAlignmentOptions.MidlineLeft);
+        SetSingleLine(label);
+        SetAppliesColor(label, false);
+
+        Polish.AddAppear(root, UIEntranceRole.Row, UISlideFrom.Left);
+        return root;
+    }
+
+    /// <summary>
+    /// A clickable heading for a group or section: a +/- chevron, a title and a count. The chevron
+    /// punches when clicked and the count when it rises (wired by the code that owns it). No entrance
+    /// of its own, since its container decides how it appears.
+    /// </summary>
+    private GameObject CreateGroupHeader(GameObject smallTextPrefab)
+    {
+        GameObject root = CreateUiObject(GroupHeaderName, new Vector2(120f, GroupHeaderHeight), null);
+        AddStripButton(root);
+        root.AddComponent<LayoutElement>().preferredHeight = GroupHeaderHeight;
+
+        GameObject chevron = CreateHeaderText(smallTextPrefab, root.transform, "Chevron", "-", TextAlignmentOptions.Center, UITextColorRole.Accent);
+        Place(chevron, new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(3.5f, 0f), new Vector2(7f, 9f));
+        Polish.AddPunch(chevron, null, UIPunchRole.Celebrate);
+
+        GameObject title = CreateHeaderText(smallTextPrefab, root.transform, "Title", "Group", TextAlignmentOptions.MidlineLeft, UITextColorRole.Accent);
+        Stretch(title, 9f, 20f, 0f, 0f);
+
+        GameObject count = CreateHeaderText(smallTextPrefab, root.transform, "Count", "0", TextAlignmentOptions.MidlineRight, UITextColorRole.Secondary);
+        Place(count, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), new Vector2(-1f, 0f), new Vector2(18f, 9f));
+        Polish.AddPunch(count, null, UIPunchRole.Nudge);
+        return root;
+    }
+
+    /// <summary>
+    /// A kit Button with a line under it that pops in while its tab is open. The label colour is left
+    /// to code, which colours the open tab.
+    /// </summary>
+    private GameObject CreateTab(GameObject buttonPrefab)
+    {
+        GameObject root = InstantiateRoot(buttonPrefab, TabName);
+        SetSize(root, new Vector2(72f, 14f));
+        SetAppliesColor(root.transform.Find("Label").gameObject, false);
+
+        GameObject mark = CreateUiObject("Open Mark", Vector2.zero, root.transform);
+        RectTransform rect = (RectTransform)mark.transform;
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = new Vector2(1f, 0f);
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.offsetMin = new Vector2(6f, -2f);
+        rect.offsetMax = new Vector2(-6f, -1f);
+        Image image = mark.AddComponent<Image>();
+        image.color = theme.ButtonColors.highlightedColor;
+        image.raycastTarget = false;
+        Polish.AddAppear(mark, UIEntranceRole.Pop);
+        mark.SetActive(false);
+        return root;
+    }
+
+    private GameObject CreateHeaderText(GameObject prefab, Transform parent, string objectName, string value, TextAlignmentOptions alignment, UITextColorRole colorRole)
+    {
+        GameObject text = InstantiateChild(prefab, parent, objectName);
+        ConfigureThemedText(text.GetComponent<ThemedText>(), UITextStyleRole.Small, colorRole);
+        SetText(text, value, alignment);
+        SetSingleLine(text);
+        return text;
+    }
+
+    // Invisible until hovered or selected, then a soft theme highlight.
+    private void AddStripButton(GameObject target)
+    {
+        Image background = target.AddComponent<Image>();
+        background.color = Color.white;
+        Button button = target.AddComponent<Button>();
+        button.targetGraphic = background;
+        button.transition = Selectable.Transition.ColorTint;
+        Color highlight = theme.ButtonColors.highlightedColor;
+        button.colors = new ColorBlock
+        {
+            normalColor = new Color(1f, 1f, 1f, 0f),
+            highlightedColor = new Color(highlight.r, highlight.g, highlight.b, 0.16f),
+            pressedColor = new Color(highlight.r, highlight.g, highlight.b, 0.28f),
+            selectedColor = new Color(highlight.r, highlight.g, highlight.b, 0.16f),
+            disabledColor = new Color(1f, 1f, 1f, 0f),
+            colorMultiplier = 1f,
+            fadeDuration = 0.08f,
+        };
+    }
+
+    private void SetSingleLine(GameObject target)
+    {
+        TMP_Text text = target.GetComponent<TMP_Text>();
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.overflowMode = TextOverflowModes.Ellipsis;
+        Record(text);
+    }
+
+    private void SetAppliesColor(GameObject target, bool appliesColor)
+    {
+        SerializedObject serialized = new SerializedObject(target.GetComponent<ThemedText>());
+        writer.SetBool(serialized, "applyColor", appliesColor);
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+        Record(target.GetComponent<ThemedText>());
+    }
+
+    private void Place(GameObject target, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
+    {
+        RectTransform rect = (RectTransform)target.transform;
+        rect.anchorMin = anchor;
+        rect.anchorMax = anchor;
+        rect.pivot = pivot;
+        rect.anchoredPosition = position;
+        rect.sizeDelta = size;
+        Record(rect);
     }
 
     private GameObject CreateSlot()

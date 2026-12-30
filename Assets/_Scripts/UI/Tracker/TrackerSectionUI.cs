@@ -18,7 +18,7 @@ public class TrackerSectionUI : MonoBehaviour
     [SerializeField] private bool startsOpen = true;
 
     [Header("Juice (optional)")]
-    [SerializeField] private UILayoutAppear appear;
+    [SerializeField] private UIAppear appear;
     [SerializeField] private UIPunch countPunch;
     [SerializeField] private UIPunch chevronPunch;
 

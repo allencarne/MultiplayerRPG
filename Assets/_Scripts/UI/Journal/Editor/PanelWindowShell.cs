@@ -57,7 +57,7 @@ public class PanelWindowShell
         GameObject window = kit.Kit(UIKitPrefabFactory.WindowName, panel, WindowObjectName);
         kit.Stretch(window.transform, 0f, 0f, 0f, 0f);
         // On the window, not the root: scaling the root would fight UIZoom.
-        polish.AddAppear(window, new UIAppearSettings { FromOffset = new Vector2(0f, -6f), FromScale = 0.94f });
+        polish.AddAppear(window, UIEntranceRole.Window, UISlideFrom.Below);
 
         Window result = new Window
         {

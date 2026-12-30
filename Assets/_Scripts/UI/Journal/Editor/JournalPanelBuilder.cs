@@ -32,10 +32,6 @@ public class JournalPanelBuilder
     private readonly PanelWindowShell shell;
     private readonly UIPolishFactory polish;
 
-    // List rows slide in from the left; the details slide in from the right, toward the list.
-    private readonly Vector2 rowSlideFrom = new Vector2(-10f, 0f);
-    private readonly Vector2 detailsSlideFrom = new Vector2(10f, 0f);
-
     public JournalPanelBuilder(UIThemeSettings settings, SerializedFieldWriter writer, UIKitElements kit, PanelWindowShell shell, UIPolishFactory polish)
     {
         this.settings = settings;
@@ -94,24 +90,19 @@ public class JournalPanelBuilder
         // The tabs pop in one after another as the Journal opens.
         GameObject row = kit.Empty("Tabs", content);
         kit.PlaceTopLeft(row.transform, 0f, 0f, ContentWidth, TabHeight);
-        polish.AddStagger(row, 0.06f, 0.035f);
+        polish.AddStagger(row, UICascadeRole.Slots);
         for (int i = 0; i < tabNames.Length; i++)
         {
-            GameObject tab = kit.Kit(UIKitPrefabFactory.ButtonName, row.transform, $"{tabNames[i]} Tab");
+            // Kit tabs come with the underline that pops in while the tab is open.
+            GameObject tab = kit.Kit(UIKitPrefabFactory.TabName, row.transform, $"{tabNames[i]} Tab");
             kit.PlaceTopLeft(tab.transform, i * (TabWidth + 2f), 0f, TabWidth, TabHeight);
             shell.SetButtonLabel(tab, tabNames[i]);
-            TMP_Text label = shell.Find<TMP_Text>(tab.transform, "Label");
-            // The Journal colours the open tab's label, so the theme mustn't overwrite it.
-            if (label != null) kit.ThemeText(label, UITextStyleRole.Body, UITextColorRole.Secondary, false);
-
-            Image mark = shell.AddImage(tab.transform, "Open Mark", null, shell.Highlight, false);
-            kit.Place(mark, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -1f), new Vector2(TabWidth - 12f, 1f));
-            // The line grows out from the middle of the tab that opens.
-            polish.AddAppear(mark.gameObject, new UIAppearSettings { Fade = false, FromScale = 0f, Duration = 0.25f });
+            Transform mark = tab.transform.Find("Open Mark");
             mark.gameObject.SetActive(i == 0);
+            kit.Record(mark.gameObject);
 
             tabs.Buttons[i] = tab.GetComponent<Button>();
-            tabs.Labels[i] = label;
+            tabs.Labels[i] = shell.Find<TMP_Text>(tab.transform, "Label");
             tabs.Marks[i] = mark.gameObject;
         }
         return tabs;
@@ -122,7 +113,7 @@ public class JournalPanelBuilder
         GameObject page = kit.Empty(objectName, content);
         kit.PlaceTopLeft(page.transform, 0f, PagesTop, ContentWidth, PageHeight);
         // Rises and fades in whenever its tab opens.
-        polish.AddAppear(page, new UIAppearSettings { FromOffset = new Vector2(0f, -6f), Duration = 0.25f, HideDuration = 0f });
+        polish.AddAppear(page, UIEntranceRole.Page, UISlideFrom.Below);
         return page;
     }
 
@@ -152,7 +143,7 @@ public class JournalPanelBuilder
         TMP_Text empty = kit.Text(UIKitPrefabFactory.TextName, page.transform, "Empty Text", "No quests yet.", UITextStyleRole.Body, UITextColorRole.Secondary, TextAlignmentOptions.Center);
         empty.textWrappingMode = TextWrappingModes.Normal;
         kit.PlaceTopLeft(empty, DetailsX, 70f, DetailsWidth, 40f);
-        polish.AddAppear(empty.gameObject, new UIAppearSettings { Delay = 0.1f, Duration = 0.4f });
+        polish.AddAppear(empty.gameObject, UIEntranceRole.Fade, UISlideFrom.None, 0.1f);
         empty.gameObject.SetActive(false);
         Juice juice = AddDetailsJuice(details, objectiveTemplate);
 
@@ -208,10 +199,11 @@ public class JournalPanelBuilder
     {
         Juice juice = new Juice
         {
-            DetailsAppear = polish.AddAppear(details.Root, new UIAppearSettings { FromOffset = detailsSlideFrom, Duration = 0.3f, HideDuration = 0f }),
-            ObjectiveStagger = polish.AddStagger(details.Objectives.gameObject, 0.1f, 0.05f),
-            RewardStagger = polish.AddStagger(details.Rewards.gameObject, 0.16f, 0.06f),
-            TrackPunch = polish.AddPunch(details.Track.gameObject, null, 12f),
+            // From the right, toward the list.
+            DetailsAppear = polish.AddAppear(details.Root, UIEntranceRole.Page, UISlideFrom.Right),
+            ObjectiveStagger = polish.AddStagger(details.Objectives.gameObject, UICascadeRole.Rows),
+            RewardStagger = polish.AddStagger(details.Rewards.gameObject, UICascadeRole.Slots),
+            TrackPunch = polish.AddPunch(details.Track.gameObject, null, UIPunchRole.Nudge),
         };
         if (objectiveTemplate == null) return juice;
 
@@ -224,57 +216,44 @@ public class JournalPanelBuilder
         return juice;
     }
 
+    // A kit group header; in a list it also slides in with the rows.
     private JournalGroupHeaderUI BuildGroupTemplate(Transform parent)
     {
-        GameObject header = kit.Empty("Group Template", parent);
+        GameObject header = kit.Kit(UIKitPrefabFactory.GroupHeaderName, parent, "Group Template");
         kit.PlaceTopLeft(header.transform, 0f, 0f, ListWidth - 8f, 11f);
-        shell.SetLayout(header, 11f);
-        Button button = shell.AddStripButton(header);
-
-        TMP_Text chevron = kit.Text(UIKitPrefabFactory.TextSmallName, header.transform, "Chevron", "-", UITextStyleRole.Small, UITextColorRole.Accent, TextAlignmentOptions.Center);
-        kit.PlaceTopLeft(chevron, 1f, 1f, 6f, 9f);
-        TMP_Text label = kit.Text(UIKitPrefabFactory.TextSmallName, header.transform, "Label", "In Progress (0)", UITextStyleRole.Small, UITextColorRole.Accent, TextAlignmentOptions.Left);
-        kit.Stretch(label, 9f, 1f, 1f, 1f);
-        polish.AddLayoutAppear(header, rowSlideFrom, 0.3f, 0.02f);
-        UIPunch chevronPunch = polish.AddPunch(chevron.gameObject, null, 20f);
+        polish.AddAppear(header, UIEntranceRole.Row, UISlideFrom.Left);
+        TMP_Text chevron = shell.Find<TMP_Text>(header.transform, "Chevron");
 
         JournalGroupHeaderUI view = header.AddComponent<JournalGroupHeaderUI>();
         SerializedObject fields = new SerializedObject(view);
-        writer.SetObject(fields, "button", button);
-        writer.SetObject(fields, "label", label);
+        writer.SetObject(fields, "button", header.GetComponent<Button>());
+        writer.SetObject(fields, "label", shell.Find<TMP_Text>(header.transform, "Title"));
         writer.SetObject(fields, "chevron", chevron);
-        writer.SetObject(fields, "chevronPunch", chevronPunch);
+        writer.SetObject(fields, "countText", shell.Find<TMP_Text>(header.transform, "Count"));
+        writer.SetObject(fields, "chevronPunch", chevron != null ? chevron.GetComponent<UIPunch>() : null);
         fields.ApplyModifiedPropertiesWithoutUndo();
         return view;
     }
 
+    // A kit list row, plus the small mark that shows a quest is on the HUD tracker.
     private JournalQuestRowUI BuildRowTemplate(Transform parent)
     {
-        GameObject row = kit.Empty("Row Template", parent);
+        GameObject row = kit.Kit(UIKitPrefabFactory.ListRowName, parent, "Row Template");
         kit.PlaceTopLeft(row.transform, 0f, 0f, ListWidth - 8f, 12f);
-        shell.SetLayout(row, 12f);
-        Button button = shell.AddStripButton(row);
-
-        Color selectedColor = shell.Highlight;
-        selectedColor.a = 0.22f;
-        Image selected = shell.AddImage(row.transform, "Selected", null, selectedColor, false);
-        kit.Stretch(selected.transform, 0f, 0f, 0f, 0f);
-        selected.gameObject.SetActive(false);
+        Transform selected = row.transform.Find("Selected");
+        TMP_Text label = shell.Find<TMP_Text>(row.transform, "Label");
+        label.text = "Quest";
+        kit.Stretch(label, 9f, 2f, 0f, 0f); // Room on the left for the tracked mark.
+        kit.Record(label);
 
         Image tracked = shell.AddImage(row.transform, "Tracked Mark", null, shell.Highlight, false);
         kit.PlaceMiddleLeft(tracked, 3f, 3f, 3f);
+        polish.AddAppear(tracked.gameObject, UIEntranceRole.Pop);
         tracked.gameObject.SetActive(false);
 
-        TMP_Text label = kit.Text(UIKitPrefabFactory.TextName, row.transform, "Label", "Quest", UITextStyleRole.Body, UITextColorRole.Primary, TextAlignmentOptions.Left);
-        kit.ThemeText(label, UITextStyleRole.Body, UITextColorRole.Primary, false);
-        label.overflowMode = TextOverflowModes.Ellipsis;
-        kit.Stretch(label, 9f, 2f, 0f, 0f);
-
-        UILayoutAppear appear = polish.AddLayoutAppear(row, rowSlideFrom, 0.3f, 0.02f);
-        polish.AddAppear(selected.gameObject, new UIAppearSettings { Duration = 0.15f, HideDuration = 0f });
-        polish.AddAppear(tracked.gameObject, new UIAppearSettings { Fade = false, FromScale = 0f, Duration = 0.3f, HideDuration = 0f });
-
         JournalQuestRowUI view = row.AddComponent<JournalQuestRowUI>();
+        Button button = row.GetComponent<Button>();
+        UIAppear appear = row.GetComponent<UIAppear>();
         SerializedObject fields = new SerializedObject(view);
         writer.SetObject(fields, "button", button);
         writer.SetObject(fields, "label", label);

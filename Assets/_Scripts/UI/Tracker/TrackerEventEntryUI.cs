@@ -25,7 +25,7 @@ public class TrackerEventEntryUI : MonoBehaviour
     [SerializeField] private RectTransform timerFill;
 
     [Header("Juice (optional)")]
-    [SerializeField] private UILayoutAppear appear;
+    [SerializeField] private UIAppear appear;
     [SerializeField] private UIPunch namePunch;
     [SerializeField] private UIPunch objectivePunch;
     [SerializeField] private UIPunch timerPunch;
@@ -110,7 +110,7 @@ public class TrackerEventEntryUI : MonoBehaviour
         if (current <= previous || totem == null) return;
         if (IsComplete())
         {
-            if (namePunch != null) namePunch.Flash(completeColor, 2f);
+            if (namePunch != null) namePunch.Flash(completeColor);
         }
         else if (objectivePunch != null) objectivePunch.Flash(flashColor);
     }

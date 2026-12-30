@@ -4,7 +4,8 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Editor-only helper that adds the UI animation components (selection feedback, entrances,
-/// staggered pop-ins) with their values set, in scenes or in prefab assets.
+/// staggered pop-ins, punches) in scenes or in prefab assets. Entrances, cascades and punches get a
+/// role from the shared UIMotionProfile rather than numbers of their own, so every panel stays in step.
 /// </summary>
 public class UIPolishFactory
 {
@@ -13,12 +14,14 @@ public class UIPolishFactory
     private readonly UIThemeSettings settings;
     private readonly UITheme theme;
     private readonly SerializedFieldWriter writer;
+    private readonly UIMotionProfile profile;
 
     public UIPolishFactory(UIThemeSettings settings, UITheme theme, SerializedFieldWriter writer)
     {
         this.settings = settings;
         this.theme = theme;
         this.writer = writer;
+        profile = new UIMotionProfileAsset().LoadOrCreate();
     }
 
     public UISelectionFeedback AddSelectionFeedback(GameObject target, UISelectionFeedbackSettings values)
@@ -40,58 +43,56 @@ public class UIPolishFactory
         return feedback;
     }
 
-    public UIAppear AddAppear(GameObject target, UIAppearSettings values)
+    public UIMotionProfile Profile => profile;
+
+    /// <summary>
+    /// An entrance with a role from the motion profile. Works inside layout groups too (list rows).
+    /// Adds a CanvasGroup when the role fades.
+    /// </summary>
+    /// <param name="delay">This object's own wait before starting, on top of the role's timing.</param>
+    public UIAppear AddAppear(GameObject target, UIEntranceRole role, UISlideFrom slideFrom = UISlideFrom.None, float delay = 0f)
     {
-        if (values.Fade && !target.TryGetComponent(out CanvasGroup _)) target.AddComponent<CanvasGroup>();
+        bool fades = profile == null || profile.GetEntrance(role).Fades;
+        if (fades && !target.TryGetComponent(out CanvasGroup _)) target.AddComponent<CanvasGroup>();
         if (!target.TryGetComponent(out UIAppear appear)) appear = target.AddComponent<UIAppear>();
-
+        SetMotionRole(appear, (int)role);
         SerializedObject fields = new SerializedObject(appear);
-        writer.SetFloat(fields, "delay", values.Delay);
-        writer.SetFloat(fields, "duration", values.Duration);
-        writer.SetFloat(fields, "hideDuration", values.HideDuration);
-        writer.SetFloat(fields, "fromAlpha", 0f);
-        writer.SetVector2(fields, "fromOffset", values.FromOffset);
-        writer.SetFloat(fields, "fromScale", values.FromScale);
+        writer.SetEnum(fields, "slideFrom", (int)slideFrom);
+        writer.SetFloat(fields, "delay", delay);
         fields.ApplyModifiedPropertiesWithoutUndo();
         Record(appear);
         return appear;
     }
 
-    /// <summary>A fade-and-slide entrance for an object a layout group positions, such as a list row.</summary>
-    public UILayoutAppear AddLayoutAppear(GameObject target, Vector2 fromOffset, float duration, float siblingStagger)
-    {
-        if (!target.TryGetComponent(out CanvasGroup _)) target.AddComponent<CanvasGroup>();
-        if (!target.TryGetComponent(out UILayoutAppear appear)) appear = target.AddComponent<UILayoutAppear>();
-        SerializedObject fields = new SerializedObject(appear);
-        writer.SetVector2(fields, "fromOffset", fromOffset);
-        writer.SetFloat(fields, "duration", duration);
-        writer.SetFloat(fields, "siblingStagger", siblingStagger);
-        fields.ApplyModifiedPropertiesWithoutUndo();
-        Record(appear);
-        return appear;
-    }
-
-    /// <summary>A springy scale punch, flashing flashTarget's colour if one is given.</summary>
-    public UIPunch AddPunch(GameObject target, Graphic flashTarget, float strength)
+    /// <summary>A springy scale punch with a role from the motion profile, flashing flashTarget's colour if given.</summary>
+    public UIPunch AddPunch(GameObject target, Graphic flashTarget, UIPunchRole role)
     {
         if (!target.TryGetComponent(out UIPunch punch)) punch = target.AddComponent<UIPunch>();
+        SetMotionRole(punch, (int)role);
         SerializedObject fields = new SerializedObject(punch);
         writer.SetObject(fields, "flashTarget", flashTarget);
-        writer.SetFloat(fields, "strength", strength);
         fields.ApplyModifiedPropertiesWithoutUndo();
         Record(punch);
         return punch;
     }
 
-    public UIStaggerChildren AddStagger(GameObject target, float startDelay, float interval)
+    public UIStaggerChildren AddStagger(GameObject target, UICascadeRole role)
     {
         if (!target.TryGetComponent(out UIStaggerChildren stagger)) stagger = target.AddComponent<UIStaggerChildren>();
-        SerializedObject fields = new SerializedObject(stagger);
-        writer.SetFloat(fields, "startDelay", startDelay);
-        writer.SetFloat(fields, "interval", interval);
-        fields.ApplyModifiedPropertiesWithoutUndo();
+        SetMotionRole(stagger, (int)role);
         Record(stagger);
         return stagger;
+    }
+
+    /// <summary>Points an animation component at the motion profile with a role (its "profile" and "role" fields).</summary>
+    public void SetMotionRole(Component animation, int role)
+    {
+        if (profile == null) Debug.LogWarning($"UI Polish: no UIMotionProfile, so '{animation.name}' keeps its own timing.", animation);
+        SerializedObject fields = new SerializedObject(animation);
+        writer.SetObject(fields, "profile", profile);
+        writer.SetEnum(fields, "role", profile != null ? role : 0);
+        fields.ApplyModifiedPropertiesWithoutUndo();
+        Record(animation);
     }
 
     /// <summary>
