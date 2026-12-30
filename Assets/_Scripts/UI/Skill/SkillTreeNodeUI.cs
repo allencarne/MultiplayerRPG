@@ -20,12 +20,16 @@ public class SkillTreeNodeUI : ThemedElement, IPointerEnterHandler, IPointerExit
     [SerializeField] private Image glow;
     [Tooltip("Shows the unlock level on locked and preview nodes.")]
     [SerializeField] private TMP_Text levelText;
+    [Tooltip("UISelectionFeedback's outline. Optional; takes the node's shape when it has one.")]
+    [SerializeField] private Image selectionFrame;
 
     private Color equippedColor = new Color(1f, 0.93f, 0.74f);
     private Color normalColor = Color.white;
     private Color quietColor = new Color(0.6f, 0.6f, 0.6f);
     private Color lockedColor = new Color(0.35f, 0.35f, 0.35f);
     private bool showsOwnLevel;
+    // The sprites the node was built with, put back when a shape is cleared. Captured on first use.
+    private SkillNodeShape builtShape;
 
     public event Action<SkillTreeNodeUI> Hovered;
     public event Action<SkillTreeNodeUI> Unhovered;
@@ -70,11 +74,12 @@ public class SkillTreeNodeUI : ThemedElement, IPointerEnterHandler, IPointerExit
         ApplyState();
     }
 
+    /// <param name="shape">The node's border sprites; null keeps the ones it was built with.</param>
     /// <param name="showsOwnLevel">
     /// Write the unlock level on the node while it's locked. Only needed when it differs from the
     /// level written under its column.
     /// </param>
-    public void SetContent(NodeKind kind, int group, int option, SkillData data, int unlockLevel, bool isSingleTalent, Sprite frameSprite, bool showsOwnLevel)
+    public void SetContent(NodeKind kind, int group, int option, SkillData data, int unlockLevel, bool isSingleTalent, SkillNodeShape shape, bool showsOwnLevel)
     {
         Kind = kind;
         Group = group;
@@ -85,18 +90,26 @@ public class SkillTreeNodeUI : ThemedElement, IPointerEnterHandler, IPointerExit
         this.showsOwnLevel = showsOwnLevel;
         if (!IsReady) return;
 
-        if (frameSprite != null)
-        {
-            frame.sprite = frameSprite;
-            frame.type = frameSprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
-            if (glow != null)
-            {
-                glow.sprite = frameSprite;
-                glow.type = frame.type;
-            }
-        }
+        ApplyShape(shape);
         icon.sprite = data != null ? data.Icon : null;
         icon.enabled = icon.sprite != null;
+    }
+
+    private void ApplyShape(SkillNodeShape shape)
+    {
+        if (builtShape == null) builtShape = new SkillNodeShape(frame.sprite, glow != null ? glow.sprite : null, selectionFrame != null ? selectionFrame.sprite : null);
+        SkillNodeShape target = shape ?? builtShape;
+        SetSprite(frame, target.Frame != null ? target.Frame : builtShape.Frame);
+        SetSprite(glow, target.Glow != null ? target.Glow : builtShape.Glow);
+        SetSprite(selectionFrame, target.Outline != null ? target.Outline : builtShape.Outline);
+    }
+
+    // 9-sliced sprites (the square kit frames) stretch by their border; whole-shape sprites like the diamond don't.
+    private void SetSprite(Image image, Sprite sprite)
+    {
+        if (image == null || image.sprite == sprite) return;
+        image.sprite = sprite;
+        image.type = sprite != null && sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
     }
 
     /// <summary>For the class emblem, which shows a class icon instead of a skill.</summary>

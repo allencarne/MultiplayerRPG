@@ -12,6 +12,8 @@ public class SkillPanelMigration : ScriptableObject
 {
     private const string DefaultPlayerPrefabPath = "Assets/Prefabs/Prefab_Player.prefab";
     private const string SkillPanelName = "Skill Panel";
+    private const string TalentBorderPath = "Assets/Art/Misc/Borders/Passive_Border.png";
+    private const string TalentOutlinePath = "Assets/Art/Misc/Borders/Passive_Border_Transparent.png";
 
     [SerializeField] private GameObject playerPrefab;
     [SerializeField, TextArea(3, 20)] private string lastReport;
@@ -83,15 +85,13 @@ public class SkillPanelMigration : ScriptableObject
         ClassCatalog catalog = new ClassDefinitionFactory(writer).CreateOrLoad(
             playerClass => selector != null ? selector.GetSet(playerClass) : null, icons, report);
 
-        SkillTreeSpriteFactory sprites = new SkillTreeSpriteFactory();
-        sprites.CreateOrLoad(report);
 
         PlayerSkillLoadout loadout = wiring.AddLoadout(root, catalog, report);
         if (loadout == null) return false;
         wiring.WireLoadout(root, loadout, report);
         wiring.RemoveSelectors(root, report);
 
-        GameObject emblem = builder.Build(panel, loadout, root.GetComponent<PlayerStats>(), root.GetComponent<Player>(), sprites.Hex, report);
+        GameObject emblem = builder.Build(panel, loadout, root.GetComponent<PlayerStats>(), root.GetComponent<Player>(), LoadTalentShape(report), report);
         PointFirstSelected(root, emblem, writer, report);
         return true;
     }
@@ -113,11 +113,19 @@ public class SkillPanelMigration : ScriptableObject
             report.AppendLine("Deleted the old Window.");
         }
 
-        SkillTreeSpriteFactory sprites = new SkillTreeSpriteFactory();
-        sprites.CreateOrLoad(report);
-        GameObject emblem = builder.Build(panel, loadout, root.GetComponent<PlayerStats>(), root.GetComponent<Player>(), sprites.Hex, report);
+        GameObject emblem = builder.Build(panel, loadout, root.GetComponent<PlayerStats>(), root.GetComponent<Player>(), LoadTalentShape(report), report);
         PointFirstSelected(root, emblem, writer, report);
         return true;
+    }
+
+    // The diamond border drawn for passive icons: the filled one sits behind the icon, the outline-only
+    // one is used for the glow and the selection outline.
+    private SkillNodeShape LoadTalentShape(StringBuilder report)
+    {
+        Sprite filled = AssetDatabase.LoadAssetAtPath<Sprite>(TalentBorderPath);
+        Sprite outline = AssetDatabase.LoadAssetAtPath<Sprite>(TalentOutlinePath);
+        if (filled == null || outline == null) report.AppendLine($"WARNING: {TalentBorderPath} or {TalentOutlinePath} is missing: set Talents > TalentLineView > Talent Shape by hand.");
+        return new SkillNodeShape(filled, outline, outline);
     }
 
     private SkillPanelUI FindPanel(GameObject root)

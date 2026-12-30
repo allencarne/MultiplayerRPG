@@ -7,7 +7,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// One-time. Builds the new Skill panel inside the player prefab's old "Skill Panel" object: a kit
-/// window with class tabs, a Skills section and a Talents section. The old children are moved under
+/// window with class tabs, a Skills section and a Talents section (talents use the diamond border). The old children are moved under
 /// a disabled "Legacy UI" object, not deleted. Run again after deleting the Window to rebuild it.
 /// </summary>
 public class SkillPanelBuilder
@@ -29,6 +29,8 @@ public class SkillPanelBuilder
     private const float NodeSize = 16f;
     private const float EmblemSize = 32f;
     private const float EmblemLeft = 2f;
+    // The diamond border spans 28 of its 32 pixels, so at 16 UI pixels its side tips are 7 from the centre.
+    private const float DiamondHalfWidth = NodeSize * 14f / 32f;
 
     private readonly UIThemeSettings settings;
     private readonly UITheme theme;
@@ -51,7 +53,7 @@ public class SkillPanelBuilder
         UIKitPrefabFactory.TextSmallName, UIKitPrefabFactory.ButtonName, UIKitPrefabFactory.DividerName);
 
     /// <returns>The class emblem, the panel's first selected element for controllers.</returns>
-    public GameObject Build(SkillPanelUI panel, PlayerSkillLoadout loadout, PlayerStats stats, Player player, Sprite hexSprite, StringBuilder report)
+    public GameObject Build(SkillPanelUI panel, PlayerSkillLoadout loadout, PlayerStats stats, Player player, SkillNodeShape talentShape, StringBuilder report)
     {
         Button oldClose = FindComponent<Button>(panel.transform, "_CloseButton");
         DragUI oldDrag = panel.GetComponentInChildren<DragUI>(true);
@@ -72,7 +74,7 @@ public class SkillPanelBuilder
         AddDivider(content, 15f);
         SkillRowView skillRow = BuildSkillSection(content, columnTemplates);
         AddDivider(content, TalentSectionY - 2f);
-        (TalentLineView talentLine, TMP_Text notice) = BuildTalentSection(content, columnTemplates, hexSprite);
+        (TalentLineView talentLine, TMP_Text notice) = BuildTalentSection(content, columnTemplates, talentShape);
 
         SerializedObject fields = new SerializedObject(panel);
         writer.SetObject(fields, "loadout", loadout);
@@ -217,7 +219,7 @@ public class SkillPanelBuilder
         GameObject section = kit.Empty("Skills", content);
         kit.PlaceTopLeft(section.transform, 0f, SkillSectionY, ContentWidth, SectionHeight);
         AddSectionHeader(section.transform, "Skills");
-        SkillTreeColumnLine line = AddColumnLine(section, templates);
+        SkillTreeColumnLine line = AddColumnLine(section, templates, NodeSize * 0.5f);
 
         int slotCount = System.Enum.GetValues(typeof(ActiveSkillData.SkillType)).Length;
         Object[] labels = new Object[slotCount];
@@ -239,12 +241,12 @@ public class SkillPanelBuilder
         return view;
     }
 
-    private (TalentLineView view, TMP_Text notice) BuildTalentSection(RectTransform content, ColumnTemplates templates, Sprite hexSprite)
+    private (TalentLineView view, TMP_Text notice) BuildTalentSection(RectTransform content, ColumnTemplates templates, SkillNodeShape talentShape)
     {
         GameObject section = kit.Empty("Talents", content);
         kit.PlaceTopLeft(section.transform, 0f, TalentSectionY, ContentWidth, SectionHeight);
         AddSectionHeader(section.transform, "Talents");
-        SkillTreeColumnLine line = AddColumnLine(section, templates);
+        SkillTreeColumnLine line = AddColumnLine(section, templates, DiamondHalfWidth);
 
         SkillTreeNodeUI emblem = BuildNode(section.transform, "Class Emblem", EmblemSize, SquareFrame, false);
         kit.PlaceTopLeft(emblem.transform, EmblemLeft, CenterY - EmblemSize * 0.5f, EmblemSize, EmblemSize);
@@ -264,8 +266,10 @@ public class SkillPanelBuilder
         writer.SetObject(fields, "emblem", emblem);
         writer.SetObject(fields, "line", line);
         writer.SetObject(fields, "endCapText", endCap);
-        writer.SetObject(fields, "singleFrame", hexSprite);
-        writer.SetObject(fields, "choiceFrame", SquareFrame);
+        SerializedProperty shape = fields.FindProperty("talentShape");
+        shape.FindPropertyRelative("frame").objectReferenceValue = talentShape.Frame;
+        shape.FindPropertyRelative("glow").objectReferenceValue = talentShape.Glow;
+        shape.FindPropertyRelative("outline").objectReferenceValue = talentShape.Outline;
         writer.SetFloat(fields, "emblemX", EmblemLeft + EmblemSize * 0.5f);
         writer.SetFloat(fields, "emblemHalfWidth", EmblemSize * 0.5f);
         writer.SetFloat(fields, "firstColumnX", FirstColumnX);
@@ -283,7 +287,7 @@ public class SkillPanelBuilder
     }
 
     // Lines sit under nodes, so the "Lines" area comes first.
-    private SkillTreeColumnLine AddColumnLine(GameObject section, ColumnTemplates templates)
+    private SkillTreeColumnLine AddColumnLine(GameObject section, ColumnTemplates templates, float nodeHalfWidth)
     {
         GameObject lines = kit.Empty("Lines", section.transform);
         kit.Stretch(lines.transform, 0f, 0f, 0f, 0f);
@@ -299,7 +303,7 @@ public class SkillPanelBuilder
         writer.SetObject(fields, "levelLabelTemplate", templates.LevelLabel);
         writer.SetFloat(fields, "centerY", CenterY);
         writer.SetFloat(fields, "optionSpacing", OptionSpacing);
-        writer.SetFloat(fields, "nodeHalfWidth", NodeSize * 0.5f);
+        writer.SetFloat(fields, "nodeHalfWidth", nodeHalfWidth);
         writer.SetFloat(fields, "levelLabelY", LevelLabelY);
         fields.ApplyModifiedPropertiesWithoutUndo();
         return line;
@@ -351,7 +355,7 @@ public class SkillPanelBuilder
 
         // Scale, not size: the rows move nodes after they're created, and size mode would snap
         // a selected node back to where it first appeared.
-        polish.AddSelectionFeedback(root, new UISelectionFeedbackSettings
+        UISelectionFeedback feedback = polish.AddSelectionFeedback(root, new UISelectionFeedbackSettings
         {
             GrowStyle = UIGrowStyle.Scale,
             GrowPixels = new Vector2(2f, 2f),
@@ -359,6 +363,9 @@ public class SkillPanelBuilder
             PressPixels = 1f,
             FrameOutset = 1f,
         });
+        SerializedObject nodeFields = new SerializedObject(node);
+        writer.SetObject(nodeFields, "selectionFrame", new SerializedObject(feedback).FindProperty("selectionFrame").objectReferenceValue);
+        nodeFields.ApplyModifiedPropertiesWithoutUndo();
         return node;
     }
 

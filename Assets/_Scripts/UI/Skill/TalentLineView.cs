@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// The Skill panel's talent line: the class emblem on the left, then each talent node in a column
-/// (single talents as one hexagon, choices as stacked squares), joined by lines. Lines along the
+/// (one diamond for a single talent, stacked diamonds for a choice), joined by lines. Lines along the
 /// player's picks light up.
 /// </summary>
 public class TalentLineView : MonoBehaviour
@@ -13,9 +13,8 @@ public class TalentLineView : MonoBehaviour
     [SerializeField] private SkillTreeColumnLine line;
     [Tooltip("Shown after the last node when the class leads to another, e.g. 'Choose a class at level 10'.")]
     [SerializeField] private TMP_Text endCapText;
-    [SerializeField] private Sprite singleFrame;
-    [Tooltip("Square frame for talent choices and the class emblem.")]
-    [SerializeField] private Sprite choiceFrame;
+    [Tooltip("The diamond border every talent uses. The class emblem keeps its own square frame.")]
+    [SerializeField] private SkillNodeShape talentShape;
 
     [Header("Layout (UI pixels from the area's top-left)")]
     [SerializeField] private float emblemX = 18f;
@@ -67,7 +66,7 @@ public class TalentLineView : MonoBehaviour
 
     private void ShowEmblem(SkillTreeViewData view)
     {
-        emblem.SetContent(SkillTreeNodeUI.NodeKind.Emblem, SkillLoadout.None, 0, null, view.Shown.MinLevel, false, choiceFrame, false);
+        emblem.SetContent(SkillTreeNodeUI.NodeKind.Emblem, SkillLoadout.None, 0, null, view.Shown.MinLevel, false, null, false);
         emblem.SetIcon(view.Shown.Icon);
         emblem.SetState(view.IsOwnClass ? SkillNodeState.Equipped : SkillNodeState.Preview, false);
     }
@@ -87,7 +86,7 @@ public class TalentLineView : MonoBehaviour
             TalentOption talentOption = options[option];
             int unlockLevel = talentOption != null ? talentOption.UnlockLevel : int.MaxValue;
             ui.SetContent(SkillTreeNodeUI.NodeKind.Talent, node, option, talentOption?.Passive, unlockLevel, isSingle,
-                isSingle ? singleFrame : choiceFrame, unlockLevel != columnLevel);
+                talentShape, unlockLevel != columnLevel);
 
             SkillNodeState state = view.GetTalentState(node, option);
             ui.SetState(state, view.IsGlowing(state));
