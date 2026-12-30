@@ -11,7 +11,8 @@ using UnityEngine.UI;
 /// Custom uses the values on this component. Inside a layout group it follows the layout's position,
 /// so list rows can slide while the list moves them. Siblings can cascade in with Sibling Stagger.
 /// Don't combine a slide with a UISelectionFeedback in Size mode: both move the position.
-/// Uses unscaled time, so menus still animate while the game is paused.
+/// Uses unscaled time, so menus still animate while the game is paused. A slow frame moves it on by at
+/// most UIMotionProfile.MaxFrameStep, so a menu shown as a scene loads still plays its entrance.
 /// </remarks>
 [DisallowMultipleComponent]
 public class UIAppear : MonoBehaviour
@@ -142,7 +143,7 @@ public class UIAppear : MonoBehaviour
     private void LateUpdate()
     {
         if (!isPlaying) return;
-        elapsed += Time.unscaledDeltaTime;
+        elapsed += Mathf.Min(Time.unscaledDeltaTime, UIMotionProfile.MaxFrameStep);
         if (isHiding) UpdateHide();
         else UpdateShow();
     }

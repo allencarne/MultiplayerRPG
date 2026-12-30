@@ -92,7 +92,7 @@ public class UIStaggerChildren : MonoBehaviour
         if (isWaiting) TryStart();
         if (!isPlaying) return;
 
-        elapsed += Time.unscaledDeltaTime;
+        elapsed += Mathf.Min(Time.unscaledDeltaTime, UIMotionProfile.MaxFrameStep);
         bool isDone = true;
         for (int i = 0; i < children.Count; i++)
         {

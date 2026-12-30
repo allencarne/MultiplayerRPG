@@ -106,7 +106,7 @@ public class UIPunch : MonoBehaviour
 
     private void Update()
     {
-        float deltaTime = Time.unscaledDeltaTime;
+        float deltaTime = Mathf.Min(Time.unscaledDeltaTime, UIMotionProfile.MaxFrameStep);
         bool isMoving = spring.Step(0f, activeFrequency, activeDamping, deltaTime);
         float size = 1f + spring.Value * 0.01f;
         transform.localScale = new Vector3(size, size, 1f);

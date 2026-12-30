@@ -10,6 +10,13 @@ using UnityEngine;
 [CreateAssetMenu(menuName = "Scriptable Objects/UI/UI Motion Profile")]
 public class UIMotionProfile : ScriptableObject
 {
+    /// <summary>
+    /// The most time one frame may move a UI animation forward. A slow frame (such as the one after
+    /// a scene loads) then pauses the animation instead of skipping it to the end. Used by every
+    /// animation component, including those set to Custom.
+    /// </summary>
+    public const float MaxFrameStep = 1f / 30f;
+
     [Serializable]
     public struct Entrance
     {
