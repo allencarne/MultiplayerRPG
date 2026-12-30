@@ -15,8 +15,8 @@ using UnityEngine.UI;
 /// instead of scaling, so pixel art stays sharp while grown.
 /// </remarks>
 [RequireComponent(typeof(Selectable))]
-public class UISelectionFeedback : ThemedElement, IPointerEnterHandler, ISelectHandler, IDeselectHandler,
-    IPointerDownHandler, IPointerUpHandler, ISubmitHandler
+public class UISelectionFeedback : ThemedElement, IPointerEnterHandler, IPointerExitHandler, ISelectHandler,
+    IDeselectHandler, IPointerDownHandler, IPointerUpHandler, ISubmitHandler
 {
     private const float SubmitKick = 14f;
     private const float PressFrequencyMultiplier = 1.6f;
@@ -26,6 +26,8 @@ public class UISelectionFeedback : ThemedElement, IPointerEnterHandler, ISelectH
     [Header("Selection")]
     [Tooltip("Hovering with the mouse selects this, so mouse and controller share one selection.")]
     [SerializeField] private bool selectOnPointerEnter = true;
+    [Tooltip("The mouse leaving clears the selection. For elements whose tooltip shows while selected, such as item slots.")]
+    [SerializeField] private bool deselectOnPointerExit;
 
     [Header("Grow")]
     [SerializeField] private UIGrowStyle growStyle = UIGrowStyle.Auto;
@@ -112,6 +114,14 @@ public class UISelectionFeedback : ThemedElement, IPointerEnterHandler, ISelectH
     {
         if (!selectOnPointerEnter || !selectable.IsInteractable() || EventSystem.current == null) return;
         EventSystem.current.SetSelectedGameObject(gameObject);
+    }
+
+    // Controllers never send pointer exits, so their selection is unaffected.
+    public void OnPointerExit(PointerEventData eventData)
+    {
+        EventSystem eventSystem = EventSystem.current;
+        if (!deselectOnPointerExit || eventSystem == null || eventSystem.currentSelectedGameObject != gameObject) return;
+        eventSystem.SetSelectedGameObject(null);
     }
 
     public void OnSelect(BaseEventData eventData) => Select();
