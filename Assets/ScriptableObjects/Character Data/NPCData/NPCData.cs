@@ -51,6 +51,8 @@ public class NPCData : ScriptableObject
     public ActiveSkillData UltimateAbility;
 
     [Header("Dialogue")]
+    [Tooltip("Optional. Shown in the dialogue panel; without one, the panel shows the first letter of the NPC's name.")]
+    public Sprite Portrait;
     [TextArea(3, 8)] public string[] Dialogue;
 
     [Header("Quest")]

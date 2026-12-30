@@ -17,8 +17,6 @@ public class PlayerInteract : NetworkBehaviour
     [SerializeField] InputActionReference interactAction;
 
     [Header("Text")]
-    [SerializeField] TextMeshProUGUI npcDialogueNameText;
-    [SerializeField] TextMeshProUGUI npcDialogueText;
     [SerializeField] TextMeshProUGUI interactText;
 
     [Header("Panel")]
@@ -28,6 +26,7 @@ public class PlayerInteract : NetworkBehaviour
     [SerializeField] GameObject upgradePanel;
 
     [SerializeField] QuestInfoPanel questInfoPanel;
+    [SerializeField] DialoguePanelUI dialoguePanelUI;
     [SerializeField] VendorInfoPanel vendorInfoPanel;
     [SerializeField] UpgradeUI upgradeInfoPanel;
 
@@ -149,10 +148,10 @@ public class PlayerInteract : NetworkBehaviour
 
     public void OpenDialogueUI(string _name, NPCDialogue dialogue)
     {
-        // Dialogue
-        npcDialogueNameText.text = _name;
-        npcDialogueText.text = dialogue.GetDialogue();
+        // Open first: the panel measures its text to type it out, which needs it active.
         playerUI._InteractUI();
+        if (dialoguePanelUI != null) dialoguePanelUI.Open(_name, dialogue);
+        else Debug.LogError($"{name}: PlayerInteract has no DialoguePanelUI to show {_name}'s dialogue.", this);
     }
 
     public void OpenQuestUI(Quest quest, NPC npc)

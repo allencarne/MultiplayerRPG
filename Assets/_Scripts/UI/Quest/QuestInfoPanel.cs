@@ -1,9 +1,19 @@
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class QuestInfoPanel : MonoBehaviour
+/// <summary>
+/// The quest window an NPC opens: the story text, objectives with progress, starter items, rewards
+/// with tooltips, and Accept or Turn In. Problems (a full bag, missing items) show on the panel
+/// instead of closing it. Refreshes itself while open when quest progress or the player's level changes.
+/// </summary>
+public class QuestInfoPanel : ThemedElement
 {
+    private const string GoldTitle = "Gold";
+    private const string GoldBody = "Coins, added to your bag.";
+    private const string ExpTitle = "Experience";
+
     [SerializeField] PlayerQuest playerquests;
     [SerializeField] Player player;
     [SerializeField] Inventory inventory;
@@ -11,275 +21,395 @@ public class QuestInfoPanel : MonoBehaviour
     [SerializeField] RichTextTheme theme;
 
     [Header("Text")]
-    [SerializeField] TextMeshProUGUI questTitle;
-    [SerializeField] TextMeshProUGUI questInfo;
-    [SerializeField] TextMeshProUGUI questRewardText;
+    [Tooltip("The window's title, which shows the quest name.")]
+    [SerializeField] private TMP_Text titleText;
+    [SerializeField] private TMP_Text giverText;
+    [SerializeField] private TMP_Text stateText;
+    [SerializeField] private TMP_Text descriptionText;
+    [SerializeField] private ScrollRect descriptionScroll;
+    [Tooltip("Hints and refusals, such as a full bag. Replaces the old Debug.Log messages.")]
+    [SerializeField] private TMP_Text messageText;
 
-    [Header("Reward")]
-    [SerializeField] GameObject rewardListUI;
-    [SerializeField] GameObject rewardUI_Item;
+    [Header("Objectives")]
+    [SerializeField] private QuestObjectiveRowUI objectiveTemplate;
+    [SerializeField] private Transform objectiveArea;
 
-    [Header("Objective")]
-    [SerializeField] GameObject objectiveListUI;
-    [SerializeField] GameObject objectiveUI_Text;
+    [Header("Rewards")]
+    [SerializeField] private QuestRewardSlotUI rewardTemplate;
+    [SerializeField] private Transform rewardArea;
+    [Tooltip("The 'You'll receive' group, shown only before the quest is accepted.")]
+    [SerializeField] private GameObject starterGroup;
+    [SerializeField] private Transform starterArea;
+    [SerializeField] private Sprite goldIcon;
+    [SerializeField] private Sprite expIcon;
 
     [Header("Buttons")]
     [SerializeField] Button acceptButton;
+    [SerializeField] private TMP_Text acceptLabel;
     [SerializeField] Button declineButton;
+    [SerializeField] private TMP_Text declineLabel;
+    [Tooltip("The window's close button. Pressed after accepting or turning in, so the panel closes the same way.")]
+    [SerializeField] private Button closeButton;
+    [Tooltip("Pulses behind the main button when the quest can be turned in.")]
+    [SerializeField] private GameObject turnInGlow;
 
-    Quest currentQuest;
-    NPC currentNPC;
+    [Header("Look")]
+    [SerializeField] private Color completeColor = new Color(0.5f, 0.84f, 0.5f);
+    [Tooltip("Played again each time the panel shows a quest.")]
+    [SerializeField] private UIStaggerChildren[] replayStaggers;
 
-    private void OnEnable()
+    private readonly QuestPanelRules rules = new QuestPanelRules();
+    private readonly List<QuestObjectiveRowUI> objectiveRows = new List<QuestObjectiveRowUI>();
+    private readonly List<QuestRewardSlotUI> rewardSlots = new List<QuestRewardSlotUI>();
+    private readonly List<QuestRewardSlotUI> starterSlots = new List<QuestRewardSlotUI>();
+
+    private Color textColor = Color.white;
+    private Color quietColor = new Color(0.86f, 0.8f, 0.7f);
+    private Color accentColor = new Color(1f, 0.93f, 0.74f);
+    private Color warningColor = new Color(0.9f, 0.3f, 0.3f);
+    private Color disabledColor = new Color(0.5f, 0.5f, 0.5f);
+
+    private Quest currentQuest;
+    private NPC currentNPC;
+    private QuestRewardSlotUI expSlot;
+    private int starterCount;
+    // A refused action's reason, kept on screen until the panel shows another quest.
+    private string refusal;
+
+    protected override void OnEnable()
     {
-        playerStats.PlayerLevel.OnValueChanged += OnPlayerLevelChanged;
+        base.OnEnable();
+        if (playerStats != null) playerStats.PlayerLevel.OnValueChanged += OnPlayerLevelChanged;
+        else Debug.LogError($"{name}: QuestInfoPanel has no PlayerStats.", this);
+        if (playerquests != null) playerquests.OnQuestStateChanged.AddListener(Refresh);
+        else Debug.LogError($"{name}: QuestInfoPanel has no PlayerQuest.", this);
     }
 
-    private void OnDisable()
+    protected override void OnDisable()
     {
-        playerStats.PlayerLevel.OnValueChanged -= OnPlayerLevelChanged;
+        base.OnDisable();
+        if (playerStats != null) playerStats.PlayerLevel.OnValueChanged -= OnPlayerLevelChanged;
+        if (playerquests != null) playerquests.OnQuestStateChanged.RemoveListener(Refresh);
+    }
+
+    protected override void ApplyTheme(UITheme uiTheme)
+    {
+        textColor = uiTheme.GetTextColor(UITextColorRole.Primary);
+        quietColor = uiTheme.GetTextColor(UITextColorRole.Secondary);
+        accentColor = uiTheme.GetTextColor(UITextColorRole.Accent);
+        warningColor = uiTheme.GetTextColor(UITextColorRole.Warning);
+        disabledColor = uiTheme.GetTextColor(UITextColorRole.Disabled);
+        Refresh();
     }
 
     public void UpdateQuestInfo(NPC npc, Quest quest)
     {
-        currentQuest = quest;
+        if (npc == null || quest == null)
+        {
+            Debug.LogError($"{name}: UpdateQuestInfo needs an NPC and a quest.", this);
+            return;
+        }
+
         currentNPC = npc;
+        currentQuest = quest;
+        refusal = null;
+        if (titleText != null) titleText.text = quest.QuestName;
 
-        QuestProgress progress = playerquests.activeQuests.Find(q => q.quest == quest);
-
-        questTitle.text = quest.QuestName;
-        questRewardText.text = quest.goldReward.ToString() + " <sprite=0>" + quest.expReward.ToString() + " <sprite name=\"EXP Icon\">";
-
-        ClearList();
-        GetRewards(quest);
-        GetObjectives(quest, progress);
-
-        if (progress == null)
+        BuildRewards(quest);
+        BuildStarters(quest);
+        Refresh();
+        ScrollDescriptionToTop();
+        foreach (UIStaggerChildren stagger in replayStaggers)
         {
-            questInfo.text = theme.FormatQuest(quest.Instructions);
-            acceptButton.gameObject.GetComponentInChildren<TextMeshProUGUI>().text = "Accept";
-        }
-        else
-        {
-            bool canTurnInHere = false;
-
-            if (progress.state == QuestState.ReadyToTurnIn)
-            {
-                if (currentQuest.HasTalkObjective())
-                {
-                    canTurnInHere = currentQuest.GetReceiverID() == npc.Data.NPC_ID;
-                }
-                else
-                {
-                    canTurnInHere = npc.Data.Quests != null && npc.Data.Quests.Contains(currentQuest);
-                }
-            }
-
-            // Also show Turn In at receiver if talk objective still InProgress AND target is this NPC
-            if (!canTurnInHere && progress.state == QuestState.InProgress)
-            {
-                bool hasTalkObjectiveForThisNPC = progress.objectives.Exists(obj =>
-                    obj.type == ObjectiveType.Talk &&
-                    obj.ObjectiveID == npc.Data.NPC_ID &&
-                    !obj.IsCompleted);
-
-                if (hasTalkObjectiveForThisNPC)
-                {
-                    canTurnInHere = true;
-                }
-            }
-
-            if (canTurnInHere)
-            {
-                questInfo.text = theme.FormatQuest(quest.Deliver);
-                acceptButton.gameObject.GetComponentInChildren<TextMeshProUGUI>().text = "Turn In";
-            }
-            else
-            {
-                // Default display
-                questInfo.text = theme.FormatQuest(quest.Instructions);
-                acceptButton.gameObject.GetComponentInChildren<TextMeshProUGUI>().text = "Accept";
-            }
+            if (stagger != null) stagger.Play();
         }
     }
 
-    void ClearList()
-    {
-        foreach (Transform child in rewardListUI.transform)
-        {
-            Destroy(child.gameObject);
-        }
-
-        foreach (Transform child in objectiveListUI.transform)
-        {
-            Destroy(child.gameObject);
-        }
-    }
-
-    void GetRewards(Quest quest)
-    {
-        if (quest == null || quest.QuestRewards == null) return;
-
-        foreach (Item reward in quest.QuestRewards)
-        {
-            InventorySlotData rolledReward = reward.ItemStatRules.BuildItemData(reward);
-            GameObject itemUI = Instantiate(rewardUI_Item, rewardListUI.transform);
-
-            VendorItemToolTip toolTip = itemUI.GetComponentInChildren<VendorItemToolTip>();
-            if (toolTip != null)
-            {
-                toolTip.Init(player, rolledReward);
-            }
-
-            Transform iconTransform = itemUI.transform.Find("ItemIcon");
-            if (iconTransform != null)
-            {
-                Image icon = iconTransform.GetComponent<Image>();
-                if (icon != null)
-                {
-                    icon.sprite = reward.Icon;
-                }
-            }
-
-            Transform backgroundTransform = itemUI.transform.Find("ItemBackground");
-            if (backgroundTransform != null)
-            {
-                Image background = backgroundTransform.GetComponent<Image>();
-                if (background != null)
-                {
-                    background.color = reward.GetRarityColor(reward.ItemRarity);
-                }
-            }
-
-            RefreshRewardRequirements();
-        }
-    }
-
-    void GetObjectives(Quest quest, QuestProgress progress)
-    {
-        foreach (QuestObjective objective in quest.Objectives)
-        {
-            GameObject objectiveText = Instantiate(objectiveUI_Text, objectiveListUI.transform);
-            TextMeshProUGUI text = objectiveText.GetComponent<TextMeshProUGUI>();
-
-            if (text != null)
-            {
-                // Check if the objective is completed based on the quest progress
-                bool isCompleted = progress != null && progress.objectives.Exists(o => o.ObjectiveID == objective.ObjectiveID && o.IsCompleted);
-
-                if (isCompleted)
-                {
-                    // If the objective is completed, display it with strikethrough
-                    text.text = $"<s>{objective.Description}</s>";
-                }
-                else
-                {
-                    // If the objective is not completed, display it normally
-                    text.text = theme.FormatQuest(objective.Description);
-                }
-            }
-        }
-    }
-
+    // Called by the Accept / Turn In button.
     public void AcceptButton()
     {
-        QuestProgress progress = playerquests.activeQuests.Find(q => q.quest == currentQuest);
-
-        if (progress == null)
+        if (currentQuest == null) return;
+        QuestProgress progress = FindProgress();
+        switch (GetMode(progress))
         {
-            AcceptQuest();
-        }
-        else
-        {
-            TurnInQuest();
+            case QuestPanelMode.Offer: TryAccept(); break;
+            case QuestPanelMode.TurnIn: TryTurnIn(progress); break;
+            default: Refuse(progress.IsCompleted ? "Turn this in to the right person." : "Finish every objective first."); break;
         }
     }
 
-    void AcceptQuest()
+    private void TryAccept()
     {
-        int avaliableSlots = inventory.GetFreeSlotCount();
-        int starterSlots = currentQuest.QuestStarter?.Length ?? 0;
-
-        if (avaliableSlots < starterSlots)
-        {
-            Debug.Log("Not enough inventory space to accept this quest!");
-            return;
-        }
-
+        int needed = rules.GetSlotsNeeded(currentQuest, QuestPanelMode.Offer);
+        if (!HasFreeSlots(needed)) return;
         playerquests.AcceptQuest(currentQuest);
+        Close();
     }
 
-    void TurnInQuest()
+    private void TryTurnIn(QuestProgress progress)
     {
-        int avaliableSlots = inventory.GetFreeSlotCount();
-        int rewardSlots = currentQuest.QuestRewards?.Length ?? 0;
-
-        if (avaliableSlots < rewardSlots)
-        {
-            Debug.Log("Not enough inventory space to turn in quest!");
-            return;
-        }
-
-        QuestProgress progress = playerquests.activeQuests.Find(q => q.quest == currentQuest);
-        if (progress == null)
-        {
-            Debug.LogWarning("No active quest progress found for this quest.");
-            return;
-        }
-
+        int needed = rules.GetSlotsNeeded(currentQuest, QuestPanelMode.TurnIn);
+        if (!HasFreeSlots(needed)) return;
         if (!playerquests.HasRequiredItemsForUI(progress))
         {
-            Debug.Log("You no longer have the required quest items to turn in!");
+            Refuse("You no longer have the items this quest needs.");
             return;
         }
 
-        bool isTalkQuest = currentQuest.HasTalkObjective();
-        if (isTalkQuest) playerquests.UpdateObjective(ObjectiveType.Talk, currentNPC.Data.NPC_ID);
-
+        if (currentQuest.HasTalkObjective()) playerquests.UpdateObjective(ObjectiveType.Talk, currentNPC.Data.NPC_ID);
         playerquests.TurnInQuest(currentQuest);
+        Close();
     }
 
-    void OnPlayerLevelChanged(int oldValue, int newValue)
+    private bool HasFreeSlots(int needed)
     {
-        RefreshRewardRequirements();
+        if (inventory == null || inventory.GetFreeSlotCount() >= needed) return true;
+        Refuse(SlotMessage(needed));
+        return false;
     }
 
-    void RefreshRewardRequirements()
+    private void Refuse(string message)
     {
-        // If there is no current quest, we cannot refresh the reward requirements
-        if (currentQuest == null || currentQuest.QuestRewards == null) return;
+        refusal = message;
+        ShowMessage(message, warningColor);
+    }
 
-        // Loop through each reward item and update its icon color based on whether the player can use it
-        foreach (Item reward in currentQuest.QuestRewards)
+    private void Close()
+    {
+        if (closeButton != null) closeButton.onClick.Invoke();
+        else Debug.LogError($"{name}: QuestInfoPanel has no close button to press after accepting.", this);
+    }
+
+    private void Refresh()
+    {
+        if (currentQuest == null || currentNPC == null) return;
+        QuestProgress progress = FindProgress();
+        QuestPanelMode mode = GetMode(progress);
+
+        ShowHeader(mode);
+        if (descriptionText != null) descriptionText.text = Format(mode == QuestPanelMode.TurnIn ? currentQuest.Deliver : currentQuest.Instructions);
+        ShowObjectives(progress);
+        ShowButtons(mode);
+        if (starterGroup != null) starterGroup.SetActive(mode == QuestPanelMode.Offer && starterCount > 0);
+        RefreshUsable();
+
+        if (refusal != null) ShowMessage(refusal, warningColor);
+        else ShowHint(mode, progress);
+    }
+
+    private void ShowHeader(QuestPanelMode mode)
+    {
+        string npcName = currentNPC.Data != null ? currentNPC.Data.NPCName : string.Empty;
+        if (giverText != null) giverText.text = mode == QuestPanelMode.TurnIn ? $"Report to {npcName}" : $"From {npcName}";
+        if (stateText == null) return;
+
+        string state = mode switch
         {
-            // If the reward is null, skip to the next iteration
-            if (reward == null) continue;
+            QuestPanelMode.Offer => "New",
+            QuestPanelMode.TurnIn => "Complete!",
+            _ => "In Progress",
+        };
+        stateText.text = currentQuest.LevelRequirment > 0
+            ? $"<color=#{ColorUtility.ToHtmlStringRGB(quietColor)}>Lv {currentQuest.LevelRequirment}</color>  {state}"
+            : state;
+        stateText.color = mode switch
+        {
+            QuestPanelMode.Offer => accentColor,
+            QuestPanelMode.TurnIn => completeColor,
+            _ => quietColor,
+        };
+    }
 
-            // Loop through each child of the rewardListUI to find the corresponding UI element for this reward
-            foreach (Transform child in rewardListUI.transform)
-            {
-                Transform iconTransform = child.Find("ItemIcon");
-                if (iconTransform == null) continue;
+    private void ShowObjectives(QuestProgress progress)
+    {
+        List<QuestObjective> objectives = currentQuest.Objectives;
+        int count = objectives != null ? objectives.Count : 0;
+        for (int i = 0; i < count; i++)
+        {
+            QuestObjectiveRowUI row = GetRow(i);
+            if (row == null) return;
+            QuestObjective objective = objectives[i];
+            row.SetContent(Format(objective.Description), objective.Description, rules.GetCurrentAmount(progress, i), objective.RequiredAmount, completeColor);
+        }
+        HideFrom(objectiveRows, count);
+    }
 
-                Image icon = iconTransform.GetComponent<Image>();
-                if (icon == null) continue;
+    private void ShowButtons(QuestPanelMode mode)
+    {
+        if (acceptLabel != null)
+        {
+            acceptLabel.text = mode == QuestPanelMode.Offer ? "Accept" : "Turn In";
+            acceptLabel.color = mode == QuestPanelMode.InProgress ? disabledColor : textColor;
+        }
+        if (declineLabel != null) declineLabel.text = mode == QuestPanelMode.Offer ? "Decline" : "Close";
+        if (turnInGlow != null) turnInGlow.SetActive(mode == QuestPanelMode.TurnIn);
+    }
 
-                // Get the reward's data from the tooltip
-                VendorItemToolTip toolTip = child.GetComponentInChildren<VendorItemToolTip>();
-                if (toolTip == null) continue;
+    // Warns before the player presses the button, so a full bag is no surprise.
+    private void ShowHint(QuestPanelMode mode, QuestProgress progress)
+    {
+        int needed = rules.GetSlotsNeeded(currentQuest, mode);
+        if (needed > 0 && inventory != null && inventory.GetFreeSlotCount() < needed)
+        {
+            ShowMessage(SlotMessage(needed), warningColor);
+            return;
+        }
+        if (mode == QuestPanelMode.InProgress)
+        {
+            ShowMessage(progress != null && progress.IsCompleted ? "Turn this in to the right person." : "Finish every objective to turn this in.", quietColor);
+            return;
+        }
+        ShowMessage(string.Empty, quietColor);
+    }
 
-                // Check if the item in the tooltip matches the current reward
-                if (reward is Equipment equipment)
-                {
-                    // Show a red tint if the player is too low level to use this item
-                    icon.color = equipment.CanPlayerUse(playerStats) ? Color.white : Color.red;
-                }
-                else
-                {
-                    // Non-equipment items are always usable, so no red tint
-                    icon.color = Color.white;
-                }
-            }
+    private void ShowMessage(string message, Color color)
+    {
+        if (messageText == null) return;
+        messageText.text = message;
+        messageText.color = color;
+    }
+
+    private string SlotMessage(int needed) => needed == 1 ? "Needs 1 free bag slot." : $"Needs {needed} free bag slots.";
+
+    private void BuildRewards(Quest quest)
+    {
+        int index = 0;
+        expSlot = null;
+        if (quest.expReward > 0)
+        {
+            expSlot = GetSlot(rewardSlots, rewardArea, index++);
+            if (expSlot != null) expSlot.ShowAmount(expIcon, quest.expReward, ExpTitle, string.Empty);
+        }
+        if (quest.goldReward > 0)
+        {
+            QuestRewardSlotUI gold = GetSlot(rewardSlots, rewardArea, index++);
+            if (gold != null) gold.ShowAmount(goldIcon, quest.goldReward, GoldTitle, GoldBody);
+        }
+        index = AddItems(quest.QuestRewards, rewardSlots, rewardArea, index);
+        HideFrom(rewardSlots, index);
+    }
+
+    private void BuildStarters(Quest quest)
+    {
+        starterCount = AddItems(quest.QuestStarter, starterSlots, starterArea, 0);
+        HideFrom(starterSlots, starterCount);
+    }
+
+    // Items are rolled once per opening, so the tooltip doesn't change while the panel is open.
+    private int AddItems(Item[] items, List<QuestRewardSlotUI> pool, Transform area, int index)
+    {
+        if (items == null) return index;
+        foreach (Item item in items)
+        {
+            if (item == null || item.ItemStatRules == null) continue;
+            QuestRewardSlotUI slot = GetSlot(pool, area, index);
+            if (slot == null) return index;
+            slot.ShowItem(item.ItemStatRules.BuildItemData(item));
+            index++;
+        }
+        return index;
+    }
+
+    private void RefreshUsable()
+    {
+        RefreshUsable(rewardSlots);
+        RefreshUsable(starterSlots);
+    }
+
+    private void RefreshUsable(List<QuestRewardSlotUI> slots)
+    {
+        foreach (QuestRewardSlotUI slot in slots)
+        {
+            bool canUse = slot.ItemData == null || !(slot.ItemData.item is Equipment equipment) || playerStats == null || equipment.CanPlayerUse(playerStats);
+            slot.SetUsable(canUse, warningColor);
         }
     }
+
+    private void OnPlayerLevelChanged(int oldValue, int newValue) => RefreshUsable();
+
+    private void ShowTooltip(QuestRewardSlotUI slot)
+    {
+        if (player == null) return;
+        if (slot.ItemData != null)
+        {
+            player.ShowToolTip(slot.ItemData);
+            return;
+        }
+        if (slot == expSlot) slot.SetBody(GetExpBody());
+        player.ShowTextToolTip(slot.Title, slot.Body, slot.IconSprite);
+    }
+
+    private void HideTooltip(QuestRewardSlotUI slot)
+    {
+        if (player != null) player.HideToolTip();
+    }
+
+    private string GetExpBody()
+    {
+        if (playerStats == null) return "Experience for finishing this quest.";
+        int current = Mathf.FloorToInt(playerStats.CurrentExperience.Value);
+        int required = Mathf.FloorToInt(playerStats.RequiredExperience.Value);
+        return $"Experience for finishing this quest.\nYou have {current}/{required} toward level {playerStats.PlayerLevel.Value + 1}.";
+    }
+
+    private QuestObjectiveRowUI GetRow(int index)
+    {
+        while (objectiveRows.Count <= index)
+        {
+            if (objectiveTemplate == null || objectiveArea == null)
+            {
+                Debug.LogError($"{name}: QuestInfoPanel is missing its objective template or area.", this);
+                return null;
+            }
+            objectiveRows.Add(Instantiate(objectiveTemplate, objectiveArea));
+        }
+        QuestObjectiveRowUI row = objectiveRows[index];
+        if (!row.gameObject.activeSelf) row.gameObject.SetActive(true);
+        return row;
+    }
+
+    private QuestRewardSlotUI GetSlot(List<QuestRewardSlotUI> pool, Transform area, int index)
+    {
+        while (pool.Count <= index)
+        {
+            if (rewardTemplate == null || area == null)
+            {
+                Debug.LogError($"{name}: QuestInfoPanel is missing its reward template or area.", this);
+                return null;
+            }
+            QuestRewardSlotUI slot = Instantiate(rewardTemplate, area);
+            slot.Hovered += ShowTooltip;
+            slot.Unhovered += HideTooltip;
+            pool.Add(slot);
+        }
+        QuestRewardSlotUI pooled = pool[index];
+        if (!pooled.gameObject.activeSelf) pooled.gameObject.SetActive(true);
+        return pooled;
+    }
+
+    private void HideFrom<T>(List<T> pool, int firstHidden) where T : Component
+    {
+        for (int i = firstHidden; i < pool.Count; i++)
+        {
+            if (pool[i].gameObject.activeSelf) pool[i].gameObject.SetActive(false);
+        }
+    }
+
+    // Long story text starts at its first line, not wherever the last quest was scrolled to.
+    private void ScrollDescriptionToTop()
+    {
+        if (descriptionScroll == null || descriptionScroll.content == null) return;
+        LayoutRebuilder.ForceRebuildLayoutImmediate(descriptionScroll.content);
+        descriptionScroll.verticalNormalizedPosition = 1f;
+    }
+
+    private QuestProgress FindProgress() => playerquests != null ? playerquests.activeQuests.Find(q => q.quest == currentQuest) : null;
+
+    private QuestPanelMode GetMode(QuestProgress progress)
+    {
+        NPCData data = currentNPC.Data;
+        return rules.GetMode(currentQuest, progress, data != null ? data.NPC_ID : null, data != null ? data.Quests : null);
+    }
+
+    private string Format(string text) => theme != null ? theme.FormatQuest(text) : text;
 }
