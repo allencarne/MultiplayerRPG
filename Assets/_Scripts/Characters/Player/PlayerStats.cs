@@ -57,7 +57,40 @@ public class PlayerStats : CharacterStats
 
     public PlayerClass playerClass;
 
+    [Header("Attribute Points")]
+    [Tooltip("The server checks attribute point spending against these definitions.")]
+    [SerializeField] private StatCatalog statCatalog;
+    private readonly AttributePointRules attributePointRules = new AttributePointRules();
+
     public UnityEvent OnAPGained;
+
+    /// <summary>
+    /// Asks the server to spend attribute points on one stat. The server checks the points and the
+    /// stat itself, so a modified client can't raise stats it hasn't paid for.
+    /// </summary>
+    public void SpendAttributePoints(StatType stat, int points)
+    {
+        if (IsServer) ApplyAttributePoints(stat, points);
+        else SpendAttributePointsServerRpc(stat, points);
+    }
+
+    [ServerRpc]
+    void SpendAttributePointsServerRpc(StatType stat, int points) => ApplyAttributePoints(stat, points);
+
+    // The amount per point comes from the server's own copy of the stat catalog, never from the client.
+    void ApplyAttributePoints(StatType stat, int points)
+    {
+        StatDefinition definition = statCatalog != null ? statCatalog.Find(stat) : null;
+        if (!attributePointRules.CanSpend(definition, points, AttributePoints.Value, out string reason))
+        {
+            Debug.LogWarning($"{name}: refused to spend attribute points on {stat}: {reason}.", this);
+            return;
+        }
+
+        AttributePoints.Value -= points;
+        ApplyStatChange(stat, attributePointRules.GetIncrease(definition, points));
+    }
+
     public void ConsumeAttributePoints(int amount)
     {
         if (IsServer)

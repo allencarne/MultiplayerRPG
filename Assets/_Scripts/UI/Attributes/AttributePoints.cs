@@ -1,195 +1,118 @@
-using TMPro;
+using System;
 using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
+/// <summary>
+/// Spending attribute points in the Attribute panel. The rows' -/+ buttons only change a local plan;
+/// Apply sends it to the server, which checks it and raises the stats. The panel then shows the
+/// server's values as they arrive.
+/// </summary>
+/// <remarks>
+/// After Apply on a client, the point count updates a moment later, once the server's change arrives.
+/// Points assigned in that moment are checked by the server too, so nothing can be spent twice.
+/// </remarks>
 public class AttributePoints : MonoBehaviour
 {
-    [SerializeField] Color defaultColor;
-    [Header("Button")]
-    [SerializeField] GameObject buttonToSelect;
-    [SerializeField] Button applyButton;
-
     [Header("Player")]
-    [SerializeField] PlayerStats stats;
+    [SerializeField] private PlayerStats stats;
 
-    [Header("Health")]
-    [SerializeField] Button HealthPlus;
-    [SerializeField] TextMeshProUGUI healthText;
-    [SerializeField] Button HealthMinus;
-
-    [Header("Damage")]
-    [SerializeField] Button DamagePlus;
-    [SerializeField] TextMeshProUGUI DamageText;
-    [SerializeField] Button DamageMinus;
-
-    [Header("Attack Speed")]
-    [SerializeField] Button ASPlus;
-    [SerializeField] TextMeshProUGUI ASText;
-    [SerializeField] Button ASMinus;
-
-    [Header("Cool Down Reduction")]
-    [SerializeField] Button CRDPlus;
-    [SerializeField] TextMeshProUGUI CDRText;
-    [SerializeField] Button CDRMinus;
-
-    int healthToAdd;
-    int damageToAdd;
-    int asToAdd;
-    int cdrToAdd;
+    [Header("Buttons")]
+    [SerializeField] private Button applyButton;
+    [SerializeField] private Button resetButton;
+    [Tooltip("Selected after applying, so a controller keeps a selection when the -/+ buttons hide.")]
+    [SerializeField] private GameObject buttonToSelect;
 
     public UnityEvent OnStatsApplied;
 
-    private void Start()
+    /// <summary>The plan or the player's points changed.</summary>
+    public event Action PointsChanged;
+
+    private readonly AttributeAllocation allocation = new AttributeAllocation();
+    private readonly StatType[] statTypes = (StatType[])Enum.GetValues(typeof(StatType));
+    private bool isReady;
+
+    public int AvailablePoints => stats.AttributePoints.Value;
+    public int RemainingPoints => allocation.GetRemaining(AvailablePoints);
+    public bool IsSpending => AvailablePoints > 0 || allocation.TotalPending > 0;
+
+    public int GetPending(StatType stat) => allocation.GetPending(stat);
+
+    private void Awake()
     {
-        HideText();
+        isReady = stats != null && applyButton != null && resetButton != null;
+        if (!isReady) Debug.LogError($"{name}: AttributePoints needs its PlayerStats, Apply button and Reset button.", this);
     }
 
-    private void Update()
+    private void OnEnable()
     {
-        int TotalToAdd = healthToAdd + damageToAdd + asToAdd + cdrToAdd;
-
-        if (TotalToAdd != 0)
-        {
-            applyButton.interactable = true;
-        }
-        else
-        {
-            applyButton.interactable = false;
-        }
-
-        ColorBlock colors = HealthPlus.colors;
-        colors.normalColor = stats.AttributePoints.Value != 0 ? Color.cyan : defaultColor;
-        HealthPlus.colors = colors;
-        HealthMinus.colors = colors;
-        DamagePlus.colors = colors;
-        DamageMinus.colors = colors;
-        ASPlus.colors = colors;
-        ASMinus.colors = colors;
-        CRDPlus.colors = colors;
-        CDRMinus.colors = colors;
-
-        if (stats.AttributePoints.Value == 0)
-        {
-            HealthPlus.gameObject.SetActive(false);
-            HealthMinus.gameObject.SetActive(false);
-            DamagePlus.gameObject.SetActive(false);
-            DamageMinus.gameObject.SetActive(false);
-            ASPlus.gameObject.SetActive(false);
-            ASMinus.gameObject.SetActive(false);
-            CRDPlus.gameObject.SetActive(false);
-            CDRMinus.gameObject.SetActive(false);
-        }
-        else
-        {
-            HealthPlus.gameObject.SetActive(true);
-            HealthMinus.gameObject.SetActive(true);
-            DamagePlus.gameObject.SetActive(true);
-            DamageMinus.gameObject.SetActive(true);
-            ASPlus.gameObject.SetActive(true);
-            ASMinus.gameObject.SetActive(true);
-            CRDPlus.gameObject.SetActive(true);
-            CDRMinus.gameObject.SetActive(true);
-        }
+        if (!isReady) return;
+        stats.AttributePoints.OnValueChanged += HandlePointsChanged;
+        applyButton.onClick.AddListener(ApplyButton);
+        resetButton.onClick.AddListener(ResetButton);
+        RefreshButtons();
     }
 
-    public void PlusButton(int stat)
+    private void OnDisable()
     {
-        int TotalToAdd = healthToAdd + damageToAdd + asToAdd + cdrToAdd;
-
-        if (stats.AttributePoints.Value <= 0) return;
-        if (TotalToAdd >= stats.AttributePoints.Value) return;
-
-        switch (stat)
-        {
-            case 0:
-                healthToAdd++;
-                healthText.text = healthToAdd.ToString();
-                break;
-            case 1:
-                damageToAdd++;
-                DamageText.text = damageToAdd.ToString();
-                break;
-            case 2:
-                asToAdd++;
-                ASText.text = FormatRatePreview(asToAdd);
-                break;
-            case 3:
-                cdrToAdd++;
-                CDRText.text = FormatRatePreview(cdrToAdd);
-                break;
-        }
-
-        HideText();
+        if (!isReady) return;
+        stats.AttributePoints.OnValueChanged -= HandlePointsChanged;
+        applyButton.onClick.RemoveListener(ApplyButton);
+        resetButton.onClick.RemoveListener(ResetButton);
     }
 
-    public void MinusButton(int stat)
+    public void AddPoint(StatDefinition definition)
     {
-        switch (stat)
-        {
-            case 0:
-                if (healthToAdd == 0) return;
-                healthToAdd--;
-                healthText.text = healthToAdd.ToString();
-                break;
-            case 1:
-                if (damageToAdd == 0) return;
-                damageToAdd--;
-                DamageText.text = damageToAdd.ToString();
-                break;
-            case 2:
-                if (asToAdd == 0) return;
-                asToAdd--;
-                ASText.text = FormatRatePreview(asToAdd);
-                break;
-            case 3:
-                if (cdrToAdd == 0) return;
-                cdrToAdd--;
-                CDRText.text = FormatRatePreview(cdrToAdd);
-                break;
-        }
+        if (!isReady || definition == null || !definition.CanSpendPoints) return;
+        if (allocation.TryAdd(definition.Stat, AvailablePoints)) NotifyChanged();
+    }
 
-        HideText();
+    public void RemovePoint(StatDefinition definition)
+    {
+        if (!isReady || definition == null) return;
+        if (allocation.TryRemove(definition.Stat)) NotifyChanged();
     }
 
     public void ApplyButton()
     {
-        stats.IncreaseStat(StatType.Health, healthToAdd);
-        stats.IncreaseStat(StatType.Power, damageToAdd);
-        stats.IncreaseStat(StatType.Dexterity, asToAdd * 0.01f);
-        stats.IncreaseStat(StatType.Recharge, cdrToAdd * 0.01f);
-        stats.ConsumeAttributePoints(healthToAdd + damageToAdd + asToAdd + cdrToAdd);
+        if (!isReady || allocation.TotalPending == 0) return;
 
-        healthToAdd = 0;
-        healthText.text = healthToAdd.ToString();
+        foreach (StatType stat in statTypes)
+        {
+            int points = allocation.GetPending(stat);
+            if (points > 0) stats.SpendAttributePoints(stat, points);
+        }
 
-        damageToAdd = 0;
-        DamageText.text = damageToAdd.ToString();
-
-        asToAdd = 0;
-        ASText.text = asToAdd.ToString();
-
-        cdrToAdd = 0;
-        CDRText.text = cdrToAdd.ToString();
-
+        allocation.Clear();
         OnStatsApplied?.Invoke();
-
-        EventSystem.current.SetSelectedGameObject(buttonToSelect);
-        HideText();
+        if (buttonToSelect != null && EventSystem.current != null) EventSystem.current.SetSelectedGameObject(buttonToSelect);
+        NotifyChanged();
     }
 
-    void HideText()
+    public void ResetButton()
     {
-        if (damageToAdd < 1) DamageText.text = "";
-        if (healthToAdd < 1) healthText.text = "";
-        if (asToAdd < 1) ASText.text = "";
-        if (cdrToAdd < 1) CDRText.text = "";
+        if (!isReady || allocation.TotalPending == 0) return;
+        allocation.Clear();
+        NotifyChanged();
     }
 
-    string FormatRatePreview(int count)
+    private void HandlePointsChanged(int oldValue, int newValue)
     {
-        float value = count * 0.01f;
-        return value == 0 ? "" : $"+{value:0.##}";
+        allocation.ClearIfOver(newValue);
+        NotifyChanged();
+    }
+
+    private void NotifyChanged()
+    {
+        RefreshButtons();
+        PointsChanged?.Invoke();
+    }
+
+    private void RefreshButtons()
+    {
+        bool hasPending = allocation.TotalPending > 0;
+        applyButton.interactable = hasPending;
+        resetButton.interactable = hasPending;
     }
 }
