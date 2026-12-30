@@ -7,10 +7,15 @@ using UnityEngine.UI;
 /// <summary>
 /// One nearby event on the HUD tracker: its name, objective, a progress bar and a timer bar. Follows
 /// the totem's network values while bound, so it only redraws when the server changes one. Hidden
-/// while the totem's event hasn't started.
+/// while the totem's event hasn't started. Slides in when the event starts, its bars glide rather
+/// than jump, each kill or pickup punches the objective, and the last seconds tick on the timer.
 /// </summary>
 public class TrackerEventEntryUI : MonoBehaviour
 {
+    private const int CountdownSeconds = 10;
+    // How fast the bars catch up with their values; higher is snappier.
+    private const float BarSharpness = 10f;
+
     [SerializeField] private TMP_Text nameText;
     [SerializeField] private TMP_Text objectiveText;
     [SerializeField] private TMP_Text timerText;
@@ -19,11 +24,22 @@ public class TrackerEventEntryUI : MonoBehaviour
     [SerializeField] private Image progressFillImage;
     [SerializeField] private RectTransform timerFill;
 
+    [Header("Juice (optional)")]
+    [SerializeField] private UILayoutAppear appear;
+    [SerializeField] private UIPunch namePunch;
+    [SerializeField] private UIPunch objectivePunch;
+    [SerializeField] private UIPunch timerPunch;
+    [SerializeField] private Color flashColor = new Color(1f, 0.92f, 0.55f);
+
     private Totem totem;
     private Color eventColor = new Color(0.91f, 0.57f, 0.23f);
     private Color completeColor = new Color(0.5f, 0.84f, 0.5f);
     private Color failColor = new Color(0.9f, 0.3f, 0.3f);
     private Color quietColor = new Color(0.86f, 0.8f, 0.7f);
+    private float progressTarget;
+    private float progressShown;
+    private float timerTarget;
+    private float timerShown;
 
     /// <summary>Raised when the event starts, so the tracker can count it.</summary>
     public event Action RunningChanged;
@@ -50,7 +66,7 @@ public class TrackerEventEntryUI : MonoBehaviour
             totem.NetEventName.OnValueChanged += OnTextChanged;
             totem.NetEventObjective.OnValueChanged += OnTextChanged;
             totem.NetEventTime.OnValueChanged += OnTimeChanged;
-            totem.NetEventProgress.OnValueChanged += OnNumberChanged;
+            totem.NetEventProgress.OnValueChanged += OnProgressChanged;
             totem.NetEventGoal.OnValueChanged += OnGoalChanged;
         }
         Redraw();
@@ -58,23 +74,46 @@ public class TrackerEventEntryUI : MonoBehaviour
 
     public void Unbind()
     {
+        Unsubscribe();
+        Redraw();
+    }
+
+    // No redraw here: a destroyed entry can't be turned off or animated.
+    private void OnDestroy() => Unsubscribe();
+
+    private void Unsubscribe()
+    {
         if (totem != null)
         {
             totem.NetEventName.OnValueChanged -= OnTextChanged;
             totem.NetEventObjective.OnValueChanged -= OnTextChanged;
             totem.NetEventTime.OnValueChanged -= OnTimeChanged;
-            totem.NetEventProgress.OnValueChanged -= OnNumberChanged;
+            totem.NetEventProgress.OnValueChanged -= OnProgressChanged;
             totem.NetEventGoal.OnValueChanged -= OnGoalChanged;
         }
         totem = null;
-        Redraw();
     }
 
-    private void OnDestroy() => Unbind();
-
     private void OnTextChanged(FixedString64Bytes previous, FixedString64Bytes current) => Redraw();
-    private void OnTimeChanged(float previous, float current) => Redraw();
-    private void OnNumberChanged(int previous, int current) => Redraw();
+
+    private void OnTimeChanged(float previous, float current)
+    {
+        Redraw();
+        int secondsLeft = Mathf.CeilToInt(current);
+        bool isNewSecond = secondsLeft != Mathf.CeilToInt(previous);
+        if (isNewSecond && secondsLeft > 0 && secondsLeft <= CountdownSeconds && !IsComplete() && timerPunch != null) timerPunch.Flash(failColor);
+    }
+
+    private void OnProgressChanged(int previous, int current)
+    {
+        Redraw();
+        if (current <= previous || totem == null) return;
+        if (IsComplete())
+        {
+            if (namePunch != null) namePunch.Flash(completeColor, 2f);
+        }
+        else if (objectivePunch != null) objectivePunch.Flash(flashColor);
+    }
 
     private void OnGoalChanged(int previous, int current)
     {
@@ -82,11 +121,30 @@ public class TrackerEventEntryUI : MonoBehaviour
         RunningChanged?.Invoke();
     }
 
+    // The bars glide toward their values instead of jumping. Only runs while the event is on screen.
+    private void Update()
+    {
+        float step = 1f - Mathf.Exp(-BarSharpness * Time.unscaledDeltaTime);
+        progressShown = Approach(progressShown, progressTarget, step);
+        timerShown = Approach(timerShown, timerTarget, step);
+        SetFill(progressFill, progressShown);
+        SetFill(timerFill, timerShown);
+    }
+
+    private float Approach(float shown, float target, float step)
+    {
+        float next = Mathf.Lerp(shown, target, step);
+        return Mathf.Abs(next - target) < 0.002f ? target : next;
+    }
+
     private void Redraw()
     {
-        bool isShown = IsRunning;
-        if (gameObject.activeSelf != isShown) gameObject.SetActive(isShown);
-        if (!isShown) return;
+        if (!IsRunning)
+        {
+            Leave();
+            return;
+        }
+        Show();
 
         int goal = totem.NetEventGoal.Value;
         int progress = totem.NetEventProgress.Value;
@@ -94,28 +152,52 @@ public class TrackerEventEntryUI : MonoBehaviour
         bool isComplete = progress >= goal;
         bool hasFailed = !isComplete && time <= 0f;
 
-        SetText(nameText, totem.NetEventName.Value.ToString(), eventColor);
-        SetText(objectiveText, totem.NetEventObjective.Value.ToString(), quietColor);
-        SetFill(progressFill, (float)progress / goal);
+        SetText(nameText, totem.NetEventName.Value.ToString(), eventColor, namePunch);
+        SetText(objectiveText, totem.NetEventObjective.Value.ToString(), quietColor, objectivePunch);
+        progressTarget = Mathf.Clamp01((float)progress / goal);
         if (progressFillImage != null) progressFillImage.color = isComplete ? completeColor : eventColor;
 
         string timer = isComplete ? "Complete!" : hasFailed ? "Failed" : $"{Mathf.CeilToInt(time)}s left";
-        SetText(timerText, timer, isComplete ? completeColor : hasFailed ? failColor : quietColor);
-        SetFill(timerFill, totem.EventDuration > 0f ? time / totem.EventDuration : 0f);
+        SetText(timerText, timer, isComplete ? completeColor : hasFailed ? failColor : quietColor, timerPunch);
+        timerTarget = totem.EventDuration > 0f ? Mathf.Clamp01(time / totem.EventDuration) : 0f;
     }
 
-    private void SetText(TMP_Text text, string value, Color color)
+    // Starts the bars empty, so they fill up as the entry slides in.
+    private void Show()
+    {
+        if (gameObject.activeSelf)
+        {
+            if (appear != null && appear.IsHiding) appear.Play();
+            return;
+        }
+        progressShown = 0f;
+        timerShown = 0f;
+        gameObject.SetActive(true);
+    }
+
+    // Keeps its last text while it slides away.
+    private void Leave()
+    {
+        if (!gameObject.activeSelf) return;
+        if (appear == null || !appear.isActiveAndEnabled) gameObject.SetActive(false);
+        else if (!appear.IsHiding) appear.Hide();
+    }
+
+    private bool IsComplete() => totem != null && totem.NetEventProgress.Value >= totem.NetEventGoal.Value;
+
+    private void SetText(TMP_Text text, string value, Color color, UIPunch punch)
     {
         if (text == null) return;
         text.text = value;
-        text.color = color;
+        if (punch != null) punch.SetRestColor(color);
+        else text.color = color;
     }
 
     private void SetFill(RectTransform fill, float ratio)
     {
-        if (fill == null) return;
+        if (fill == null || Mathf.Approximately(fill.anchorMax.x, ratio)) return;
         Vector2 anchorMax = fill.anchorMax;
-        anchorMax.x = Mathf.Clamp01(ratio);
+        anchorMax.x = ratio;
         fill.anchorMax = anchorMax;
     }
 }

@@ -16,6 +16,8 @@ public class JournalTrackerSetup : ScriptableObject
     private const string TrackerName = "HUD Tracker";
     private const string OldMenuLabel = "Quest Log";
     private const string NewMenuLabel = "Journal";
+    // Matches the PC menu bar's gap from the top-left corner, so both top corners look alike.
+    private const float ScreenMargin = 5f;
 
     [SerializeField] private GameObject playerPrefab;
     [SerializeField, TextArea(3, 20)] private string lastReport;
@@ -43,7 +45,7 @@ public class JournalTrackerSetup : ScriptableObject
         UIPolishFactory polish = new UIPolishFactory(settings, theme, writer);
         PanelWindowShell shell = new PanelWindowShell(theme, writer, kit, polish);
         new QuestGiverFiller().Fill(report);
-        (GameObject pcTracker, GameObject mobileTracker) = new HudTrackerPrefabBuilder(settings, writer, kit, shell).Build(report);
+        (GameObject pcTracker, GameObject mobileTracker) = new HudTrackerPrefabBuilder(settings, writer, kit, shell, polish).Build(report);
         if (pcTracker == null || mobileTracker == null)
         {
             Finish(report, false);
@@ -53,7 +55,7 @@ public class JournalTrackerSetup : ScriptableObject
         GameObject root = PrefabUtility.LoadPrefabContents(path);
         try
         {
-            bool isDone = SetUpPlayer(root, pcTracker, mobileTracker, settings, writer, kit, shell, report);
+            bool isDone = SetUpPlayer(root, pcTracker, mobileTracker, settings, writer, kit, shell, polish, report);
             if (isDone)
             {
                 PrefabUtility.SaveAsPrefabAsset(root, path, out bool saved);
@@ -69,7 +71,7 @@ public class JournalTrackerSetup : ScriptableObject
     }
 
     private bool SetUpPlayer(GameObject root, GameObject pcTracker, GameObject mobileTracker, UIThemeSettings settings,
-        SerializedFieldWriter writer, UIKitElements kit, PanelWindowShell shell, StringBuilder report)
+        SerializedFieldWriter writer, UIKitElements kit, PanelWindowShell shell, UIPolishFactory polish, StringBuilder report)
     {
         PlayerUI playerUI = root.GetComponentInChildren<PlayerUI>(true);
         QuestInfoPanel questInfo = root.GetComponentInChildren<QuestInfoPanel>(true);
@@ -89,9 +91,9 @@ public class JournalTrackerSetup : ScriptableObject
         }
 
         JournalSources sources = GatherSources(root, playerUI, questInfo, writer, report);
-        (JournalPanelUI journal, GameObject firstSelected) = new JournalPanelBuilder(settings, writer, kit, shell).Build((RectTransform)journalPanel.transform, sources, report);
-        PlaceTracker(hud, pcTracker, HudTrackerPrefabBuilder.PcWidth, sources, journal, writer, kit, shell, report);
-        PlaceTracker(mobileHud, mobileTracker, HudTrackerPrefabBuilder.MobileWidth, sources, journal, writer, kit, shell, report);
+        (JournalPanelUI journal, GameObject firstSelected) = new JournalPanelBuilder(settings, writer, kit, shell, polish).Build((RectTransform)journalPanel.transform, sources, report);
+        PlaceTracker(hud, pcTracker, HudTrackerPrefabBuilder.PcWidth, true, sources, journal, writer, kit, shell, report);
+        PlaceTracker(mobileHud, mobileTracker, HudTrackerPrefabBuilder.MobileWidth, false, sources, journal, writer, kit, shell, report);
         RemoveOldComponents(playerUI.gameObject, report);
         RenameMenuLabels(root, writer, report);
 
@@ -137,7 +139,7 @@ public class JournalTrackerSetup : ScriptableObject
         return sources;
     }
 
-    private void PlaceTracker(GameObject hud, GameObject prefab, float width, JournalSources sources, JournalPanelUI journal,
+    private void PlaceTracker(GameObject hud, GameObject prefab, float width, bool pinsTopRight, JournalSources sources, JournalPanelUI journal,
         SerializedFieldWriter writer, UIKitElements kit, PanelWindowShell shell, StringBuilder report)
     {
         Transform holder = hud.transform.Find(TrackerHolderName);
@@ -152,6 +154,7 @@ public class JournalTrackerSetup : ScriptableObject
         else PrepareHolder(holder, shell, report);
         RectTransform holderRect = (RectTransform)holder;
         holderRect.sizeDelta = new Vector2(width, holderRect.sizeDelta.y);
+        if (pinsTopRight) PinTopRight(holderRect, report);
 
         GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, holder);
         instance.name = TrackerName;
@@ -173,6 +176,16 @@ public class JournalTrackerSetup : ScriptableObject
         fields.ApplyModifiedPropertiesWithoutUndo();
         kit.Record(tracker);
         report.AppendLine($"{hud.name}: placed {prefab.name} in '{TrackerHolderName}' ({width}px wide; move that object to move the tracker).");
+    }
+
+    // Its own top-right corner pinned to the screen's, so the tracker grows down and left and never off screen.
+    private void PinTopRight(RectTransform holder, StringBuilder report)
+    {
+        holder.anchorMin = Vector2.one;
+        holder.anchorMax = Vector2.one;
+        holder.pivot = Vector2.one;
+        holder.anchoredPosition = new Vector2(-ScreenMargin, -ScreenMargin);
+        report.AppendLine($"Pinned the PC tracker {ScreenMargin}px in from the top and right edges (the menu bar's margin).");
     }
 
     // The holder's layout group would fight the tracker's own layout, and its old children are replaced.

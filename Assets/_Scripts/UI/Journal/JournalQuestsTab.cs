@@ -55,6 +55,15 @@ public class JournalQuestsTab : ThemedElement
     [Header("Look")]
     [SerializeField] private Color completeColor = new Color(0.5f, 0.84f, 0.5f);
 
+    [Header("Juice (optional)")]
+    [Tooltip("Replayed when a different quest is picked.")]
+    [SerializeField] private UIAppear detailsAppear;
+    [SerializeField] private UIStaggerChildren objectiveStagger;
+    [SerializeField] private UIStaggerChildren rewardStagger;
+    [SerializeField] private UIPunch trackPunch;
+    [Tooltip("Seconds between one newly shown row sliding in and the next.")]
+    [SerializeField] private float rowStagger = 0.025f;
+
     private readonly QuestJournalRules rules = new QuestJournalRules();
     private readonly QuestPanelRules panelRules = new QuestPanelRules();
     private readonly bool[] isGroupOpen = { true, true, true, false };
@@ -73,7 +82,9 @@ public class JournalQuestsTab : ThemedElement
     private Quest selected;
     private Quest storyShownFor;
     private Quest rewardsShownFor;
+    private Quest detailsShownFor;
     private QuestRewardSlotUI expSlot;
+    private int newlyShownRows;
 
     private void Awake()
     {
@@ -161,6 +172,7 @@ public class JournalQuestsTab : ThemedElement
     {
         int sibling = 0;
         int rowIndex = 0;
+        newlyShownRows = 0;
         for (int group = 0; group < grouped.Length; group++)
         {
             JournalGroupHeaderUI header = GetHeader(group);
@@ -202,6 +214,17 @@ public class JournalQuestsTab : ThemedElement
         ShowObjectives(progress, group);
         ShowRewards();
         ShowFooter(group);
+        if (detailsShownFor == selected) return;
+        detailsShownFor = selected;
+        PlayDetailsEntrance();
+    }
+
+    // Only for a newly picked quest; refreshes of the same quest shouldn't make the page jump.
+    private void PlayDetailsEntrance()
+    {
+        if (detailsAppear != null && detailsAppear.isActiveAndEnabled) detailsAppear.Play();
+        if (objectiveStagger != null && objectiveStagger.isActiveAndEnabled) objectiveStagger.Play();
+        if (rewardStagger != null && rewardStagger.isActiveAndEnabled) rewardStagger.Play();
     }
 
     private void ShowHeader(JournalQuestGroup group)
@@ -318,6 +341,7 @@ public class JournalQuestsTab : ThemedElement
     {
         if (selected == null || tracking == null) return;
         tracking.SetTracked(selected, !tracking.IsTracked(selected));
+        if (trackPunch != null) trackPunch.Play();
     }
 
     private void OnRowClicked(Quest quest)
@@ -408,11 +432,16 @@ public class JournalQuestsTab : ThemedElement
                 return null;
             }
             JournalQuestRowUI row = Instantiate(rowTemplate, listContent);
+            row.gameObject.SetActive(false);
             row.Clicked += OnRowClicked;
             rows.Add(row);
         }
-        SetActive(rows[index].gameObject, true);
-        return rows[index];
+        JournalQuestRowUI shown = rows[index];
+        if (shown.gameObject.activeSelf) return shown;
+        // Rows that appear together (a group opening, the first draw) cascade in from the top.
+        shown.gameObject.SetActive(true);
+        shown.PlayAppear(newlyShownRows++ * rowStagger);
+        return shown;
     }
 
     private QuestObjectiveRowUI GetObjectiveRow(int index)

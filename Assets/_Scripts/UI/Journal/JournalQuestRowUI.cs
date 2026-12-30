@@ -11,12 +11,20 @@ public class JournalQuestRowUI : MonoBehaviour
     [Tooltip("Shown while the quest is on the HUD tracker.")]
     [SerializeField] private GameObject trackedMark;
     [SerializeField] private GameObject selectedMark;
+    [Tooltip("Optional. Slides the row in when it appears.")]
+    [SerializeField] private UILayoutAppear appear;
 
     private Quest quest;
 
     public event Action<Quest> Clicked;
 
     public Button Button => button;
+
+    /// <summary>Replays the row's entrance after a delay, so rows shown together cascade in.</summary>
+    public void PlayAppear(float delay)
+    {
+        if (appear != null && appear.isActiveAndEnabled) appear.Play(delay);
+    }
 
     private void Awake()
     {

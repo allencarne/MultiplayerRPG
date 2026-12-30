@@ -30,13 +30,19 @@ public class JournalPanelBuilder
     private readonly SerializedFieldWriter writer;
     private readonly UIKitElements kit;
     private readonly PanelWindowShell shell;
+    private readonly UIPolishFactory polish;
 
-    public JournalPanelBuilder(UIThemeSettings settings, SerializedFieldWriter writer, UIKitElements kit, PanelWindowShell shell)
+    // List rows slide in from the left; the details slide in from the right, toward the list.
+    private readonly Vector2 rowSlideFrom = new Vector2(-10f, 0f);
+    private readonly Vector2 detailsSlideFrom = new Vector2(10f, 0f);
+
+    public JournalPanelBuilder(UIThemeSettings settings, SerializedFieldWriter writer, UIKitElements kit, PanelWindowShell shell, UIPolishFactory polish)
     {
         this.settings = settings;
         this.writer = writer;
         this.kit = kit;
         this.shell = shell;
+        this.polish = polish;
     }
 
     private struct Tabs
@@ -85,9 +91,13 @@ public class JournalPanelBuilder
             Labels = new TMP_Text[tabNames.Length],
             Marks = new GameObject[tabNames.Length],
         };
+        // The tabs pop in one after another as the Journal opens.
+        GameObject row = kit.Empty("Tabs", content);
+        kit.PlaceTopLeft(row.transform, 0f, 0f, ContentWidth, TabHeight);
+        polish.AddStagger(row, 0.06f, 0.035f);
         for (int i = 0; i < tabNames.Length; i++)
         {
-            GameObject tab = kit.Kit(UIKitPrefabFactory.ButtonName, content, $"{tabNames[i]} Tab");
+            GameObject tab = kit.Kit(UIKitPrefabFactory.ButtonName, row.transform, $"{tabNames[i]} Tab");
             kit.PlaceTopLeft(tab.transform, i * (TabWidth + 2f), 0f, TabWidth, TabHeight);
             shell.SetButtonLabel(tab, tabNames[i]);
             TMP_Text label = shell.Find<TMP_Text>(tab.transform, "Label");
@@ -96,6 +106,8 @@ public class JournalPanelBuilder
 
             Image mark = shell.AddImage(tab.transform, "Open Mark", null, shell.Highlight, false);
             kit.Place(mark, new Vector2(0.5f, 0f), new Vector2(0.5f, 1f), new Vector2(0f, -1f), new Vector2(TabWidth - 12f, 1f));
+            // The line grows out from the middle of the tab that opens.
+            polish.AddAppear(mark.gameObject, new UIAppearSettings { Fade = false, FromScale = 0f, Duration = 0.25f });
             mark.gameObject.SetActive(i == 0);
 
             tabs.Buttons[i] = tab.GetComponent<Button>();
@@ -109,6 +121,8 @@ public class JournalPanelBuilder
     {
         GameObject page = kit.Empty(objectName, content);
         kit.PlaceTopLeft(page.transform, 0f, PagesTop, ContentWidth, PageHeight);
+        // Rises and fades in whenever its tab opens.
+        polish.AddAppear(page, new UIAppearSettings { FromOffset = new Vector2(0f, -6f), Duration = 0.25f, HideDuration = 0f });
         return page;
     }
 
@@ -138,7 +152,9 @@ public class JournalPanelBuilder
         TMP_Text empty = kit.Text(UIKitPrefabFactory.TextName, page.transform, "Empty Text", "No quests yet.", UITextStyleRole.Body, UITextColorRole.Secondary, TextAlignmentOptions.Center);
         empty.textWrappingMode = TextWrappingModes.Normal;
         kit.PlaceTopLeft(empty, DetailsX, 70f, DetailsWidth, 40f);
+        polish.AddAppear(empty.gameObject, new UIAppearSettings { Delay = 0.1f, Duration = 0.4f });
         empty.gameObject.SetActive(false);
+        Juice juice = AddDetailsJuice(details, objectiveTemplate);
 
         JournalQuestsTab tab = page.AddComponent<JournalQuestsTab>();
         SerializedObject fields = new SerializedObject(tab);
@@ -169,9 +185,43 @@ public class JournalPanelBuilder
         writer.SetObject(fields, "hintText", details.Hint);
         writer.SetObject(fields, "trackButton", details.Track);
         writer.SetObject(fields, "trackLabel", shell.Find<TMP_Text>(details.Track.transform, "Label"));
+        writer.SetObject(fields, "detailsAppear", juice.DetailsAppear);
+        writer.SetObject(fields, "objectiveStagger", juice.ObjectiveStagger);
+        writer.SetObject(fields, "rewardStagger", juice.RewardStagger);
+        writer.SetObject(fields, "trackPunch", juice.TrackPunch);
         fields.ApplyModifiedPropertiesWithoutUndo();
         if (sources.QuestList == null) report.AppendLine("WARNING: no QuestList found: set it on the Journal's Quests Page by hand.");
         return tab;
+    }
+
+    private struct Juice
+    {
+        public UIAppear DetailsAppear;
+        public UIStaggerChildren ObjectiveStagger;
+        public UIStaggerChildren RewardStagger;
+        public UIPunch TrackPunch;
+    }
+
+    // A newly picked quest slides in, then its objectives fade in one by one and its rewards pop in
+    // like inventory slots.
+    private Juice AddDetailsJuice(Details details, QuestObjectiveRowUI objectiveTemplate)
+    {
+        Juice juice = new Juice
+        {
+            DetailsAppear = polish.AddAppear(details.Root, new UIAppearSettings { FromOffset = detailsSlideFrom, Duration = 0.3f, HideDuration = 0f }),
+            ObjectiveStagger = polish.AddStagger(details.Objectives.gameObject, 0.1f, 0.05f),
+            RewardStagger = polish.AddStagger(details.Rewards.gameObject, 0.16f, 0.06f),
+            TrackPunch = polish.AddPunch(details.Track.gameObject, null, 12f),
+        };
+        if (objectiveTemplate == null) return juice;
+
+        // Objective rows are too wide to pop whole, so they fade instead.
+        if (!objectiveTemplate.TryGetComponent(out CanvasGroup group)) group = objectiveTemplate.gameObject.AddComponent<CanvasGroup>();
+        if (!objectiveTemplate.TryGetComponent(out UIRevealParts reveal)) reveal = objectiveTemplate.gameObject.AddComponent<UIRevealParts>();
+        SerializedObject fields = new SerializedObject(reveal);
+        writer.SetObject(fields, "fadeGroup", group);
+        fields.ApplyModifiedPropertiesWithoutUndo();
+        return juice;
     }
 
     private JournalGroupHeaderUI BuildGroupTemplate(Transform parent)
@@ -185,12 +235,15 @@ public class JournalPanelBuilder
         kit.PlaceTopLeft(chevron, 1f, 1f, 6f, 9f);
         TMP_Text label = kit.Text(UIKitPrefabFactory.TextSmallName, header.transform, "Label", "In Progress (0)", UITextStyleRole.Small, UITextColorRole.Accent, TextAlignmentOptions.Left);
         kit.Stretch(label, 9f, 1f, 1f, 1f);
+        polish.AddLayoutAppear(header, rowSlideFrom, 0.3f, 0.02f);
+        UIPunch chevronPunch = polish.AddPunch(chevron.gameObject, null, 20f);
 
         JournalGroupHeaderUI view = header.AddComponent<JournalGroupHeaderUI>();
         SerializedObject fields = new SerializedObject(view);
         writer.SetObject(fields, "button", button);
         writer.SetObject(fields, "label", label);
         writer.SetObject(fields, "chevron", chevron);
+        writer.SetObject(fields, "chevronPunch", chevronPunch);
         fields.ApplyModifiedPropertiesWithoutUndo();
         return view;
     }
@@ -217,12 +270,17 @@ public class JournalPanelBuilder
         label.overflowMode = TextOverflowModes.Ellipsis;
         kit.Stretch(label, 9f, 2f, 0f, 0f);
 
+        UILayoutAppear appear = polish.AddLayoutAppear(row, rowSlideFrom, 0.3f, 0.02f);
+        polish.AddAppear(selected.gameObject, new UIAppearSettings { Duration = 0.15f, HideDuration = 0f });
+        polish.AddAppear(tracked.gameObject, new UIAppearSettings { Fade = false, FromScale = 0f, Duration = 0.3f, HideDuration = 0f });
+
         JournalQuestRowUI view = row.AddComponent<JournalQuestRowUI>();
         SerializedObject fields = new SerializedObject(view);
         writer.SetObject(fields, "button", button);
         writer.SetObject(fields, "label", label);
         writer.SetObject(fields, "trackedMark", tracked.gameObject);
         writer.SetObject(fields, "selectedMark", selected.gameObject);
+        writer.SetObject(fields, "appear", appear);
         fields.ApplyModifiedPropertiesWithoutUndo();
         return view;
     }

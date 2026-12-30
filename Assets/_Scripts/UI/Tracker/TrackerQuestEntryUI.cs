@@ -8,7 +8,8 @@ using UnityEngine.UI;
 /// <summary>
 /// One tracked quest on the HUD tracker: its name (click to open it in the Journal), a ✕ to untrack
 /// it, and a line per objective, or one "Return to..." line once it's ready to turn in. On PC the ✕
-/// shows on hover; the mobile tracker shows it always, since phones can't hover.
+/// shows on hover; the mobile tracker shows it always, since phones can't hover. Slides in when
+/// tracked and out when untracked; a line that changes (an objective ticking up) punches and flashes.
 /// </summary>
 public class TrackerQuestEntryUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
@@ -21,12 +22,24 @@ public class TrackerQuestEntryUI : MonoBehaviour, IPointerEnterHandler, IPointer
     [Tooltip("On: the ✕ shows only while the pointer is over the quest (PC). Off: always (mobile).")]
     [SerializeField] private bool showsUntrackOnHover = true;
 
+    [Header("Juice (optional)")]
+    [SerializeField] private UILayoutAppear appear;
+    [SerializeField] private UIPunch titlePunch;
+    [Tooltip("The colour a line flashes when it changes.")]
+    [SerializeField] private Color flashColor = new Color(1f, 0.92f, 0.55f);
+
     private readonly List<TMP_Text> lines = new List<TMP_Text>();
+    private readonly List<UIPunch> linePunches = new List<UIPunch>();
     private Quest quest;
     private int lineCount;
+    private bool isRedraw;
+    private bool wasReady;
 
     public event Action<Quest> Clicked;
     public event Action<Quest> UntrackClicked;
+
+    public Quest Quest => quest;
+    public bool IsLeaving => appear != null && appear.IsHiding;
 
     private void Awake()
     {
@@ -42,7 +55,7 @@ public class TrackerQuestEntryUI : MonoBehaviour, IPointerEnterHandler, IPointer
 
     public void OnPointerEnter(PointerEventData eventData)
     {
-        if (showsUntrackOnHover) ShowUntrack(true);
+        if (showsUntrackOnHover && !IsLeaving) ShowUntrack(true);
     }
 
     public void OnPointerExit(PointerEventData eventData)
@@ -50,20 +63,55 @@ public class TrackerQuestEntryUI : MonoBehaviour, IPointerEnterHandler, IPointer
         if (showsUntrackOnHover) ShowUntrack(false);
     }
 
-    /// <summary>Starts drawing a quest. Follow with AddLine for each line, then EndLines.</summary>
-    public void Begin(Quest shownQuest, string shownTitle)
+    /// <summary>Turns the entry on (sliding in), or brings it back if it was sliding away.</summary>
+    public void Show()
     {
+        if (!gameObject.activeSelf)
+        {
+            quest = null;
+            gameObject.SetActive(true);
+        }
+        else if (IsLeaving) appear.Play();
+    }
+
+    /// <summary>Slides the entry away, then turns it off.</summary>
+    public void Leave()
+    {
+        if (!gameObject.activeSelf || IsLeaving) return;
+        if (showsUntrackOnHover) ShowUntrack(false);
+        if (appear != null && appear.isActiveAndEnabled) appear.Hide();
+        else gameObject.SetActive(false);
+    }
+
+    /// <summary>Starts drawing a quest. Follow with AddLine for each line, then EndLines.</summary>
+    /// <param name="readyColor">The colour the title flashes when the quest becomes ready to turn in.</param>
+    public void Begin(Quest shownQuest, string shownTitle, bool isReady, Color readyColor)
+    {
+        // Only changes to a quest already on screen are news; a fresh entry has nothing to compare.
+        isRedraw = quest == shownQuest;
         quest = shownQuest;
         if (title != null) title.text = shownTitle;
+        if (isRedraw && isReady && !wasReady && titlePunch != null) titlePunch.Flash(readyColor, 1.6f);
+        wasReady = isReady;
         lineCount = 0;
     }
 
     public void AddLine(string text, Color color)
     {
-        TMP_Text line = GetLine(lineCount++);
+        int index = lineCount++;
+        TMP_Text line = GetLine(index, out bool wasHidden);
         if (line == null) return;
+        bool hasChanged = isRedraw && (wasHidden || line.text != text);
         line.text = text;
-        line.color = color;
+
+        UIPunch punch = linePunches[index];
+        if (punch == null)
+        {
+            line.color = color;
+            return;
+        }
+        punch.SetRestColor(color);
+        if (hasChanged) punch.Flash(flashColor);
     }
 
     public void EndLines()
@@ -74,12 +122,23 @@ public class TrackerQuestEntryUI : MonoBehaviour, IPointerEnterHandler, IPointer
         }
     }
 
-    private TMP_Text GetLine(int index)
+    private TMP_Text GetLine(int index, out bool wasHidden)
     {
+        wasHidden = false;
         if (lineTemplate == null || lineArea == null) return null;
-        while (lines.Count <= index) lines.Add(Instantiate(lineTemplate, lineArea));
+        while (lines.Count <= index)
+        {
+            TMP_Text copy = Instantiate(lineTemplate, lineArea);
+            copy.gameObject.SetActive(false);
+            lines.Add(copy);
+            linePunches.Add(copy.GetComponent<UIPunch>());
+        }
         TMP_Text line = lines[index];
-        if (!line.gameObject.activeSelf) line.gameObject.SetActive(true);
+        if (!line.gameObject.activeSelf)
+        {
+            wasHidden = true;
+            line.gameObject.SetActive(true);
+        }
         return line;
     }
 

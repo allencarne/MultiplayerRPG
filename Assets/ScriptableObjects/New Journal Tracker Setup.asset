@@ -13,64 +13,43 @@ MonoBehaviour:
   m_Name: New Journal Tracker Setup
   m_EditorClassIdentifier: Assembly-CSharp-Editor::JournalTrackerSetup
   playerPrefab: {fileID: 2910263212190248897, guid: 26fa7aa35a840454ba5dabe027bbd969, type: 3}
-  lastReport: 'Set the Giver on 16 quest(s) from their NPCs'' quest lists.
+  lastReport: 'Set the Giver on 0 quest(s) from their NPCs'' quest lists.
 
     Built
     the tracker prefab (Assets/Prefabs/UI/Tracker/Prefab_UI_Tracker.prefab) and its
     mobile variant.
 
-    Added QuestTracking to PlayerUI.
+    Copied the old close button''s click to the new one.
 
-    Added NearbyEvents
-    to Prefab_Player.
+    Journal
+    Panel: replaced the previous window with the rebuilt one.
 
-    Quest Log Panel: moved 3 old children under ''Legacy
-    UI (old, disabled)''.
+    Built the Journal
+    (420x262) with 5 tabs; only Quests has content for now.
 
-    Quest Log Panel: replaced UIBounceAnimation with
-    the window''s UIAppear, like the other panels.
+    Pinned the PC tracker
+    5px in from the top and right edges (the menu bar''s margin).
 
-    Copied the old close button''s
-    click to the new one.
+    ___HUD: placed
+    Prefab_UI_Tracker in ''Tracker'' (150px wide; move that object to move the tracker).
 
-    Built the Journal (420x262) with 5 tabs; only Quests
-    has content for now.
+    ___HUD_M:
+    placed Prefab_UI_Tracker_Mobile in ''Tracker'' (172px wide; move that object
+    to move the tracker).
 
-    Tracker: moved 2 old children under ''Legacy UI (old,
-    disabled)''.
+    Renamed 0 menu button label(s) from ''Quest Log''
+    to ''Journal''.
 
-    ___HUD: placed Prefab_UI_Tracker in ''Tracker'' (150px wide;
-    move that object to move the tracker).
-
-    Tracker: moved 2 old children under
-    ''Legacy UI (old, disabled)''.
-
-    ___HUD_M: placed Prefab_UI_Tracker_Mobile
-    in ''Tracker'' (172px wide; move that object to move the tracker).
-
-    Removed
-    the old QuestUI component (replaced by the Journal and HUD tracker).
-
-    Removed
-    the old QusetTracker component (replaced by the Journal and HUD tracker).
-
-    Removed
-    the old EventTracker component (replaced by the Journal and HUD tracker).
-
-    Renamed
-    1 menu button label(s) from ''Quest Log'' to ''Journal''.
-
-    Pointed PlayerUI''s
-    Quest Log First Selected at the Journal''s Quests tab (for controllers).
+    Pointed PlayerUI''s Quest Log First Selected at the Journal''s
+    Quests tab (for controllers).
 
     
 
-    Next:
-    open Prefab_Player and check the Journal and both trackers, then in Play Mode
-    accept a quest, open the Journal, click a tracked quest, and stand by a totem
-    event.
+    Next: open Prefab_Player and check
+    the Journal and both trackers, then in Play Mode accept a quest, open the Journal,
+    click a tracked quest, and stand by a totem event.
 
-    Quests not listed by any NPC have no Giver: set it on the Quest
-    asset if you want "Return to..." lines.
+    Quests not listed by
+    any NPC have no Giver: set it on the Quest asset if you want "Return to..." lines.
 
 '

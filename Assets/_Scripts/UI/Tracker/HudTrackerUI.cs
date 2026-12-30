@@ -31,14 +31,17 @@ public class HudTrackerUI : ThemedElement
     private readonly QuestJournalRules rules = new QuestJournalRules();
     private readonly List<TrackerEventEntryUI> eventEntries = new List<TrackerEventEntryUI>();
     private readonly List<TrackerQuestEntryUI> questEntries = new List<TrackerQuestEntryUI>();
+    private readonly HashSet<Quest> drawnQuests = new HashSet<Quest>();
 
     private Color textColor = Color.white;
     private Color quietColor = new Color(0.86f, 0.8f, 0.7f);
     private Color failColor = new Color(0.9f, 0.3f, 0.3f);
     private Color doneColor = new Color(0.5f, 0.5f, 0.5f);
+    private bool isFirstDrawPending;
 
     protected override void OnEnable()
     {
+        isFirstDrawPending = true; // Before base.OnEnable, whose theme pass would otherwise draw too soon.
         base.OnEnable();
         if (playerQuest != null) playerQuest.OnQuestStateChanged.AddListener(RefreshQuests);
         else Debug.LogError($"{name}: HudTrackerUI has no PlayerQuest.", this);
@@ -46,6 +49,14 @@ public class HudTrackerUI : ThemedElement
         else Debug.LogError($"{name}: HudTrackerUI has no QuestTracking.", this);
         if (nearbyEvents != null) nearbyEvents.Changed += RefreshEvents;
         else Debug.LogError($"{name}: HudTrackerUI has no NearbyEvents.", this);
+    }
+
+    // The first draw waits a frame, so every section and entry has run its own OnEnable first:
+    // their entrances then play in order, and empty sections can slide away cleanly.
+    private void Update()
+    {
+        if (!isFirstDrawPending) return;
+        isFirstDrawPending = false;
         RefreshEvents();
         RefreshQuests();
     }
@@ -71,6 +82,7 @@ public class HudTrackerUI : ThemedElement
 
     private void RefreshEvents()
     {
+        if (isFirstDrawPending) return;
         int count = 0;
         if (nearbyEvents != null)
         {
@@ -97,27 +109,39 @@ public class HudTrackerUI : ThemedElement
         if (eventSection != null) eventSection.SetCount(running);
     }
 
+    // Each quest keeps its own entry while it's tracked, so an untracked quest's own row slides away
+    // instead of every row below it changing text.
     private void RefreshQuests()
     {
-        if (!isActiveAndEnabled || playerQuest == null) return;
-        int count = 0;
+        if (!isActiveAndEnabled || isFirstDrawPending || playerQuest == null) return;
+        drawnQuests.Clear();
+        int lastSibling = -1;
         foreach (QuestProgress progress in playerQuest.activeQuests)
         {
             if (!rules.CanTrack(progress) || tracking == null || !tracking.IsTracked(progress.quest)) continue;
-            TrackerQuestEntryUI entry = GetQuestEntry(count++);
+            TrackerQuestEntryUI entry = GetQuestEntry(progress.quest);
             if (entry == null) break;
+            drawnQuests.Add(progress.quest);
+            lastSibling = KeepInOrder(entry.transform, lastSibling);
             DrawQuest(entry, progress);
         }
-        for (int i = count; i < questEntries.Count; i++)
+        foreach (TrackerQuestEntryUI entry in questEntries)
         {
-            if (questEntries[i].gameObject.activeSelf) questEntries[i].gameObject.SetActive(false);
+            if (entry.gameObject.activeSelf && !drawnQuests.Contains(entry.Quest)) entry.Leave();
         }
-        if (questSection != null) questSection.SetCount(count);
+        if (questSection != null) questSection.SetCount(drawnQuests.Count);
+    }
+
+    // Moves an entry only when it's above the previous one, so rows sliding away stay where they were.
+    private int KeepInOrder(Transform entry, int lastSibling)
+    {
+        if (entry.GetSiblingIndex() < lastSibling) entry.SetSiblingIndex(lastSibling);
+        return entry.GetSiblingIndex();
     }
 
     private void DrawQuest(TrackerQuestEntryUI entry, QuestProgress progress)
     {
-        entry.Begin(progress.quest, progress.quest.QuestName);
+        entry.Begin(progress.quest, progress.quest.QuestName, progress.state == QuestState.ReadyToTurnIn, completeColor);
         if (progress.state == QuestState.ReadyToTurnIn)
         {
             entry.AddLine(rules.GetTurnInLine(progress.quest), completeColor);
@@ -163,23 +187,40 @@ public class HudTrackerUI : ThemedElement
         return eventEntries[index];
     }
 
-    private TrackerQuestEntryUI GetQuestEntry(int index)
+    // The quest's own entry if it has one (even one sliding away), else a free one, else a new one.
+    private TrackerQuestEntryUI GetQuestEntry(Quest quest)
     {
-        while (questEntries.Count <= index)
+        TrackerQuestEntryUI free = null;
+        foreach (TrackerQuestEntryUI entry in questEntries)
         {
-            if (questTemplate == null || questArea == null)
+            if (!entry.gameObject.activeSelf)
             {
-                Debug.LogError($"{name}: HudTrackerUI is missing its quest template or area.", this);
-                return null;
+                if (free == null) free = entry;
             }
-            TrackerQuestEntryUI entry = Instantiate(questTemplate, questArea);
-            entry.Clicked += OpenInJournal;
-            entry.UntrackClicked += Untrack;
-            questEntries.Add(entry);
+            else if (entry.Quest == quest)
+            {
+                entry.Show();
+                return entry;
+            }
         }
-        TrackerQuestEntryUI pooled = questEntries[index];
-        if (!pooled.gameObject.activeSelf) pooled.gameObject.SetActive(true);
-        return pooled;
+        if (free == null) free = CreateQuestEntry();
+        if (free != null) free.Show();
+        return free;
+    }
+
+    private TrackerQuestEntryUI CreateQuestEntry()
+    {
+        if (questTemplate == null || questArea == null)
+        {
+            Debug.LogError($"{name}: HudTrackerUI is missing its quest template or area.", this);
+            return null;
+        }
+        TrackerQuestEntryUI entry = Instantiate(questTemplate, questArea);
+        entry.gameObject.SetActive(false);
+        entry.Clicked += OpenInJournal;
+        entry.UntrackClicked += Untrack;
+        questEntries.Add(entry);
+        return entry;
     }
 
     private string Format(string text) => richText != null ? richText.FormatQuest(text) : text;

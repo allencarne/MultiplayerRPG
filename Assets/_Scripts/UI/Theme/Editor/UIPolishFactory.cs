@@ -57,6 +57,32 @@ public class UIPolishFactory
         return appear;
     }
 
+    /// <summary>A fade-and-slide entrance for an object a layout group positions, such as a list row.</summary>
+    public UILayoutAppear AddLayoutAppear(GameObject target, Vector2 fromOffset, float duration, float siblingStagger)
+    {
+        if (!target.TryGetComponent(out CanvasGroup _)) target.AddComponent<CanvasGroup>();
+        if (!target.TryGetComponent(out UILayoutAppear appear)) appear = target.AddComponent<UILayoutAppear>();
+        SerializedObject fields = new SerializedObject(appear);
+        writer.SetVector2(fields, "fromOffset", fromOffset);
+        writer.SetFloat(fields, "duration", duration);
+        writer.SetFloat(fields, "siblingStagger", siblingStagger);
+        fields.ApplyModifiedPropertiesWithoutUndo();
+        Record(appear);
+        return appear;
+    }
+
+    /// <summary>A springy scale punch, flashing flashTarget's colour if one is given.</summary>
+    public UIPunch AddPunch(GameObject target, Graphic flashTarget, float strength)
+    {
+        if (!target.TryGetComponent(out UIPunch punch)) punch = target.AddComponent<UIPunch>();
+        SerializedObject fields = new SerializedObject(punch);
+        writer.SetObject(fields, "flashTarget", flashTarget);
+        writer.SetFloat(fields, "strength", strength);
+        fields.ApplyModifiedPropertiesWithoutUndo();
+        Record(punch);
+        return punch;
+    }
+
     public UIStaggerChildren AddStagger(GameObject target, float startDelay, float interval)
     {
         if (!target.TryGetComponent(out UIStaggerChildren stagger)) stagger = target.AddComponent<UIStaggerChildren>();

@@ -10,6 +10,8 @@ public class JournalGroupHeaderUI : MonoBehaviour
     [SerializeField] private TMP_Text label;
     [Tooltip("Shows - when the group is open and + when it's closed.")]
     [SerializeField] private TMP_Text chevron;
+    [Tooltip("Optional. Punches the chevron when the group opens or closes.")]
+    [SerializeField] private UIPunch chevronPunch;
 
     private JournalQuestGroup group;
 
@@ -22,7 +24,13 @@ public class JournalGroupHeaderUI : MonoBehaviour
             Debug.LogError($"{name}: JournalGroupHeaderUI is missing its button or label.", this);
             return;
         }
-        button.onClick.AddListener(() => Clicked?.Invoke(group));
+        button.onClick.AddListener(OnClicked);
+    }
+
+    private void OnClicked()
+    {
+        if (chevronPunch != null) chevronPunch.Play(1.5f);
+        Clicked?.Invoke(group);
     }
 
     public void Show(JournalQuestGroup shownGroup, string title, int count, bool isOpen)
