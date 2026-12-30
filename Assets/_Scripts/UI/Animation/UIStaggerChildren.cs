@@ -6,7 +6,10 @@ using UnityEngine;
 /// that are created at runtime (for example the customization options), because it waits until
 /// they exist before starting.
 /// </summary>
-/// <remarks>Only scale is animated, so it is safe inside layout groups.</remarks>
+/// <remarks>
+/// Only scale is animated, so it is safe inside layout groups. A child with an IStaggerReveal
+/// component (such as UIRevealParts) animates itself instead, for children too wide to pop whole.
+/// </remarks>
 public class UIStaggerChildren : MonoBehaviour
 {
     // Children made in another script's Start may appear a frame after this object is enabled.
@@ -21,6 +24,7 @@ public class UIStaggerChildren : MonoBehaviour
         new Keyframe(0f, 0f, 0f, 3.2f), new Keyframe(0.6f, 1.12f), new Keyframe(1f, 1f));
 
     private readonly List<Transform> children = new List<Transform>();
+    private readonly List<IStaggerReveal> reveals = new List<IStaggerReveal>();
     private int framesWaited;
     private bool isWaiting;
     private bool isPlaying;
@@ -37,7 +41,7 @@ public class UIStaggerChildren : MonoBehaviour
     {
         isWaiting = false;
         isPlaying = false;
-        SetScale(1f, children.Count);
+        SetAll(1f);
     }
 
     private void LateUpdate()
@@ -51,8 +55,7 @@ public class UIStaggerChildren : MonoBehaviour
         {
             float t = duration > 0f ? Mathf.Clamp01((elapsed - startDelay - interval * i) / duration) : 1f;
             if (t < 1f) isDone = false;
-            float scale = Mathf.LerpUnclamped(fromScale, 1f, curve.Evaluate(t));
-            if (children[i] != null) children[i].localScale = new Vector3(scale, scale, 1f);
+            SetProgress(i, t);
         }
         isPlaying = !isDone;
     }
@@ -66,23 +69,34 @@ public class UIStaggerChildren : MonoBehaviour
         isWaiting = false;
         isPlaying = children.Count > 0;
         elapsed = 0f;
-        SetScale(fromScale, children.Count);
+        SetAll(0f);
     }
 
     private void CollectChildren()
     {
         children.Clear();
+        reveals.Clear();
         foreach (Transform child in transform)
         {
-            if (child.gameObject.activeSelf) children.Add(child);
+            if (!child.gameObject.activeSelf) continue;
+            children.Add(child);
+            reveals.Add(child.TryGetComponent(out IStaggerReveal reveal) ? reveal : null);
         }
     }
 
-    private void SetScale(float scale, int count)
+    private void SetAll(float t)
     {
-        for (int i = 0; i < count; i++)
+        for (int i = 0; i < children.Count; i++) SetProgress(i, t);
+    }
+
+    private void SetProgress(int index, float t)
+    {
+        float motion = Mathf.LerpUnclamped(fromScale, 1f, curve.Evaluate(t));
+        if (reveals[index] != null)
         {
-            if (children[i] != null) children[i].localScale = new Vector3(scale, scale, 1f);
+            reveals[index].SetReveal(t, motion);
+            return;
         }
+        if (children[index] != null) children[index].localScale = new Vector3(motion, motion, 1f);
     }
 }

@@ -23,6 +23,8 @@ public class AttributePoints : MonoBehaviour
     [SerializeField] private Button resetButton;
     [Tooltip("Selected after applying, so a controller keeps a selection when the -/+ buttons hide.")]
     [SerializeField] private GameObject buttonToSelect;
+    [Tooltip("Pulses on the Apply button while points are assigned but not applied. Optional.")]
+    [SerializeField] private GameObject applyGlow;
 
     public UnityEvent OnStatsApplied;
 
@@ -114,5 +116,6 @@ public class AttributePoints : MonoBehaviour
         bool hasPending = allocation.TotalPending > 0;
         applyButton.interactable = hasPending;
         resetButton.interactable = hasPending;
+        if (applyGlow != null && applyGlow.activeSelf != hasPending) applyGlow.SetActive(hasPending);
     }
 }

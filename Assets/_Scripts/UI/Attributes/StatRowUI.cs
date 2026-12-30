@@ -5,8 +5,9 @@ using UnityEngine.UI;
 
 /// <summary>
 /// One stat in the Attribute panel: its icon, its name in the stat's colour, its value with a
-/// breakdown such as "4 (3 +1)", and -/+ buttons while there are attribute points to spend.
-/// Hovering or selecting the row shows the stat tooltip.
+/// breakdown such as "4 (3 +1)", and a glowing + while there are attribute points to spend.
+/// The - and the "+2" count appear beside it once points are assigned, so there's never an
+/// unexplained gap. Hovering or selecting the row shows the stat tooltip.
 /// </summary>
 /// <remarks>
 /// Looks come from the StatDefinition, so a new stat needs only a definition asset and a copy of
@@ -25,10 +26,14 @@ public class StatRowUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandle
     [SerializeField] private Button minusButton;
     [SerializeField] private Button plusButton;
     [SerializeField] private TMP_Text pendingText;
+    [Tooltip("Pulses on the + while points are left to spend. Optional.")]
+    [SerializeField] private GameObject plusGlow;
 
     [Header("Panel")]
     [SerializeField] private AttributePoints attributePoints;
     [SerializeField] private StatTooltip tooltip;
+
+    private const float ValueGap = 2f;
 
     private StatBreakdown breakdown;
     private float valueRestRight;
@@ -108,18 +113,48 @@ public class StatRowUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandle
     private void RefreshAllocation(StatValueFormatter formatter)
     {
         bool isShown = definition.CanSpendPoints && attributePoints != null && attributePoints.IsSpending;
-        if (allocationGroup.gameObject.activeSelf != isShown) allocationGroup.gameObject.SetActive(isShown);
-
-        // The value makes room for the buttons only while they're shown.
-        Vector2 offsetMax = valueText.rectTransform.offsetMax;
-        offsetMax.x = isShown ? valueRestRight - allocationGroup.rect.width : valueRestRight;
-        valueText.rectTransform.offsetMax = offsetMax;
-        if (!isShown) return;
+        SetActive(allocationGroup.gameObject, isShown);
+        if (!isShown)
+        {
+            SetValueRightInset(0f);
+            return;
+        }
 
         int pending = attributePoints.GetPending(definition.Stat);
-        pendingText.text = pending > 0 ? formatter.FormatIncrease(pending * definition.AmountPerPoint) : string.Empty;
-        minusButton.interactable = pending > 0;
-        plusButton.interactable = attributePoints.RemainingPoints > 0;
+        bool hasPending = pending > 0;
+        bool canAdd = attributePoints.RemainingPoints > 0;
+
+        if (!hasPending) MoveSelectionOffMinus(canAdd);
+        SetActive(minusButton.gameObject, hasPending);
+        SetActive(pendingText.gameObject, hasPending);
+        if (hasPending) pendingText.text = formatter.FormatIncrease(pending);
+
+        plusButton.interactable = canAdd;
+        if (plusGlow != null) SetActive(plusGlow, canAdd);
+
+        // The value makes room for only what's showing: the + alone, or the whole - +2 + group.
+        RectTransform plusRect = (RectTransform)plusButton.transform;
+        SetValueRightInset((hasPending ? allocationGroup.rect.width : plusRect.rect.width) + ValueGap);
+    }
+
+    private void SetValueRightInset(float inset)
+    {
+        Vector2 offsetMax = valueText.rectTransform.offsetMax;
+        offsetMax.x = valueRestRight - inset;
+        valueText.rectTransform.offsetMax = offsetMax;
+    }
+
+    // Hiding a selected button would leave a controller with nothing selected.
+    private void MoveSelectionOffMinus(bool canAdd)
+    {
+        EventSystem eventSystem = EventSystem.current;
+        if (eventSystem == null || eventSystem.currentSelectedGameObject != minusButton.gameObject) return;
+        eventSystem.SetSelectedGameObject(canAdd ? plusButton.gameObject : gameObject);
+    }
+
+    private void SetActive(GameObject target, bool isActive)
+    {
+        if (target.activeSelf != isActive) target.SetActive(isActive);
     }
 
     private void AddPoint() => attributePoints.AddPoint(definition);
@@ -129,7 +164,11 @@ public class StatRowUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandle
     private void UpdateTooltip()
     {
         if (tooltip == null) return;
-        if (isHovered || isSelected) tooltip.Show(this, definition, breakdown, (RectTransform)transform);
+        if (isHovered || isSelected)
+        {
+            int pending = attributePoints != null ? attributePoints.GetPending(definition.Stat) : 0;
+            tooltip.Show(this, definition, breakdown, pending, (RectTransform)transform);
+        }
         else tooltip.Hide(this);
     }
 

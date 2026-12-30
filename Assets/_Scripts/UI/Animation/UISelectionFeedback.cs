@@ -112,8 +112,19 @@ public class UISelectionFeedback : ThemedElement, IPointerEnterHandler, IPointer
 
     public void OnPointerEnter(PointerEventData eventData)
     {
-        if (!selectOnPointerEnter || !selectable.IsInteractable() || EventSystem.current == null) return;
-        EventSystem.current.SetSelectedGameObject(gameObject);
+        EventSystem eventSystem = EventSystem.current;
+        if (!selectOnPointerEnter || !selectable.IsInteractable() || eventSystem == null) return;
+        if (IsOwnChildSelected(eventSystem)) return;
+        eventSystem.SetSelectedGameObject(gameObject);
+    }
+
+    // Entering a child button from outside sends the enter to the child first, then to each parent.
+    // Without this, a parent (such as a stat row) would take the selection straight back from its own
+    // button, so the button turned yellow from hovering without getting its selected look.
+    private bool IsOwnChildSelected(EventSystem eventSystem)
+    {
+        GameObject selected = eventSystem.currentSelectedGameObject;
+        return selected != null && selected != gameObject && selected.transform.IsChildOf(transform);
     }
 
     // Controllers never send pointer exits, so their selection is unaffected.

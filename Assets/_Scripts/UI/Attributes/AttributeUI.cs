@@ -26,6 +26,8 @@ public class AttributeUI : MonoBehaviour
     [SerializeField] TextMeshProUGUI txt_PlayerClass;
     [SerializeField] Image img_classIcon;
     [SerializeField] TextMeshProUGUI txt_PlayerAP;
+    [Tooltip("Pulses the points text while there are points left to spend. Optional.")]
+    [SerializeField] UIPulse pointsPulse;
 
     [Header("Stats")]
     [SerializeField] StatRowUI[] rows = new StatRowUI[0];
@@ -90,9 +92,20 @@ public class AttributeUI : MonoBehaviour
 
         txt_PlayerLevel.SetText("Lv {0}", stats.PlayerLevel.Value);
 
+        RefreshPoints();
+    }
+
+    // "3 to spend" pulses until every point is assigned, then it says to press Apply (which glows).
+    private void RefreshPoints()
+    {
         bool hasPoints = attributePoints.IsSpending;
         if (txt_PlayerAP.gameObject.activeSelf != hasPoints) txt_PlayerAP.gameObject.SetActive(hasPoints);
-        if (hasPoints) txt_PlayerAP.SetText("{0} to spend", attributePoints.RemainingPoints);
+        if (!hasPoints) return;
+
+        int remaining = attributePoints.RemainingPoints;
+        if (remaining > 0) txt_PlayerAP.SetText("{0} to spend", remaining);
+        else txt_PlayerAP.SetText("Press Apply");
+        if (pointsPulse != null && pointsPulse.enabled != remaining > 0) pointsPulse.enabled = remaining > 0;
     }
 
     private Sprite GetClassIcon(PlayerStats.PlayerClass playerClass)

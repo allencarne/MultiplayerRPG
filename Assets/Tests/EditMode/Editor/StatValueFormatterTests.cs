@@ -50,4 +50,13 @@ public class StatValueFormatterTests
     {
         Assert.AreEqual("+1 per point", formatter.FormatPerPoint(1f));
     }
+
+    [Test]
+    public void FormatPerPoint_AddsWhatIsWaitingToApply()
+    {
+        string text = formatter.FormatPerPoint(5f, 2);
+
+        StringAssert.StartsWith("+5 per point\n", text);
+        StringAssert.Contains("+10 waiting to apply", text);
+    }
 }

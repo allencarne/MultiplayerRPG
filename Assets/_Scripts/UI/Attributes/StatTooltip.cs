@@ -57,7 +57,8 @@ public class StatTooltip : MonoBehaviour
         if (canvasGroup.alpha != target) canvasGroup.alpha = Mathf.MoveTowards(canvasGroup.alpha, target, FadeSpeed * Time.unscaledDeltaTime);
     }
 
-    public void Show(Object requester, StatDefinition definition, StatBreakdown breakdown, RectTransform row)
+    /// <param name="pendingPoints">Points assigned to this stat but not applied yet.</param>
+    public void Show(Object requester, StatDefinition definition, StatBreakdown breakdown, int pendingPoints, RectTransform row)
     {
         owner = requester;
 
@@ -67,7 +68,7 @@ public class StatTooltip : MonoBehaviour
         descriptionText.text = definition.Description;
         breakdownText.text = formatter.FormatBreakdown(breakdown, definition.ShowPercentModifiers);
         perPointText.gameObject.SetActive(definition.CanSpendPoints);
-        if (definition.CanSpendPoints) perPointText.text = formatter.FormatPerPoint(definition.AmountPerPoint);
+        if (definition.CanSpendPoints) perPointText.text = formatter.FormatPerPoint(definition.AmountPerPoint, pendingPoints);
 
         LayoutRebuilder.ForceRebuildLayoutImmediate(rect);
         PlaceBeside(row);

@@ -61,11 +61,19 @@ public class StatValueFormatter
     }
 
     /// <summary>"+1 per point".</summary>
-    public string FormatPerPoint(float amountPerPoint)
+    public string FormatPerPoint(float amountPerPoint) => FormatPerPoint(amountPerPoint, 0);
+
+    /// <summary>"+0.01 per point", plus "+0.02 waiting to apply" on a second line while points are pending.</summary>
+    public string FormatPerPoint(float amountPerPoint, int pendingPoints)
     {
         builder.Clear();
         AppendSigned(amountPerPoint);
         builder.Append(" per point");
+        if (pendingPoints <= 0) return builder.ToString();
+
+        builder.Append("\n<color=").Append(BuffColor).Append('>');
+        AppendSigned(amountPerPoint * pendingPoints);
+        builder.Append(" waiting to apply</color>");
         return builder.ToString();
     }
 
