@@ -23,6 +23,7 @@ public class BossEvent : NetworkBehaviour, ITotemEvent
 
         for (int i = 0; i < maxEnemies; i++) SpawnEnemy(player);
         totem.NetEventObjective.Value = $"{(spawnedEnemies.Count - enemyCount)}/{maxEnemies} Enemies";
+        totem.SetProgress(spawnedEnemies.Count - enemyCount, maxEnemies);
 
         particles.BorderClientRPC();
     }
@@ -76,12 +77,14 @@ public class BossEvent : NetworkBehaviour, ITotemEvent
     {
         enemyCount--;
         totem.NetEventObjective.Value = $"{(spawnedEnemies.Count - enemyCount)}/{maxEnemies} Enemies";
+        totem.SetProgress(spawnedEnemies.Count - enemyCount, maxEnemies);
     }
 
     public void DeathByNPC()
     {
         enemyCount--;
         totem.NetEventObjective.Value = $"{(spawnedEnemies.Count - enemyCount)}/{maxEnemies} Enemies";
+        totem.SetProgress(spawnedEnemies.Count - enemyCount, maxEnemies);
     }
 
     public void DespawnAllEnemies()

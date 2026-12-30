@@ -9,6 +9,9 @@ public class Quest : ScriptableObject
     public int LevelRequirment;
     [TextArea(3, 8)] public string Instructions;
     [TextArea(3, 8)] public string Deliver;
+    [Tooltip("The NPC who gives this quest and takes it back. The Journal and HUD tracker name them " +
+             "(\"Return to Chief Kahu\"). Optional: leave empty and they just say the quest is ready to turn in.")]
+    public NPCData Giver;
 
     [Header("Requirements")]
     public List<Quest> RequiredQuests;

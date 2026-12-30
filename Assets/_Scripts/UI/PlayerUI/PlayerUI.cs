@@ -115,6 +115,13 @@ public class PlayerUI : MonoBehaviour
         }
     }
 
+    /// <summary>Opens the Journal if it's closed, or brings it to the front. Unlike _QuestLogUI, never closes it.</summary>
+    public void OpenQuestLogUI()
+    {
+        if (!questLogPanel.activeSelf) _QuestLogUI();
+        else questLogPanel.transform.SetAsLastSibling();
+    }
+
     public void _SettingsUI()
     {
         GameObject topmostPanel = GetTopmostActivePanel();

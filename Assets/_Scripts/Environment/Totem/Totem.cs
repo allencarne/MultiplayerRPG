@@ -16,6 +16,23 @@ public class Totem : NetworkBehaviour, IInteractable
     public NetworkVariable<float> NetEventTime =
         new(writePerm: NetworkVariableWritePermission.Server);
 
+    // The event's progress as numbers, for the HUD tracker's progress bar. Written only by the server
+    // (through SetProgress), and only when it changes (an enemy dies, an item is collected).
+    public NetworkVariable<int> NetEventProgress =
+        new(writePerm: NetworkVariableWritePermission.Server);
+
+    public NetworkVariable<int> NetEventGoal =
+        new(writePerm: NetworkVariableWritePermission.Server);
+
+    /// <summary>Raised on every peer when this totem leaves the network, so trackers can drop it.</summary>
+    public event System.Action<Totem> Despawned;
+
+    /// <summary>True from the moment an event starts until the totem despawns, success or fail.</summary>
+    public bool IsEventRunning => NetEventGoal.Value > 0;
+
+    /// <summary>The event's full length in seconds, for the tracker's timer bar. The same on every peer.</summary>
+    public float EventDuration => eventTime;
+
     public string DisplayName => "Totem";
     public ITotemEvent CurrentEvent { get; private set; }
     public LayerMask obstacleLayerMask;
@@ -134,6 +151,20 @@ public class Totem : NetworkBehaviour, IInteractable
         CancelInvoke();
         OnEventFail?.Invoke();
         CurrentEvent?.EventFail();
+    }
+
+    /// <summary>Server only: sets the event's progress, such as 2 of 3 enemies defeated.</summary>
+    public void SetProgress(int current, int goal)
+    {
+        if (!IsServer) return;
+        NetEventProgress.Value = Mathf.Max(0, current);
+        NetEventGoal.Value = Mathf.Max(1, goal);
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        Despawned?.Invoke(this);
+        base.OnNetworkDespawn();
     }
 
     public void DespawnTotem()

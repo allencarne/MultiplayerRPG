@@ -1,37 +1,30 @@
 using Unity.Netcode;
 using UnityEngine;
 
+/// <summary>
+/// The area around an event totem. Tells a player's NearbyEvents when they walk in or out, so their
+/// HUD tracker can show the event. Runs on every peer for every player, which is harmless: only the
+/// local player's tracker is on screen.
+/// </summary>
 public class EventTrigger : NetworkBehaviour
 {
     [SerializeField] Totem totem;
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (!collision.CompareTag("Player")) return;
-
-        EventTracker tracker = collision.GetComponentInChildren<EventTracker>();
-        if (!tracker) return;
-        if (totem.CurrentEvent == null) return;
-
-        tracker.AddEvent(totem);
-        totem.NetEventObjective.OnValueChanged += tracker.NetworkObjectiveUpdated;
-        totem.NetEventTime.OnValueChanged += tracker.NetworkTimeUpdated;
-        totem.NetEventName.OnValueChanged += tracker.NetworkNameUpdated;
+        NearbyEvents nearby = FindNearbyEvents(collision);
+        if (nearby != null) nearby.Enter(totem);
     }
 
     private void OnTriggerExit2D(Collider2D collision)
     {
-        if (!collision.CompareTag("Player")) return;
+        NearbyEvents nearby = FindNearbyEvents(collision);
+        if (nearby != null) nearby.Leave(totem);
+    }
 
-        EventTracker tracker = collision.GetComponentInChildren<EventTracker>();
-        if (!tracker) return;
-        if (totem.CurrentEvent == null) return;
-
-        // Unbind callbacks
-        totem.NetEventObjective.OnValueChanged -= tracker.NetworkObjectiveUpdated;
-        totem.NetEventTime.OnValueChanged -= tracker.NetworkTimeUpdated;
-        totem.NetEventName.OnValueChanged -= tracker.NetworkNameUpdated;
-
-        tracker.RemoveEvent(totem);
+    private NearbyEvents FindNearbyEvents(Collider2D collision)
+    {
+        if (!collision.CompareTag("Player")) return null;
+        return collision.GetComponentInParent<NearbyEvents>();
     }
 }

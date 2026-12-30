@@ -24,6 +24,7 @@ public class CollectEvent : NetworkBehaviour, ITotemEvent
 
         for (int i = 0; i < maxCollectable; i++) SpawnCollectable();
         totem.NetEventObjective.Value = $"{(spawnedCollctables.Count - collectableCount)}/{maxCollectable} Collectables";
+        totem.SetProgress(spawnedCollctables.Count - collectableCount, maxCollectable);
 
         particles.BorderClientRPC();
     }
@@ -57,6 +58,7 @@ public class CollectEvent : NetworkBehaviour, ITotemEvent
     {
         collectableCount--;
         totem.NetEventObjective.Value = $"{(spawnedCollctables.Count - collectableCount)}/{maxCollectable} Collectables";
+        totem.SetProgress(spawnedCollctables.Count - collectableCount, maxCollectable);
         
         particles.CollectClientRPC(player.transform.position);
 
