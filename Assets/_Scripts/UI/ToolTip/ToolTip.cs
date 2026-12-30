@@ -14,6 +14,11 @@ public class ToolTip : MonoBehaviour
     [Header("Data")]
     InventorySlotData data;
     SkillData skillData;
+    // Plain text, for things that are neither items nor skills (such as a class).
+    bool hasText;
+    string textTitle;
+    string textBody;
+    Sprite textIcon;
 
     [Header("UI")]
     [SerializeField] GameObject tooltip;
@@ -44,19 +49,36 @@ public class ToolTip : MonoBehaviour
     {
         data = slotData;
         skillData = null;
+        hasText = false;
     }
 
     public void GetData(SkillData skill)
     {
         skillData = skill;
         data = null;
+        hasText = false;
+    }
+
+    public void GetData(string title, string body, Sprite icon)
+    {
+        textTitle = title;
+        textBody = body;
+        textIcon = icon;
+        hasText = true;
+        data = null;
+        skillData = null;
     }
 
     public void UpdateToolTip()
     {
-        if (data == null && skillData == null) return;
+        if (data == null && skillData == null && !hasText) return;
+        itemIcon.enabled = true;
 
-        if (data != null)
+        if (hasText)
+        {
+            ShowText();
+        }
+        else if (data != null)
         {
             // --- Item rendering ---
             // Sprite
@@ -130,6 +152,22 @@ public class ToolTip : MonoBehaviour
             // Icon color default
             itemIcon.color = Color.white;
         }
+    }
+
+    void ShowText()
+    {
+        itemIcon.sprite = textIcon;
+        itemIcon.enabled = textIcon != null;
+        itemIcon.color = Color.white;
+
+        Color box = Color.white;
+        box.a = 0.8f;
+        textBox.color = box;
+        itemBackground.enabled = false;
+        image_QualityBorder.color = Color.clear;
+
+        itemName_Text.text = $"<b>{textTitle}</b>";
+        itemInfo_Text.text = string.IsNullOrEmpty(textBody) ? string.Empty : palette.Format(textBody.Trim());
     }
 
     string FormatNameWithRarity(string name, ItemRarity rarity)

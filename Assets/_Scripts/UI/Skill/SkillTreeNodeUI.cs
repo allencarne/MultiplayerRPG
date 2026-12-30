@@ -25,6 +25,7 @@ public class SkillTreeNodeUI : ThemedElement, IPointerEnterHandler, IPointerExit
     private Color normalColor = Color.white;
     private Color quietColor = new Color(0.6f, 0.6f, 0.6f);
     private Color lockedColor = new Color(0.35f, 0.35f, 0.35f);
+    private bool showsOwnLevel;
 
     public event Action<SkillTreeNodeUI> Hovered;
     public event Action<SkillTreeNodeUI> Unhovered;
@@ -69,7 +70,11 @@ public class SkillTreeNodeUI : ThemedElement, IPointerEnterHandler, IPointerExit
         ApplyState();
     }
 
-    public void SetContent(NodeKind kind, int group, int option, SkillData data, int unlockLevel, bool isSingleTalent, Sprite frameSprite)
+    /// <param name="showsOwnLevel">
+    /// Write the unlock level on the node while it's locked. Only needed when it differs from the
+    /// level written under its column.
+    /// </param>
+    public void SetContent(NodeKind kind, int group, int option, SkillData data, int unlockLevel, bool isSingleTalent, Sprite frameSprite, bool showsOwnLevel)
     {
         Kind = kind;
         Group = group;
@@ -77,6 +82,7 @@ public class SkillTreeNodeUI : ThemedElement, IPointerEnterHandler, IPointerExit
         Data = data;
         UnlockLevel = unlockLevel;
         IsSingleTalent = isSingleTalent;
+        this.showsOwnLevel = showsOwnLevel;
         if (!IsReady) return;
 
         if (frameSprite != null)
@@ -122,9 +128,10 @@ public class SkillTreeNodeUI : ThemedElement, IPointerEnterHandler, IPointerExit
         icon.color = GetIconColor();
 
         if (levelText == null) return;
-        bool showsLevel = (State == SkillNodeState.Locked || State == SkillNodeState.Preview) && Kind != NodeKind.Emblem;
-        levelText.gameObject.SetActive(showsLevel);
-        if (showsLevel) levelText.text = Option < 0 || UnlockLevel == int.MaxValue ? "-" : UnlockLevel.ToString();
+        bool showsLevel = showsOwnLevel && (State == SkillNodeState.Locked || State == SkillNodeState.Preview)
+            && Option >= 0 && UnlockLevel != int.MaxValue;
+        if (levelText.gameObject.activeSelf != showsLevel) levelText.gameObject.SetActive(showsLevel);
+        if (showsLevel) levelText.text = UnlockLevel.ToString();
     }
 
     private Color GetFrameColor() => State switch

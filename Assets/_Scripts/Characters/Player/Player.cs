@@ -110,6 +110,15 @@ public class Player : NetworkBehaviour
         toolTip.UpdateToolTip();
     }
 
+    /// <summary>A tooltip with just a title, text and optional icon, for things that aren't items or skills.</summary>
+    public void ShowTextToolTip(string title, string body, Sprite icon)
+    {
+        toolTipPanel.SetActive(true);
+        toolTipPanel.transform.SetAsLastSibling();
+        toolTip.GetData(title, body, icon);
+        toolTip.UpdateToolTip();
+    }
+
     public void HideToolTip()
     {
         toolTipPanel.SetActive(false);

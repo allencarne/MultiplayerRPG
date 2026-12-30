@@ -19,5 +19,13 @@ public class SkillPanelMigrationEditor : Editor
         {
             EditorApplication.delayCall += () => { migration.Run(); Repaint(); };
         }
+
+        EditorGUILayout.Space();
+        EditorGUILayout.HelpBox("Rebuild deletes the Skill Panel's Window and builds it again with the current layout. " +
+            "Anything changed by hand inside the Window is lost; the Legacy UI object is kept.", MessageType.None);
+        if (GUILayout.Button("Rebuild Panel Layout", GUILayout.Height(24f)))
+        {
+            EditorApplication.delayCall += () => { migration.RebuildPanel(); Repaint(); };
+        }
     }
 }

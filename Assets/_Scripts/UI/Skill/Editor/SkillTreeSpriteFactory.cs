@@ -3,29 +3,25 @@ using UnityEditor;
 using UnityEngine;
 
 /// <summary>
-/// One-time. Draws the Skill panel's pixel-art frames (a hexagon for single talents, an octagon for
-/// the class emblem) as white PNGs with a grey inside, so the node script can tint them by state.
+/// One-time. Draws the Skill panel's pixel-art hexagon frame for single talents as a white PNG with a
+/// grey inside, so the node script can tint it by state.
 /// Keeps existing files, so hand-drawn replacements survive a second run.
 /// </summary>
 public class SkillTreeSpriteFactory
 {
     public const string Folder = "Assets/Art/UI/SkillTree";
     public const string HexPath = Folder + "/Spr_SkillTree_Hex.png";
-    public const string EmblemPath = Folder + "/Spr_SkillTree_Emblem.png";
 
     private const int HexSize = 16;
-    private const int EmblemSize = 32;
     private readonly Color clear = new Color(1f, 1f, 1f, 0f);
     private readonly Color inside = new Color(0.22f, 0.22f, 0.22f, 1f);
 
     public Sprite Hex { get; private set; }
-    public Sprite Emblem { get; private set; }
 
     public void CreateOrLoad(System.Text.StringBuilder report)
     {
         EnsureFolder();
         Hex = CreateOrLoad(HexPath, HexSize, 1f, IsInsideHex, report);
-        Emblem = CreateOrLoad(EmblemPath, EmblemSize, 2f, IsInsideOctagon, report);
     }
 
     private delegate bool ShapeTest(float x, float y, float radius);
@@ -71,13 +67,6 @@ public class SkillTreeSpriteFactory
         float ay = Mathf.Abs(dy);
         float halfWidth = radius * 0.9f;
         return ax <= halfWidth && ay <= radius - ax * 0.5f;
-    }
-
-    private bool IsInsideOctagon(float dx, float dy, float radius)
-    {
-        float ax = Mathf.Abs(dx);
-        float ay = Mathf.Abs(dy);
-        return ax <= radius && ay <= radius && ax + ay <= radius * 1.42f;
     }
 
     private void ConfigureImporter(string path)

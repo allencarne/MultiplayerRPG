@@ -7,8 +7,8 @@ using UnityEngine.Events;
 /// <summary>
 /// The Skill panel: a tab per class, the class's skills along the top (pick one per slot) and its
 /// talent line along the bottom. Any class can be viewed; only the player's own can be changed.
-/// Picks go to PlayerSkillLoadout, which asks the server. The strip at the bottom describes
-/// whatever is hovered or selected.
+/// Picks go to PlayerSkillLoadout, which asks the server. Hovering a node shows the regular
+/// tooltip.
 /// </summary>
 /// <remarks>
 /// Remembers the level the panel was last closed at, so options unlocked since then glow as new.
@@ -21,6 +21,8 @@ public class SkillPanelUI : MonoBehaviour
     [Header("Player")]
     [SerializeField] PlayerSkillLoadout loadout;
     [SerializeField] PlayerStats stats;
+    [Tooltip("Shows the tooltips.")]
+    [SerializeField] Player player;
 
     [Header("Parts")]
     [Tooltip("Inactive tab copied once per class in the catalog.")]
@@ -28,11 +30,9 @@ public class SkillPanelUI : MonoBehaviour
     [SerializeField] RectTransform tabRow;
     [SerializeField] SkillRowView skillRow;
     [SerializeField] TalentLineView talentLine;
-
-    [Header("Info Strip")]
-    [SerializeField] TMP_Text infoTitle;
-    [SerializeField] TMP_Text infoStatus;
-    [SerializeField] TMP_Text infoDescription;
+    [Tooltip("A short line that says why a pick was refused, e.g. during combat. Hidden otherwise.")]
+    [SerializeField] TMP_Text noticeText;
+    [SerializeField, Min(0.5f)] float noticeSeconds = 2.5f;
 
     // Kept public and named as before: PlayerEffects listens to it for the power-up effect.
     [HideInInspector] public UnityEvent OnSkillSelected;
@@ -42,13 +42,15 @@ public class SkillPanelUI : MonoBehaviour
 
     readonly SkillNodeDescriber describer = new SkillNodeDescriber();
     readonly List<ClassTabUI> tabs = new List<ClassTabUI>();
+    SkillTreeViewData view;
     SkillTreeNodeStates states;
     ClassDefinition viewedClass;
-    ClassDefinition shownClass;
-    bool isOwnView;
     SkillTreeNodeUI hoveredNode;
     int seenLevel = -1;
     bool isAwaitingPick;
+    SkillTreeNodeUI.NodeKind pendingKind;
+    int pendingGroup;
+    float noticeHideTime;
     bool isReady;
 
     /// <summary>True if anything in the player's own class unlocked since the panel was last closed.</summary>
@@ -70,8 +72,10 @@ public class SkillPanelUI : MonoBehaviour
             Debug.LogError($"{name}: SkillPanelUI is missing its loadout, stats, tab template, tab row, skill row or talent line.", this);
             return;
         }
+        if (player == null) Debug.LogWarning($"{name}: SkillPanelUI has no Player, so it can't show tooltips.", this);
 
         states = new SkillTreeNodeStates(loadout.Rules);
+        view = new SkillTreeViewData(states);
         CreateTabs();
         skillRow.NodeHovered += HandleNodeHovered;
         skillRow.NodeUnhovered += HandleNodeUnhovered;
@@ -90,6 +94,7 @@ public class SkillPanelUI : MonoBehaviour
 
         viewedClass = loadout.CurrentClass;
         hoveredNode = null;
+        HideNotice();
         Refresh();
     }
 
@@ -100,7 +105,15 @@ public class SkillPanelUI : MonoBehaviour
         loadout.PickRefused -= HandlePickRefused;
         stats.PlayerLevel.OnValueChanged -= HandleLevelChanged;
         isAwaitingPick = false;
+        if (hoveredNode != null) HideTooltip();
+        hoveredNode = null;
+        view.ClearSettled();
         MarkSeen();
+    }
+
+    void Update()
+    {
+        if (noticeText != null && noticeText.gameObject.activeSelf && Time.unscaledTime >= noticeHideTime) HideNotice();
     }
 
     void CreateTabs()
@@ -121,65 +134,68 @@ public class SkillPanelUI : MonoBehaviour
     void Refresh()
     {
         ClassDefinition own = loadout.CurrentClass;
-        shownClass = viewedClass != null ? viewedClass : own;
-        if (shownClass == null)
-        {
-            ShowInfo("Skills", "Loading your class...", string.Empty);
-            return;
-        }
+        ClassDefinition shown = viewedClass != null ? viewedClass : own;
+        if (shown == null) return;
 
-        isOwnView = shownClass == own;
         int level = loadout.Level;
         int seen = TryGetSeenLevel(out int saved) ? saved : level;
-        skillRow.Show(shownClass, loadout.Loadout, level, seen, isOwnView, states);
-        talentLine.Show(shownClass, loadout.Loadout, level, seen, isOwnView, states);
+        view.Set(shown, loadout.Loadout, level, seen, shown == own);
+        skillRow.Show(view);
+        talentLine.Show(view);
+        foreach (ClassTabUI tab in tabs) tab.SetState(tab.Definition == shown, tab.Definition == own);
 
-        foreach (ClassTabUI tab in tabs) tab.SetState(tab.Definition == shownClass, tab.Definition == own);
-
-        if (hoveredNode != null && hoveredNode.isActiveAndEnabled) ShowNodeInfo(hoveredNode);
-        else ShowClassInfo();
+        if (hoveredNode != null && hoveredNode.isActiveAndEnabled) ShowTooltip(hoveredNode);
     }
 
     void HandleTabClicked(ClassDefinition definition)
     {
         viewedClass = definition;
-        hoveredNode = null;
         Refresh();
     }
 
     void HandleNodeHovered(SkillTreeNodeUI node)
     {
         hoveredNode = node;
-        ShowNodeInfo(node);
+        ShowTooltip(node);
     }
 
     void HandleNodeUnhovered(SkillTreeNodeUI node)
     {
         if (hoveredNode != node) return;
         hoveredNode = null;
-        if (shownClass != null) ShowClassInfo();
+        HideTooltip();
     }
 
     void HandleNodeClicked(SkillTreeNodeUI node)
     {
-        if (node.Kind == SkillTreeNodeUI.NodeKind.Emblem) return;
-        if (!isOwnView)
+        if (node.Kind == SkillTreeNodeUI.NodeKind.Emblem || node.Option < 0) return;
+        if (!view.IsOwnClass)
         {
-            SetStatus("Preview only: this isn't your class.");
+            ShowNotice("Preview only: this isn't your class.");
+            return;
+        }
+        if (node.State == SkillNodeState.Locked)
+        {
+            ShowNotice($"Unlocks at level {node.UnlockLevel}.");
             return;
         }
         if (!states.CanPick(node.State)) return;
 
         isAwaitingPick = true;
+        pendingKind = node.Kind;
+        pendingGroup = node.Group;
         if (node.Kind == SkillTreeNodeUI.NodeKind.Skill) loadout.RequestSkillChoice((ActiveSkillData.SkillType)node.Group, node.Option);
         else loadout.RequestTalentChoice(node.Group, node.Option);
     }
 
+    // A confirmed pick settles its slot, which stops the rest of that slot glowing.
     void HandleLoadoutChanged()
     {
         if (isAwaitingPick)
         {
             isAwaitingPick = false;
+            if (pendingKind == SkillTreeNodeUI.NodeKind.Skill) view.SettleSkillSlot(pendingGroup);
+            else view.SettleTalentNode(pendingGroup);
             OnSkillSelected?.Invoke();
         }
         Refresh();
@@ -188,44 +204,49 @@ public class SkillPanelUI : MonoBehaviour
     void HandlePickRefused(string reason)
     {
         isAwaitingPick = false;
-        SetStatus(reason);
+        ShowNotice(reason);
     }
 
     void HandleLevelChanged(int oldLevel, int newLevel) => Refresh();
 
-    void ShowClassInfo()
+    void ShowTooltip(SkillTreeNodeUI node)
     {
-        ShowInfo(shownClass.DisplayName, describer.GetClassStatus(shownClass, isOwnView), shownClass.Description);
-    }
-
-    void ShowNodeInfo(SkillTreeNodeUI node)
-    {
+        if (player == null || view.Shown == null) return;
         if (node.Kind == SkillTreeNodeUI.NodeKind.Emblem)
         {
-            ShowClassInfo();
-            return;
+            player.ShowTextToolTip(view.Shown.DisplayName, describer.GetClassBody(view.Shown, view.IsOwnClass), view.Shown.Icon);
         }
-        if (node.Option < 0)
+        else if (node.Option < 0)
         {
             string slotName = skillRow.GetSlotName(node.Group);
-            ShowInfo($"No {slotName} skill", describer.GetEmptySlotStatus(shownClass, slotName), string.Empty);
-            return;
+            player.ShowTextToolTip(describer.GetEmptySlotTitle(slotName), describer.GetEmptySlotBody(view.Shown, slotName), null);
         }
-
-        string title = node.Data != null ? node.Data.Name : "Missing skill";
-        ShowInfo(title, describer.GetStatus(node.Kind, node.State, node.UnlockLevel, node.IsSingleTalent), describer.GetDescription(node.Data));
+        else if (node.Data != null)
+        {
+            player.ShowSkillToolTip(node.Data);
+        }
+        else
+        {
+            HideTooltip();
+        }
     }
 
-    void ShowInfo(string title, string status, string description)
+    void HideTooltip()
     {
-        if (infoTitle != null) infoTitle.text = title;
-        SetStatus(status);
-        if (infoDescription != null) infoDescription.text = description;
+        if (player != null) player.HideToolTip();
     }
 
-    void SetStatus(string status)
+    void ShowNotice(string message)
     {
-        if (infoStatus != null) infoStatus.text = status;
+        if (noticeText == null) return;
+        noticeText.text = message;
+        noticeText.gameObject.SetActive(true);
+        noticeHideTime = Time.unscaledTime + noticeSeconds;
+    }
+
+    void HideNotice()
+    {
+        if (noticeText != null && noticeText.gameObject.activeSelf) noticeText.gameObject.SetActive(false);
     }
 
     // The seen level is per character, and starts at the current level the first time, so an

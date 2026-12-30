@@ -7,8 +7,8 @@ using UnityEngine.UI;
 
 /// <summary>
 /// One-time. Builds the new Skill panel inside the player prefab's old "Skill Panel" object: a kit
-/// window with class tabs, the skill row, the talent line and an info strip. The old children are
-/// moved under a disabled "Legacy UI" object, not deleted.
+/// window with class tabs, a Skills section and a Talents section. The old children are moved under
+/// a disabled "Legacy UI" object, not deleted. Run again after deleting the Window to rebuild it.
 /// </summary>
 public class SkillPanelBuilder
 {
@@ -16,15 +16,19 @@ public class SkillPanelBuilder
     public const string WindowObjectName = "Window";
 
     private const float PanelWidth = 272f;
-    private const float PanelHeight = 216f;
+    private const float PanelHeight = 194f;
     private const float ContentWidth = 264f;
-    private const float SkillRowY = 17f;
-    private const float TalentLineY = 88f;
-    private const float InfoY = 160f;
+    private const float SkillSectionY = 17f;
+    private const float TalentSectionY = 96f;
+    private const float SectionHeight = 76f;
+    private const float CenterY = 38f;
+    private const float LevelLabelY = 66f;
     private const float FirstColumnX = 58f;
     private const float ColumnSpacing = 36f;
+    private const float OptionSpacing = 18f;
     private const float NodeSize = 16f;
     private const float EmblemSize = 32f;
+    private const float EmblemLeft = 2f;
 
     private readonly UIThemeSettings settings;
     private readonly UITheme theme;
@@ -41,11 +45,13 @@ public class SkillPanelBuilder
         polish = new UIPolishFactory(settings, theme, writer);
     }
 
-    public string FindMissingKitPrefab() => kit.FindMissingKitPrefab(UIKitPrefabFactory.WindowName, UIKitPrefabFactory.TextName,
-        UIKitPrefabFactory.TextSmallName, UIKitPrefabFactory.ButtonName, UIKitPrefabFactory.PanelInsetName, UIKitPrefabFactory.DividerName);
+    private Sprite SquareFrame => theme.GetImageStyle(UIImageRole.Slot).Sprite;
+
+    public string FindMissingKitPrefab() => kit.FindMissingKitPrefab(UIKitPrefabFactory.WindowName,
+        UIKitPrefabFactory.TextSmallName, UIKitPrefabFactory.ButtonName, UIKitPrefabFactory.DividerName);
 
     /// <returns>The class emblem, the panel's first selected element for controllers.</returns>
-    public GameObject Build(SkillPanelUI panel, PlayerSkillLoadout loadout, PlayerStats stats, Sprite hexSprite, Sprite emblemSprite, StringBuilder report)
+    public GameObject Build(SkillPanelUI panel, PlayerSkillLoadout loadout, PlayerStats stats, Player player, Sprite hexSprite, StringBuilder report)
     {
         Button oldClose = FindComponent<Button>(panel.transform, "_CloseButton");
         DragUI oldDrag = panel.GetComponentInChildren<DragUI>(true);
@@ -56,39 +62,44 @@ public class SkillPanelBuilder
         Transform templates = kit.Empty("Templates (copied at runtime)", content).transform;
         templates.gameObject.SetActive(false);
 
-        SkillTreeNodeUI nodeTemplate = BuildNode(templates, "Node Template", NodeSize, theme.GetImageStyle(UIImageRole.Slot).Sprite, true);
+        SkillTreeNodeUI nodeTemplate = BuildNode(templates, "Node Template", NodeSize, SquareFrame, true);
         ClassTabUI tabTemplate = BuildTabTemplate(templates);
         SkillTreeConnector connectorTemplate = BuildConnectorTemplate(templates);
+        TMP_Text levelTemplate = BuildLevelLabelTemplate(templates);
+        ColumnTemplates columnTemplates = new ColumnTemplates(nodeTemplate, connectorTemplate, levelTemplate);
 
         RectTransform tabRow = BuildTabRow(content);
         AddDivider(content, 15f);
-        SkillRowView skillRow = BuildSkillRow(content, nodeTemplate);
-        AddDivider(content, TalentLineY - 3f);
-        TalentLineView talentLine = BuildTalentLine(content, nodeTemplate, connectorTemplate, hexSprite, emblemSprite);
-        AddDivider(content, InfoY - 2f);
-        (TMP_Text title, TMP_Text status, TMP_Text description) = BuildInfoStrip(content);
+        SkillRowView skillRow = BuildSkillSection(content, columnTemplates);
+        AddDivider(content, TalentSectionY - 2f);
+        (TalentLineView talentLine, TMP_Text notice) = BuildTalentSection(content, columnTemplates, hexSprite);
 
         SerializedObject fields = new SerializedObject(panel);
         writer.SetObject(fields, "loadout", loadout);
         writer.SetObject(fields, "stats", stats);
+        writer.SetObject(fields, "player", player);
         writer.SetObject(fields, "tabTemplate", tabTemplate);
         writer.SetObject(fields, "tabRow", tabRow);
         writer.SetObject(fields, "skillRow", skillRow);
         writer.SetObject(fields, "talentLine", talentLine);
-        writer.SetObject(fields, "infoTitle", title);
-        writer.SetObject(fields, "infoStatus", status);
-        writer.SetObject(fields, "infoDescription", description);
+        writer.SetObject(fields, "noticeText", notice);
         fields.ApplyModifiedPropertiesWithoutUndo();
-        report.AppendLine("Built the new Skill panel and wired SkillPanelUI.");
+        if (player == null) report.AppendLine("WARNING: no Player found: set SkillPanelUI's Player by hand, or tooltips won't show.");
+        report.AppendLine("Built the Skill panel and wired SkillPanelUI.");
         return talentLine.Emblem.gameObject;
     }
 
     private void MoveChildrenToLegacy(Transform panel, StringBuilder report)
     {
+        Transform legacy = panel.Find(LegacyName);
         List<Transform> children = new List<Transform>();
-        foreach (Transform child in panel) children.Add(child);
+        foreach (Transform child in panel)
+        {
+            if (child != legacy) children.Add(child);
+        }
+        if (children.Count == 0) return;
 
-        Transform legacy = kit.Empty(LegacyName, panel).transform;
+        if (legacy == null) legacy = kit.Empty(LegacyName, panel).transform;
         foreach (Transform child in children) child.SetParent(legacy, true);
         legacy.gameObject.SetActive(false);
         report.AppendLine($"Moved {children.Count} old children under '{LegacyName}'.");
@@ -201,91 +212,105 @@ public class SkillPanelBuilder
         return tabUI;
     }
 
-    private SkillRowView BuildSkillRow(RectTransform content, SkillTreeNodeUI nodeTemplate)
+    private SkillRowView BuildSkillSection(RectTransform content, ColumnTemplates templates)
     {
-        GameObject row = kit.Empty("Skill Row", content);
-        kit.PlaceTopLeft(row.transform, 0f, SkillRowY, ContentWidth, 66f);
-        TMP_Text rowLabel = kit.Text(UIKitPrefabFactory.TextSmallName, row.transform, "Row Label", "Skills", UITextStyleRole.Small, UITextColorRole.Secondary, TextAlignmentOptions.Left);
-        kit.PlaceTopLeft(rowLabel, 4f, 32f, 36f, 9f);
+        GameObject section = kit.Empty("Skills", content);
+        kit.PlaceTopLeft(section.transform, 0f, SkillSectionY, ContentWidth, SectionHeight);
+        AddSectionHeader(section.transform, "Skills");
+        SkillTreeColumnLine line = AddColumnLine(section, templates);
 
         int slotCount = System.Enum.GetValues(typeof(ActiveSkillData.SkillType)).Length;
         Object[] labels = new Object[slotCount];
         for (int slot = 0; slot < slotCount; slot++)
         {
-            TMP_Text label = kit.Text(UIKitPrefabFactory.TextSmallName, row.transform, $"Slot Label {(ActiveSkillData.SkillType)slot}",
+            TMP_Text label = kit.Text(UIKitPrefabFactory.TextSmallName, section.transform, $"Slot Label {(ActiveSkillData.SkillType)slot}",
                 ((ActiveSkillData.SkillType)slot).ToString(), UITextStyleRole.Small, UITextColorRole.Secondary, TextAlignmentOptions.Center);
-            kit.PlaceTopLeft(label, FirstColumnX + slot * ColumnSpacing - 17f, 0f, 34f, 9f);
+            kit.PlaceTopLeft(label, FirstColumnX + slot * ColumnSpacing - 17f, 1f, 34f, 9f);
             labels[slot] = label;
         }
 
-        SkillRowView view = row.AddComponent<SkillRowView>();
+        SkillRowView view = section.AddComponent<SkillRowView>();
         SerializedObject fields = new SerializedObject(view);
-        writer.SetObject(fields, "nodeTemplate", nodeTemplate);
-        writer.SetObject(fields, "nodeArea", row.transform);
+        writer.SetObject(fields, "line", line);
         writer.SetObjectArray(fields, "slotLabels", labels);
         writer.SetFloat(fields, "firstColumnX", FirstColumnX);
         writer.SetFloat(fields, "columnSpacing", ColumnSpacing);
-        writer.SetFloat(fields, "firstRowY", 19f);
-        writer.SetFloat(fields, "rowSpacing", 18f);
         fields.ApplyModifiedPropertiesWithoutUndo();
         return view;
     }
 
-    private TalentLineView BuildTalentLine(RectTransform content, SkillTreeNodeUI nodeTemplate, SkillTreeConnector connectorTemplate, Sprite hexSprite, Sprite emblemSprite)
+    private (TalentLineView view, TMP_Text notice) BuildTalentSection(RectTransform content, ColumnTemplates templates, Sprite hexSprite)
     {
-        GameObject line = kit.Empty("Talent Line", content);
-        kit.PlaceTopLeft(line.transform, 0f, TalentLineY, ContentWidth, 68f);
+        GameObject section = kit.Empty("Talents", content);
+        kit.PlaceTopLeft(section.transform, 0f, TalentSectionY, ContentWidth, SectionHeight);
+        AddSectionHeader(section.transform, "Talents");
+        SkillTreeColumnLine line = AddColumnLine(section, templates);
 
-        GameObject connectorArea = kit.Empty("Lines", line.transform);
-        kit.Stretch(connectorArea.transform, 0f, 0f, 0f, 0f);
-        GameObject nodeArea = kit.Empty("Talents", line.transform);
-        kit.Stretch(nodeArea.transform, 0f, 0f, 0f, 0f);
+        SkillTreeNodeUI emblem = BuildNode(section.transform, "Class Emblem", EmblemSize, SquareFrame, false);
+        kit.PlaceTopLeft(emblem.transform, EmblemLeft, CenterY - EmblemSize * 0.5f, EmblemSize, EmblemSize);
 
-        SkillTreeNodeUI emblem = BuildNode(line.transform, "Class Emblem", EmblemSize, emblemSprite, false);
-        kit.PlaceTopLeft(emblem.transform, 2f, 17f, EmblemSize, EmblemSize);
-
-        TMP_Text endCap = kit.Text(UIKitPrefabFactory.TextSmallName, line.transform, "Next Class", "Choose a class\nat level 10",
+        TMP_Text endCap = kit.Text(UIKitPrefabFactory.TextSmallName, section.transform, "Next Class", "Choose a class\nat level 10",
             UITextStyleRole.Small, UITextColorRole.Secondary, TextAlignmentOptions.Left);
-        kit.PlaceTopLeft(endCap, 110f, 25f, 90f, 18f);
+        kit.PlaceTopLeft(endCap, 110f, CenterY - 9f, 90f, 18f);
 
-        TalentLineView view = line.AddComponent<TalentLineView>();
+        // Shares the header line with "Talents", which leaves the rest of that line free.
+        TMP_Text notice = kit.Text(UIKitPrefabFactory.TextSmallName, section.transform, "Notice", string.Empty,
+            UITextStyleRole.Small, UITextColorRole.Warning, TextAlignmentOptions.Right);
+        kit.PlaceTopRight(notice, 4f, 1f, 200f, 9f);
+        notice.gameObject.SetActive(false);
+
+        TalentLineView view = section.AddComponent<TalentLineView>();
         SerializedObject fields = new SerializedObject(view);
         writer.SetObject(fields, "emblem", emblem);
-        writer.SetObject(fields, "nodeTemplate", nodeTemplate);
-        writer.SetObject(fields, "nodeArea", nodeArea.transform);
-        writer.SetObject(fields, "connectorTemplate", connectorTemplate);
-        writer.SetObject(fields, "connectorArea", connectorArea.transform);
+        writer.SetObject(fields, "line", line);
         writer.SetObject(fields, "endCapText", endCap);
         writer.SetObject(fields, "singleFrame", hexSprite);
-        writer.SetObject(fields, "choiceFrame", theme.GetImageStyle(UIImageRole.Slot).Sprite);
-        writer.SetFloat(fields, "emblemX", 2f + EmblemSize * 0.5f);
+        writer.SetObject(fields, "choiceFrame", SquareFrame);
+        writer.SetFloat(fields, "emblemX", EmblemLeft + EmblemSize * 0.5f);
         writer.SetFloat(fields, "emblemHalfWidth", EmblemSize * 0.5f);
-        writer.SetFloat(fields, "centerY", 33f);
         writer.SetFloat(fields, "firstColumnX", FirstColumnX);
         writer.SetFloat(fields, "lastColumnX", FirstColumnX + 5f * ColumnSpacing);
         writer.SetFloat(fields, "maxColumnSpacing", ColumnSpacing);
-        writer.SetFloat(fields, "optionSpacing", 18f);
-        writer.SetFloat(fields, "nodeHalfWidth", NodeSize * 0.5f);
         fields.ApplyModifiedPropertiesWithoutUndo();
-        return view;
+        return (view, notice);
     }
 
-    private (TMP_Text title, TMP_Text status, TMP_Text description) BuildInfoStrip(RectTransform content)
+    private void AddSectionHeader(Transform section, string title)
     {
-        GameObject strip = kit.Kit(UIKitPrefabFactory.PanelInsetName, content, "Info");
-        kit.PlaceTopLeft(strip.transform, 0f, InfoY, ContentWidth, 34f);
+        TMP_Text header = kit.Text(UIKitPrefabFactory.TextSmallName, section, "Header", title,
+            UITextStyleRole.Small, UITextColorRole.Accent, TextAlignmentOptions.Left);
+        kit.PlaceTopLeft(header, 4f, 1f, 40f, 9f);
+    }
 
-        TMP_Text title = kit.Text(UIKitPrefabFactory.TextName, strip.transform, "Name", "Skills", UITextStyleRole.Body, UITextColorRole.Accent, TextAlignmentOptions.TopLeft);
-        kit.PlaceTopLeft(title, 4f, 2f, 150f, 11f);
-        TMP_Text status = kit.Text(UIKitPrefabFactory.TextSmallName, strip.transform, "Status", string.Empty, UITextStyleRole.Small, UITextColorRole.Secondary, TextAlignmentOptions.TopRight);
-        kit.PlaceTopRight(status, 4f, 3f, 120f, 9f);
+    // Lines sit under nodes, so the "Lines" area comes first.
+    private SkillTreeColumnLine AddColumnLine(GameObject section, ColumnTemplates templates)
+    {
+        GameObject lines = kit.Empty("Lines", section.transform);
+        kit.Stretch(lines.transform, 0f, 0f, 0f, 0f);
+        GameObject nodes = kit.Empty("Nodes", section.transform);
+        kit.Stretch(nodes.transform, 0f, 0f, 0f, 0f);
 
-        TMP_Text description = kit.Text(UIKitPrefabFactory.TextSmallName, strip.transform, "Description", string.Empty, UITextStyleRole.Small, UITextColorRole.Primary, TextAlignmentOptions.TopLeft);
-        kit.PlaceTopLeft(description, 4f, 14f, ContentWidth - 8f, 18f);
-        description.textWrappingMode = TextWrappingModes.Normal;
-        description.overflowMode = TextOverflowModes.Ellipsis;
-        kit.Record(description);
-        return (title, status, description);
+        SkillTreeColumnLine line = section.AddComponent<SkillTreeColumnLine>();
+        SerializedObject fields = new SerializedObject(line);
+        writer.SetObject(fields, "nodeTemplate", templates.Node);
+        writer.SetObject(fields, "nodeArea", nodes.transform);
+        writer.SetObject(fields, "connectorTemplate", templates.Connector);
+        writer.SetObject(fields, "connectorArea", lines.transform);
+        writer.SetObject(fields, "levelLabelTemplate", templates.LevelLabel);
+        writer.SetFloat(fields, "centerY", CenterY);
+        writer.SetFloat(fields, "optionSpacing", OptionSpacing);
+        writer.SetFloat(fields, "nodeHalfWidth", NodeSize * 0.5f);
+        writer.SetFloat(fields, "levelLabelY", LevelLabelY);
+        fields.ApplyModifiedPropertiesWithoutUndo();
+        return line;
+    }
+
+    private TMP_Text BuildLevelLabelTemplate(Transform parent)
+    {
+        TMP_Text label = kit.Text(UIKitPrefabFactory.TextSmallName, parent, "Level Label Template", "Lv 1",
+            UITextStyleRole.Small, UITextColorRole.Secondary, TextAlignmentOptions.Top);
+        kit.Place(label, new Vector2(0f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(30f, 9f));
+        return label;
     }
 
     private SkillTreeNodeUI BuildNode(Transform parent, string objectName, float size, Sprite frameSprite, bool hasLevelText)
@@ -299,7 +324,7 @@ public class SkillPanelBuilder
         glow.gameObject.SetActive(false);
 
         Image frame = AddImage(root.transform, "Frame", frameSprite, 0f, true);
-        Image icon = AddImage(root.transform, "Icon", null, size >= EmblemSize ? 5f : 2f, false);
+        Image icon = AddImage(root.transform, "Icon", null, size >= EmblemSize ? 4f : 2f, false);
         icon.preserveAspect = true;
         icon.enabled = false;
 
@@ -324,7 +349,7 @@ public class SkillPanelBuilder
         writer.SetObject(fields, "levelText", level);
         fields.ApplyModifiedPropertiesWithoutUndo();
 
-        // Scale, not size: the views move nodes after they're created, and size mode would snap
+        // Scale, not size: the rows move nodes after they're created, and size mode would snap
         // a selected node back to where it first appeared.
         polish.AddSelectionFeedback(root, new UISelectionFeedbackSettings
         {
@@ -398,5 +423,19 @@ public class SkillPanelBuilder
             if (component.name == objectName) return component;
         }
         return null;
+    }
+
+    private readonly struct ColumnTemplates
+    {
+        public ColumnTemplates(SkillTreeNodeUI node, SkillTreeConnector connector, TMP_Text levelLabel)
+        {
+            Node = node;
+            Connector = connector;
+            LevelLabel = levelLabel;
+        }
+
+        public SkillTreeNodeUI Node { get; }
+        public SkillTreeConnector Connector { get; }
+        public TMP_Text LevelLabel { get; }
     }
 }

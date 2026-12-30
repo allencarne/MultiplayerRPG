@@ -18,7 +18,14 @@ public class SkillPanelMigration : ScriptableObject
 
     public string LastReport => lastReport;
 
-    public void Run()
+    private delegate bool PrefabStep(GameObject root, SkillPanelBuilder builder, SerializedFieldWriter writer, StringBuilder report);
+
+    public void Run() => Execute(Migrate);
+
+    /// <summary>Deletes the panel's Window and builds it again with the current layout. Changes made by hand inside the Window are lost.</summary>
+    public void RebuildPanel() => Execute(Rebuild);
+
+    private void Execute(PrefabStep step)
     {
         StringBuilder report = new StringBuilder();
         if (!TryLoadTheme(out UIThemeSettings settings, out UITheme theme, report) || !TryFindPrefab(out string path, report))
@@ -40,7 +47,7 @@ public class SkillPanelMigration : ScriptableObject
         GameObject root = PrefabUtility.LoadPrefabContents(path);
         try
         {
-            bool isDone = Migrate(root, builder, writer, report);
+            bool isDone = step(root, builder, writer, report);
             if (isDone)
             {
                 PrefabUtility.SaveAsPrefabAsset(root, path, out bool saved);
@@ -84,7 +91,31 @@ public class SkillPanelMigration : ScriptableObject
         wiring.WireLoadout(root, loadout, report);
         wiring.RemoveSelectors(root, report);
 
-        GameObject emblem = builder.Build(panel, loadout, root.GetComponent<PlayerStats>(), sprites.Hex, sprites.Emblem, report);
+        GameObject emblem = builder.Build(panel, loadout, root.GetComponent<PlayerStats>(), root.GetComponent<Player>(), sprites.Hex, report);
+        PointFirstSelected(root, emblem, writer, report);
+        return true;
+    }
+
+    private bool Rebuild(GameObject root, SkillPanelBuilder builder, SerializedFieldWriter writer, StringBuilder report)
+    {
+        SkillPanelUI panel = FindPanel(root);
+        PlayerSkillLoadout loadout = root.GetComponent<PlayerSkillLoadout>();
+        if (panel == null || loadout == null)
+        {
+            report.AppendLine("FAILED: run Migrate Skill Panel first (no Skill Panel or PlayerSkillLoadout found).");
+            return false;
+        }
+
+        Transform oldWindow = panel.transform.Find(SkillPanelBuilder.WindowObjectName);
+        if (oldWindow != null)
+        {
+            Object.DestroyImmediate(oldWindow.gameObject);
+            report.AppendLine("Deleted the old Window.");
+        }
+
+        SkillTreeSpriteFactory sprites = new SkillTreeSpriteFactory();
+        sprites.CreateOrLoad(report);
+        GameObject emblem = builder.Build(panel, loadout, root.GetComponent<PlayerStats>(), root.GetComponent<Player>(), sprites.Hex, report);
         PointFirstSelected(root, emblem, writer, report);
         return true;
     }

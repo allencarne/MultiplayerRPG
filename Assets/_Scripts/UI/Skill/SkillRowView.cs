@@ -1,28 +1,22 @@
 using System;
-using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 
 /// <summary>
-/// The Skill panel's top row: one column per skill bar slot, with the slot's options stacked
-/// under its name. A slot the class doesn't fill shows one empty, locked node.
+/// The Skill panel's top row: one column per skill bar slot, the slot's options centred and joined
+/// to the next slot by lines, like the talent line. A slot the class doesn't fill shows one empty,
+/// locked node so the line stays unbroken.
 /// </summary>
 public class SkillRowView : MonoBehaviour
 {
-    [Tooltip("Inactive node copied for each option.")]
-    [SerializeField] private SkillTreeNodeUI nodeTemplate;
-    [SerializeField] private RectTransform nodeArea;
+    [SerializeField] private SkillTreeColumnLine line;
     [Tooltip("One label per skill slot, in SkillType order: Basic, Offensive, Mobility, Defensive, Utility, Ultimate.")]
     [SerializeField] private TMP_Text[] slotLabels = new TMP_Text[0];
     [SerializeField] private string[] slotNames = { "Basic", "Offense", "Mobility", "Defense", "Utility", "Ultimate" };
 
-    [Header("Layout (UI pixels from the node area's top-left)")]
+    [Header("Layout (UI pixels from the row's top-left)")]
     [SerializeField] private float firstColumnX = 58f;
     [SerializeField] private float columnSpacing = 36f;
-    [SerializeField] private float firstRowY = 16f;
-    [SerializeField] private float rowSpacing = 18f;
-
-    private readonly List<SkillTreeNodeUI> nodes = new List<SkillTreeNodeUI>();
 
     public event Action<SkillTreeNodeUI> NodeHovered;
     public event Action<SkillTreeNodeUI> NodeUnhovered;
@@ -30,75 +24,63 @@ public class SkillRowView : MonoBehaviour
 
     private void Awake()
     {
-        if (nodeTemplate == null || nodeArea == null) Debug.LogError($"{name}: SkillRowView is missing its node template or node area.", this);
+        if (line == null)
+        {
+            Debug.LogError($"{name}: SkillRowView has no SkillTreeColumnLine.", this);
+            return;
+        }
+        line.NodeHovered += node => NodeHovered?.Invoke(node);
+        line.NodeUnhovered += node => NodeUnhovered?.Invoke(node);
+        line.NodeClicked += node => NodeClicked?.Invoke(node);
     }
 
     public string GetSlotName(int slot) => slot >= 0 && slot < slotNames.Length ? slotNames[slot] : ((ActiveSkillData.SkillType)slot).ToString();
 
-    public void Show(ClassDefinition shown, SkillLoadout loadout, int level, int seenLevel, bool isOwnClass, SkillTreeNodeStates states)
+    public void Show(SkillTreeViewData view)
     {
-        if (nodeTemplate == null || nodeArea == null) return;
-        SkillTreeLayout layout = shown.Layout;
-        int used = 0;
-
+        if (line == null) return;
+        line.Begin();
+        SkillTreeLayout layout = view.Shown.Layout;
         for (int slot = 0; slot < layout.SkillSlotCount; slot++)
         {
             if (slot < slotLabels.Length && slotLabels[slot] != null) slotLabels[slot].text = GetSlotName(slot);
-            SkillOption[] options = shown.GetSkillOptions((ActiveSkillData.SkillType)slot);
-
-            if (options.Length == 0)
-            {
-                SkillTreeNodeUI empty = PlaceNode(used++, slot, 0);
-                empty.SetContent(SkillTreeNodeUI.NodeKind.Skill, slot, SkillLoadout.None, null, int.MaxValue, false, null);
-                empty.SetState(SkillNodeState.Locked, false);
-                continue;
-            }
-
-            for (int option = 0; option < options.Length; option++)
-            {
-                SkillTreeNodeUI node = PlaceNode(used++, slot, option);
-                SkillOption skillOption = options[option];
-                node.SetContent(SkillTreeNodeUI.NodeKind.Skill, slot, option, skillOption?.Skill, skillOption != null ? skillOption.UnlockLevel : int.MaxValue, false, null);
-                SkillNodeState state = states.GetSkillState(layout, loadout, slot, option, level, seenLevel, isOwnClass);
-                node.SetState(state, states.IsGlowing(state));
-            }
+            ShowSlot(view, slot, Mathf.Round(firstColumnX + slot * columnSpacing));
         }
-
-        for (int i = used; i < nodes.Count; i++)
-        {
-            if (nodes[i].gameObject.activeSelf) nodes[i].gameObject.SetActive(false);
-        }
+        line.End();
     }
 
-    private SkillTreeNodeUI PlaceNode(int index, int column, int row)
+    private void ShowSlot(SkillTreeViewData view, int slot, float x)
     {
-        SkillTreeNodeUI node = GetNode(index);
-        RectTransform rect = node.Rect;
-        rect.anchorMin = new Vector2(0f, 1f);
-        rect.anchorMax = new Vector2(0f, 1f);
-        rect.pivot = new Vector2(0.5f, 0.5f);
-        rect.anchoredPosition = new Vector2(firstColumnX + column * columnSpacing, -(firstRowY + row * rowSpacing));
-        return node;
-    }
-
-    private SkillTreeNodeUI GetNode(int index)
-    {
-        while (nodes.Count <= index)
+        SkillOption[] options = view.Shown.GetSkillOptions((ActiveSkillData.SkillType)slot);
+        if (options.Length == 0)
         {
-            SkillTreeNodeUI node = Instantiate(nodeTemplate, nodeArea);
-            node.name = $"Skill Node {nodes.Count}";
-            node.Hovered += HandleHovered;
-            node.Unhovered += HandleUnhovered;
-            node.Clicked += HandleClicked;
-            nodes.Add(node);
+            ShowEmptySlot(slot, x);
+            return;
         }
 
-        SkillTreeNodeUI result = nodes[index];
-        if (!result.gameObject.activeSelf) result.gameObject.SetActive(true);
-        return result;
+        int columnLevel = view.Shown.Layout.GetFirstSkillUnlockLevel(slot);
+        for (int option = 0; option < options.Length; option++)
+        {
+            SkillTreeNodeUI node = line.PlaceOption(x, option, options.Length);
+            if (node == null) return;
+            SkillOption skillOption = options[option];
+            int unlockLevel = skillOption != null ? skillOption.UnlockLevel : int.MaxValue;
+            node.SetContent(SkillTreeNodeUI.NodeKind.Skill, slot, option, skillOption?.Skill, unlockLevel, false, null, unlockLevel != columnLevel);
+
+            SkillNodeState state = view.GetSkillState(slot, option);
+            node.SetState(state, view.IsGlowing(state));
+            line.ConnectOption(node, state == SkillNodeState.Equipped);
+        }
+        line.EndColumn(x, columnLevel);
     }
 
-    private void HandleHovered(SkillTreeNodeUI node) => NodeHovered?.Invoke(node);
-    private void HandleUnhovered(SkillTreeNodeUI node) => NodeUnhovered?.Invoke(node);
-    private void HandleClicked(SkillTreeNodeUI node) => NodeClicked?.Invoke(node);
+    private void ShowEmptySlot(int slot, float x)
+    {
+        SkillTreeNodeUI empty = line.PlaceOption(x, 0, 1);
+        if (empty == null) return;
+        empty.SetContent(SkillTreeNodeUI.NodeKind.Skill, slot, SkillLoadout.None, null, int.MaxValue, false, null, false);
+        empty.SetState(SkillNodeState.Locked, false);
+        line.ConnectOption(empty, false);
+        line.EndColumn(x, int.MaxValue);
+    }
 }
