@@ -1,0 +1,23 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e68ff2e1f82f8e4380677e90899c8f3, type: 3}
+  m_Name: SO_Stat_Ferocity
+  m_EditorClassIdentifier: Assembly-CSharp::StatDefinition
+  stat: 7
+  displayName: Ferocity
+  icon: {fileID: -6071955147508074602, guid: ef0730d98df770b4190e9b404b14baf4, type: 3}
+  color: {r: 0.9960785, g: 0.8000001, b: 0.5019608, a: 1}
+  description: Extra critical hit damage. Critical hits deal 150% damage, plus 1%
+    per point of Ferocity.
+  showPercentModifiers: 1
+  canSpendPoints: 0
+  amountPerPoint: 1
