@@ -63,11 +63,15 @@ public class QuestDialogueMigration : ScriptableObject
             report.AppendLine($"FAILED: couldn't find {(questPanel == null ? "the QuestInfoPanel" : $"'{DialoguePanelName}'")} in {root.name}.");
             return false;
         }
-        if (questPanel.transform.Find(MigratedPanelShell.WindowObjectName) != null || dialoguePanel.Find(MigratedPanelShell.WindowObjectName) != null)
+        bool isQuestBuilt = questPanel.transform.Find(MigratedPanelShell.WindowObjectName) != null;
+        bool isDialogueBuilt = dialoguePanel.Find(MigratedPanelShell.WindowObjectName) != null;
+        if (isQuestBuilt != isDialogueBuilt)
         {
-            report.AppendLine("Stopped: a panel already has its new Window, so this has already run.");
+            report.AppendLine("Stopped: only one of the two panels has its new Window. Revert the prefab to the last commit and run again.");
             return false;
         }
+        // Running again rebuilds both windows in place, for layout changes; Legacy UI is left alone.
+        report.AppendLine(isQuestBuilt ? "Rebuilding both panels' windows (already migrated)." : "First run: migrating both panels.");
 
         UIPolishFactory polish = new UIPolishFactory(settings, theme, writer);
         MigratedPanelShell shell = new MigratedPanelShell(settings, theme, writer, kit, polish);
@@ -146,7 +150,8 @@ public class QuestDialogueMigration : ScriptableObject
         {
             report.AppendLine();
             report.AppendLine("Next: open Prefab_Player and check both panels, then talk to a quest NPC and a plain NPC in Play Mode.");
-            report.AppendLine("Optional: give NPCs a Portrait sprite on their NPCData.");
+            report.AppendLine("NPC portraits are filmed live. To tweak the zoom, change Camera Height / Orthographic Size on each portrait's Live View.");
+            report.AppendLine("Optional: give NPCs a Combat Class on their NPCData, or a hand-drawn Portrait sprite.");
         }
         lastReport = report.ToString();
         EditorUtility.SetDirty(this);

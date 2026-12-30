@@ -15,6 +15,9 @@ public class DialoguePanelBuilder
     private const float Height = 86f;
     private const float PortraitSize = 46f;
     private const float TextX = 52f;
+    private const float PortraitCameraHeight = 1.5f;
+    // The inventory's preview rig is at y -10000 and the quest portrait's at -9700.
+    private const float RigWorldY = -9800f;
     // Centred near the bottom of the 640x360 canvas, where dialogue boxes usually sit.
     private const float PositionY = -118f;
 
@@ -37,7 +40,7 @@ public class DialoguePanelBuilder
         RectTransform content = window.Content;
         float contentWidth = Width - 8f;
 
-        (Image portrait, TMP_Text initial) = BuildPortrait(content);
+        NPCPortraitUI portrait = BuildPortrait(content, report);
         TMP_Text page = kit.Text(UIKitPrefabFactory.TextSmallName, content, "Page", "1 / 1", UITextStyleRole.Small, UITextColorRole.Secondary, TextAlignmentOptions.Center);
         kit.PlaceTopLeft(page, 1f, PortraitSize + 5f, PortraitSize, 9f);
 
@@ -50,37 +53,31 @@ public class DialoguePanelBuilder
         kit.PlaceTopRight(next.transform, 1f, 50f, 58f, 13f);
         shell.SetButtonLabel(next, "Continue");
 
-        DialoguePanelUI view = panel.gameObject.AddComponent<DialoguePanelUI>();
+        // Kept on a rebuild, so PlayerInteract's reference to it stays good.
+        if (!panel.TryGetComponent(out DialoguePanelUI view)) view = panel.gameObject.AddComponent<DialoguePanelUI>();
         SerializedObject fields = new SerializedObject(view);
         writer.SetObject(fields, "nameText", window.Title);
         writer.SetObject(fields, "detailText", detail);
         writer.SetObject(fields, "pageText", page);
         writer.SetObject(fields, "bodyText", line);
-        writer.SetObject(fields, "portraitIcon", portrait);
-        writer.SetObject(fields, "portraitInitial", initial);
+        writer.SetObject(fields, "portrait", portrait);
         writer.SetObject(fields, "continueButton", next.GetComponent<Button>());
         writer.SetObject(fields, "continueLabel", shell.Find<TMP_Text>(next.transform, "Label"));
         writer.SetObject(fields, "textButton", textButton);
         writer.SetObject(fields, "closeButton", window.CloseButton);
         fields.ApplyModifiedPropertiesWithoutUndo();
-        report.AppendLine($"Built the new Dialogue panel ({Width}x{Height}, moved to the bottom of the screen) and added DialoguePanelUI.");
+        shell.RemoveOldWindow(panel, report);
+        report.AppendLine($"Built the Dialogue panel ({Width}x{Height}, at the bottom of the screen) with a live NPC portrait, and wired DialoguePanelUI.");
         return view;
     }
 
-    private (Image portrait, TMP_Text initial) BuildPortrait(RectTransform content)
+    // Head and shoulders: the camera sits a little below the head, at 40x40 texture pixels.
+    private NPCPortraitUI BuildPortrait(RectTransform content, StringBuilder report)
     {
-        GameObject frame = kit.Kit(UIKitPrefabFactory.PanelInsetName, content, "Portrait");
-        kit.PlaceTopLeft(frame.transform, 1f, 1f, PortraitSize, PortraitSize);
-        polish.AddAppear(frame, new UIAppearSettings { Delay = 0.08f, FromScale = 0.6f });
-
-        Image portrait = shell.AddImage(frame.transform, "Portrait Image", null, Color.white, false);
-        kit.Stretch(portrait.transform, 3f, 3f, 3f, 3f);
-        portrait.preserveAspect = true;
-        portrait.enabled = false;
-
-        TMP_Text initial = kit.Text(UIKitPrefabFactory.TextTitleName, frame.transform, "Initial", "A", UITextStyleRole.Title, UITextColorRole.Accent, TextAlignmentOptions.Center);
-        kit.Stretch(initial, 0f, 0f, 0f, 0f);
-        return (portrait, initial);
+        NPCPortraitUI portrait = shell.BuildPortrait(content, "Portrait", PortraitSize, 3f, PortraitCameraHeight, new Vector3(-10000f, RigWorldY, 0f), report);
+        kit.PlaceTopLeft(portrait.transform, 1f, 1f, PortraitSize, PortraitSize);
+        polish.AddAppear(portrait.gameObject, new UIAppearSettings { Delay = 0.08f, FromScale = 0.6f });
+        return portrait;
     }
 
     // The box is a button, so clicking the text finishes the line or turns the page.

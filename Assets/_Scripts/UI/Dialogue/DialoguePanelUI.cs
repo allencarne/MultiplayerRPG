@@ -22,9 +22,7 @@ public class DialoguePanelUI : MonoBehaviour
     [SerializeField] private TMP_Text bodyText;
 
     [Header("Portrait")]
-    [SerializeField] private Image portraitIcon;
-    [Tooltip("Shows the first letter of the NPC's name when it has no portrait.")]
-    [SerializeField] private TMP_Text portraitInitial;
+    [SerializeField] private NPCPortraitUI portrait;
 
     [Header("Buttons")]
     [SerializeField] private Button continueButton;
@@ -83,7 +81,7 @@ public class DialoguePanelUI : MonoBehaviour
         dialogue = npcDialogue;
         pageCount = dialogue.LineCount;
         page = 0;
-        ShowNamePlate(npcName, dialogue.Data);
+        ShowNamePlate(npcName, dialogue);
         ShowPage();
         SelectContinue();
     }
@@ -106,21 +104,13 @@ public class DialoguePanelUI : MonoBehaviour
         Close();
     }
 
-    private void ShowNamePlate(string npcName, NPCData data)
+    // The same role and class icons as the name over the NPC's head.
+    private void ShowNamePlate(string npcName, NPCDialogue npcDialogue)
     {
-        if (nameText != null) nameText.text = npcName;
-        if (detailText != null) detailText.text = data != null ? $"{data.npcClass} - Lv {data.NPC_Level}" : string.Empty;
-
-        Sprite portrait = data != null ? data.Portrait : null;
-        if (portraitIcon != null)
-        {
-            portraitIcon.sprite = portrait;
-            portraitIcon.enabled = portrait != null;
-        }
-        if (portraitInitial == null) return;
-        bool showsInitial = portrait == null && !string.IsNullOrEmpty(npcName);
-        portraitInitial.gameObject.SetActive(showsInitial);
-        if (showsInitial) portraitInitial.text = npcName.Substring(0, 1).ToUpperInvariant();
+        NPCData data = npcDialogue.Data;
+        if (nameText != null) nameText.text = data != null ? data.GetNameWithIcons() : npcName;
+        if (detailText != null) detailText.text = data != null ? $"{data.GetRoleText()} - Lv {data.NPC_Level}" : string.Empty;
+        if (portrait != null) portrait.Show(npcDialogue.Npc, npcName);
     }
 
     private void ShowPage()

@@ -14,6 +14,10 @@ public class MigratedPanelShell
 {
     public const string LegacyName = "Legacy UI (old, disabled)";
     public const string WindowObjectName = "Window";
+    public const string OldWindowName = "Window (old)";
+    public const string PreviewRigPath = "Assets/Prefabs/Prefab_PlayerPreview.prefab";
+    // Texture pixels per world unit on the preview rig, so a portrait's texture matches its image 1:1.
+    private const float RigPixelsPerUnit = 32f;
 
     private readonly UIThemeSettings settings;
     private readonly UITheme theme;
@@ -38,12 +42,20 @@ public class MigratedPanelShell
         public Button CloseButton;
     }
 
+    /// <summary>
+    /// The first time, parks the old children under Legacy UI. On later runs (layout tweaks), renames
+    /// the current window to "Window (old)" so its buttons' clicks can be copied; call RemoveOldWindow
+    /// once the builder has copied what it needs.
+    /// </summary>
     /// <returns>The new window. Its close button does what the old one did.</returns>
     public Window Rebuild(RectTransform panel, Vector2 size, Vector2? position, string title, StringBuilder report)
     {
-        Button oldClose = Find<Button>(panel, "_CloseButton");
-        DragUI oldDrag = panel.GetComponentInChildren<DragUI>(true);
-        MoveChildrenToLegacy(panel, report);
+        Transform existing = panel.Find(WindowObjectName);
+        Transform searchRoot = existing != null ? existing : panel;
+        Button oldClose = Find<Button>(searchRoot, existing != null ? "CloseButton" : "_CloseButton");
+        DragUI oldDrag = searchRoot.GetComponentInChildren<DragUI>(true);
+        if (existing != null) existing.name = OldWindowName;
+        else MoveChildrenToLegacy(panel, report);
         PrepareRoot(panel, size, position, report);
 
         GameObject window = kit.Kit(UIKitPrefabFactory.WindowName, panel, WindowObjectName);
@@ -65,6 +77,73 @@ public class MigratedPanelShell
         CopyClick(oldClose, result.CloseButton, "close button", report);
         AddDrag(panel, Find<RectTransform>(window.transform, "HeaderBar"), oldDrag, report);
         return result;
+    }
+
+    /// <returns>Where to look for the old panel's buttons: the previous window on a rebuild, else the whole panel.</returns>
+    public Transform FindOldButtonRoot(Transform panel)
+    {
+        Transform existing = panel.Find(WindowObjectName);
+        return existing != null ? existing : panel;
+    }
+
+    public void RemoveOldWindow(Transform panel, StringBuilder report)
+    {
+        Transform old = panel.Find(OldWindowName);
+        if (old == null) return;
+        Object.DestroyImmediate(old.gameObject);
+        report.AppendLine($"{panel.name}: replaced the previous window with the rebuilt one.");
+    }
+
+    /// <summary>
+    /// An NPC portrait: a frame with a live close-up from the preview rig, a spot for a hand-drawn
+    /// portrait, the name's first letter as a fallback, and a class badge in the corner.
+    /// </summary>
+    /// <param name="inset">Gap between the frame and the picture. The picture's size sets the camera's zoom.</param>
+    /// <param name="cameraHeight">Where the camera points, in world units above the feet. The head is at about 1.65.</param>
+    /// <param name="rigWorldPosition">Unique per portrait, far from the level and other previews.</param>
+    public NPCPortraitUI BuildPortrait(Transform parent, string objectName, float size, float inset, float cameraHeight, Vector3 rigWorldPosition, StringBuilder report)
+    {
+        GameObject frame = kit.Kit(UIKitPrefabFactory.PanelInsetName, parent, objectName);
+        kit.PlaceTopLeft(frame.transform, 0f, 0f, size, size);
+
+        GameObject live = kit.Empty("Live View", frame.transform);
+        kit.Stretch(live.transform, inset, inset, inset, inset);
+        RawImage rawImage = live.AddComponent<RawImage>();
+        rawImage.raycastTarget = false;
+        PlayerPreviewDisplay display = live.AddComponent<PlayerPreviewDisplay>();
+        PlayerPreviewRig rig = AssetDatabase.LoadAssetAtPath<PlayerPreviewRig>(PreviewRigPath);
+        if (rig == null) report.AppendLine($"WARNING: no PlayerPreviewRig at {PreviewRigPath}: set the portrait's Rig Prefab by hand.");
+
+        SerializedObject displayFields = new SerializedObject(display);
+        writer.SetObject(displayFields, "rigPrefab", rig);
+        displayFields.FindProperty("rigWorldPosition").vector3Value = rigWorldPosition;
+        writer.SetBool(displayFields, "overridesFraming", true);
+        writer.SetFloat(displayFields, "cameraHeight", cameraHeight);
+        writer.SetFloat(displayFields, "orthographicSize", (size - inset * 2f) / (2f * RigPixelsPerUnit));
+        displayFields.ApplyModifiedPropertiesWithoutUndo();
+
+        Image custom = AddImage(frame.transform, "Custom Portrait", null, Color.white, false);
+        kit.Stretch(custom.transform, inset, inset, inset, inset);
+        custom.preserveAspect = true;
+        custom.enabled = false;
+
+        TMP_Text initial = kit.Text(UIKitPrefabFactory.TextTitleName, frame.transform, "Initial", "A", UITextStyleRole.Title, UITextColorRole.Accent, TextAlignmentOptions.Center);
+        kit.Stretch(initial, 0f, 0f, 0f, 0f);
+        initial.gameObject.SetActive(false);
+
+        Image badge = AddImage(frame.transform, "Class Badge", null, Color.white, false);
+        kit.Place(badge, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(3f, -3f), new Vector2(12f, 12f));
+        badge.preserveAspect = true;
+        badge.gameObject.SetActive(false);
+
+        NPCPortraitUI portrait = frame.AddComponent<NPCPortraitUI>();
+        SerializedObject fields = new SerializedObject(portrait);
+        writer.SetObject(fields, "liveView", display);
+        writer.SetObject(fields, "customImage", custom);
+        writer.SetObject(fields, "initialText", initial);
+        writer.SetObject(fields, "classBadge", badge);
+        fields.ApplyModifiedPropertiesWithoutUndo();
+        return portrait;
     }
 
     public void CopyClick(Button from, Button to, string label, StringBuilder report)

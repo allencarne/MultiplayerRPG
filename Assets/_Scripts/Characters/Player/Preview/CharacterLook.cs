@@ -17,4 +17,8 @@ public class CharacterLook
     public int LegsIndex { get; set; }
 
     public Weapon Weapon { get; set; } // null = unarmed
+
+    // For characters whose weapon is a sprite rather than an item, such as NPCs. Used only when Weapon is null.
+    public Sprite WeaponSprite { get; set; }
+    public WeaponType WeaponType { get; set; } = WeaponType.Sword;
 }

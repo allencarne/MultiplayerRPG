@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 092e6bf6590c715439ed0f4f030aa923, type: 3}
+  m_Name: New Quest Dialogue Migration
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::QuestDialogueMigration
+  playerPrefab: {fileID: 2910263212190248897, guid: 26fa7aa35a840454ba5dabe027bbd969, type: 3}
+  lastReport: 'Quest Info Panel: moved 3 old children under ''Legacy UI (old, disabled)''.
+
+    Quest
+    Info Panel: replaced UIBounceAnimation with the window''s UIAppear, like the
+    other panels.
+
+    Copied the old close button''s click to the new one.
+
+    Copied
+    the old Decline button''s click to the new one.
+
+    Built the new Quest Info
+    panel and wired QuestInfoPanel.
+
+    Dialogue Panel: moved 2 old children under
+    ''Legacy UI (old, disabled)''.
+
+    Dialogue Panel: replaced UIBounceAnimation
+    with the window''s UIAppear, like the other panels.
+
+    Copied the old close
+    button''s click to the new one.
+
+    Built the new Dialogue panel (300x86, moved
+    to the bottom of the screen) and added DialoguePanelUI.
+
+    Pointed PlayerInteract
+    at the new DialoguePanelUI.
+
+    Pointed PlayerUI''s first selected buttons
+    at Accept and Continue (for controllers).
+
+    
+
+    Next: open Prefab_Player
+    and check both panels, then talk to a quest NPC and a plain NPC in Play Mode.
+
+    Optional:
+    give NPCs a Portrait sprite on their NPCData.
+
+'

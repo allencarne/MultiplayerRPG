@@ -19,6 +19,11 @@ public class QuestInfoPanelBuilder
     private const float SlotSize = 18f;
     private const float ButtonWidth = 56f;
     private const float ButtonHeight = 14f;
+    private const float PortraitSize = 28f;
+    // A little above the head's centre (about 1.65), so the face fills the small frame.
+    private const float PortraitCameraHeight = 1.6f;
+    // The inventory's preview rig is at y -10000 and the dialogue portrait's at -9800.
+    private const float RigWorldY = -9700f;
 
     private readonly UIThemeSettings settings;
     private readonly UITheme theme;
@@ -40,8 +45,8 @@ public class QuestInfoPanelBuilder
     /// <returns>The Accept button, the panel's first selected element for controllers.</returns>
     public GameObject Build(QuestInfoPanel panel, StringBuilder report)
     {
-        Button oldDecline = shell.Find<Button>(panel.transform, "Decline Button");
-        MigratedPanelShell.Window window = shell.Rebuild((RectTransform)panel.transform, new Vector2(236f, 228f), null, "Quest", report);
+        Button oldDecline = shell.Find<Button>(shell.FindOldButtonRoot(panel.transform), "Decline Button");
+        MigratedPanelShell.Window window = shell.Rebuild((RectTransform)panel.transform, new Vector2(236f, 246f), null, "Quest", report);
         RectTransform content = window.Content;
         shell.AddColumn(content.gameObject, 3f, new RectOffset(2, 2, 1, 1));
 
@@ -50,7 +55,7 @@ public class QuestInfoPanelBuilder
         QuestObjectiveRowUI objectiveTemplate = BuildObjectiveTemplate(templates);
         QuestRewardSlotUI rewardTemplate = BuildRewardTemplate(templates);
 
-        (TMP_Text giver, TMP_Text state) = BuildHeaderLine(content);
+        GiverRow giver = BuildGiverRow(content, report);
         (TMP_Text story, ScrollRect scroll, Scrollbar scrollbar) = BuildStory(content);
         AddLabel(content, "Objectives Label", "Objectives");
         GameObject objectives = BuildObjectiveArea(content);
@@ -66,8 +71,10 @@ public class QuestInfoPanelBuilder
         SerializedObject fields = new SerializedObject(panel);
         writer.SetObject(fields, "themeSettings", settings);
         writer.SetObject(fields, "titleText", window.Title);
-        writer.SetObject(fields, "giverText", giver);
-        writer.SetObject(fields, "stateText", state);
+        writer.SetObject(fields, "giverText", giver.Name);
+        writer.SetObject(fields, "giverDetailText", giver.Detail);
+        writer.SetObject(fields, "giverPortrait", giver.Portrait);
+        writer.SetObject(fields, "stateText", giver.State);
         writer.SetObject(fields, "descriptionText", story);
         writer.SetObject(fields, "descriptionScroll", scroll);
         writer.SetObject(fields, "messageText", message);
@@ -92,20 +99,40 @@ public class QuestInfoPanelBuilder
             rewardSlots.GetComponent<UIStaggerChildren>(),
         });
         fields.ApplyModifiedPropertiesWithoutUndo();
-        report.AppendLine("Built the new Quest Info panel and wired QuestInfoPanel.");
+        shell.RemoveOldWindow(panel.transform, report);
+        report.AppendLine("Built the Quest Info panel with the quest giver's live portrait, and wired QuestInfoPanel.");
         return buttons.Accept.gameObject;
     }
 
-    private (TMP_Text giver, TMP_Text state) BuildHeaderLine(RectTransform content)
+    private struct GiverRow
     {
-        GameObject line = kit.Empty("Header Line", content);
-        shell.SetLayout(line, 9f);
-        TMP_Text giver = kit.Text(UIKitPrefabFactory.TextSmallName, line.transform, "Giver", "From Someone", UITextStyleRole.Small, UITextColorRole.Secondary, TextAlignmentOptions.Left);
-        kit.Stretch(giver, 0f, 70f, 0f, 0f);
-        TMP_Text state = kit.Text(UIKitPrefabFactory.TextSmallName, line.transform, "State", "New", UITextStyleRole.Small, UITextColorRole.Accent, TextAlignmentOptions.Right);
+        public NPCPortraitUI Portrait;
+        public TMP_Text Name;
+        public TMP_Text Detail;
+        public TMP_Text State;
+    }
+
+    // A close-up of the giver's face (24x24 texture pixels), their name with icons, and the quest's state.
+    private GiverRow BuildGiverRow(RectTransform content, StringBuilder report)
+    {
+        GameObject row = kit.Empty("Giver Row", content);
+        shell.SetLayout(row, PortraitSize);
+
+        NPCPortraitUI portrait = shell.BuildPortrait(row.transform, "Giver Portrait", PortraitSize, 2f, PortraitCameraHeight, new Vector3(-10000f, RigWorldY, 0f), report);
+        polish.AddAppear(portrait.gameObject, new UIAppearSettings { Delay = 0.08f, FromScale = 0.6f });
+
+        TMP_Text giverName = kit.Text(UIKitPrefabFactory.TextName, row.transform, "Giver Name", "Someone", UITextStyleRole.Body, UITextColorRole.Primary, TextAlignmentOptions.Left);
+        kit.Stretch(giverName, PortraitSize + 4f, 72f, 2f, PortraitSize - 14f);
+        giverName.overflowMode = TextOverflowModes.Ellipsis;
+        kit.Record(giverName);
+
+        TMP_Text detail = kit.Text(UIKitPrefabFactory.TextSmallName, row.transform, "Giver Detail", "Villager - Lv 1", UITextStyleRole.Small, UITextColorRole.Secondary, TextAlignmentOptions.Left);
+        kit.Stretch(detail, PortraitSize + 4f, 0f, 15f, 4f);
+
+        TMP_Text state = kit.Text(UIKitPrefabFactory.TextSmallName, row.transform, "State", "New", UITextStyleRole.Small, UITextColorRole.Accent, TextAlignmentOptions.Right);
         kit.ThemeText(state, UITextStyleRole.Small, UITextColorRole.Accent, false);
-        kit.Stretch(state, 90f, 0f, 0f, 0f);
-        return (giver, state);
+        kit.PlaceTopRight(state, 0f, 3f, 70f, 9f);
+        return new GiverRow { Portrait = portrait, Name = giverName, Detail = detail, State = state };
     }
 
     private (TMP_Text story, ScrollRect scroll, Scrollbar scrollbar) BuildStory(RectTransform content)

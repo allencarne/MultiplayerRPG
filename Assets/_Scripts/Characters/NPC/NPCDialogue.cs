@@ -7,6 +7,9 @@ public class NPCDialogue : MonoBehaviour
     [SerializeField] NPC npc;
     int conversationIndex;
 
+    /// <summary>The NPC who says these lines, for the dialogue panel's portrait.</summary>
+    public NPC Npc => npc;
+
     /// <summary>The NPC's data, for the dialogue panel's name plate and portrait. Null if the NPC isn't set.</summary>
     public NPCData Data => npc != null ? npc.Data : null;
 

@@ -23,7 +23,11 @@ public class QuestInfoPanel : ThemedElement
     [Header("Text")]
     [Tooltip("The window's title, which shows the quest name.")]
     [SerializeField] private TMP_Text titleText;
+    [Tooltip("The quest giver's name, with the same role and class icons as over their head.")]
     [SerializeField] private TMP_Text giverText;
+    [Tooltip("The quest giver's role, class and level.")]
+    [SerializeField] private TMP_Text giverDetailText;
+    [SerializeField] private NPCPortraitUI giverPortrait;
     [SerializeField] private TMP_Text stateText;
     [SerializeField] private TMP_Text descriptionText;
     [SerializeField] private ScrollRect descriptionScroll;
@@ -114,6 +118,7 @@ public class QuestInfoPanel : ThemedElement
         currentQuest = quest;
         refusal = null;
         if (titleText != null) titleText.text = quest.QuestName;
+        ShowGiver(npc);
 
         BuildRewards(quest);
         BuildStarters(quest);
@@ -197,10 +202,18 @@ public class QuestInfoPanel : ThemedElement
         else ShowHint(mode, progress);
     }
 
+    // Who the quest is from doesn't change while the panel is open, so it's set once per quest.
+    private void ShowGiver(NPC npc)
+    {
+        NPCData data = npc.Data;
+        string npcName = data != null ? data.NPCName : string.Empty;
+        if (giverText != null) giverText.text = data != null ? data.GetNameWithIcons() : npcName;
+        if (giverDetailText != null) giverDetailText.text = data != null ? $"{data.GetRoleText()} - Lv {data.NPC_Level}" : string.Empty;
+        if (giverPortrait != null) giverPortrait.Show(npc, npcName);
+    }
+
     private void ShowHeader(QuestPanelMode mode)
     {
-        string npcName = currentNPC.Data != null ? currentNPC.Data.NPCName : string.Empty;
-        if (giverText != null) giverText.text = mode == QuestPanelMode.TurnIn ? $"Report to {npcName}" : $"From {npcName}";
         if (stateText == null) return;
 
         string state = mode switch
@@ -210,7 +223,7 @@ public class QuestInfoPanel : ThemedElement
             _ => "In Progress",
         };
         stateText.text = currentQuest.LevelRequirment > 0
-            ? $"<color=#{ColorUtility.ToHtmlStringRGB(quietColor)}>Lv {currentQuest.LevelRequirment}</color>  {state}"
+            ? $"<color=#{ColorUtility.ToHtmlStringRGB(quietColor)}>Req. Lv {currentQuest.LevelRequirment}</color>  {state}"
             : state;
         stateText.color = mode switch
         {

@@ -10,6 +10,14 @@ public class PlayerPreviewDisplay : MonoBehaviour
     [Tooltip("Where this preview's rig lives in the world. Give each preview in a scene its own spot, far from the level and at least 20 units from other previews.")]
     [SerializeField] Vector3 rigWorldPosition = new Vector3(-10000f, -10000f, 0f);
 
+    [Header("Framing")]
+    [Tooltip("Off: the rig's own camera, showing the whole body. On: the values below, such as a close-up of the face for a portrait.")]
+    [SerializeField] bool overridesFraming;
+    [Tooltip("The camera's centre, in world units above the feet. The head sits at about 1.65.")]
+    [SerializeField] float cameraHeight = 1.6f;
+    [Tooltip("Half the height the camera sees, in world units. The texture is this x 2 x the rig's pixels per unit, so pick a size that matches the image's pixels to keep the pixel art crisp.")]
+    [SerializeField, Min(0.05f)] float orthographicSize = 0.625f;
+
     RawImage rawImage;
     PlayerPreviewRig rig;
     bool isShowing;
@@ -39,6 +47,7 @@ public class PlayerPreviewDisplay : MonoBehaviour
 
         isShowing = true;
         GetRawImage().enabled = true;
+        ApplyFraming();
         rig.Show(look);
         SetRigActive(isActiveAndEnabled);
     }
@@ -64,6 +73,14 @@ public class PlayerPreviewDisplay : MonoBehaviour
         rig.name = $"{rigPrefab.name} ({name})";
         GetRawImage().texture = rig.Texture;
         return true;
+    }
+
+    // Applied on every Show, so framing tweaked in the Inspector during Play Mode shows on the next opening.
+    void ApplyFraming()
+    {
+        if (!overridesFraming) return;
+        rig.SetFraming(cameraHeight, orthographicSize);
+        GetRawImage().texture = rig.Texture;
     }
 
     void SetRigActive(bool isActive)

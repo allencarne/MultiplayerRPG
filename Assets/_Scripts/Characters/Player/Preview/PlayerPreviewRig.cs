@@ -59,19 +59,42 @@ public class PlayerPreviewRig : MonoBehaviour
 
     void OnDestroy()
     {
-        if (previewCamera != null) previewCamera.targetTexture = null;
-        if (renderTexture != null)
-        {
-            renderTexture.Release();
-            Destroy(renderTexture);
-        }
+        ReleaseRenderTexture();
         if (eyeMaterial != null) Destroy(eyeMaterial);
+    }
+
+    void ReleaseRenderTexture()
+    {
+        if (previewCamera != null) previewCamera.targetTexture = null;
+        if (renderTexture == null) return;
+        renderTexture.Release();
+        Destroy(renderTexture);
+        renderTexture = null;
     }
 
     public void Show(CharacterLook newLook)
     {
         look = newLook;
         needsApply = true;
+    }
+
+    /// <summary>
+    /// Moves the camera, for example in close on the face for a portrait. Remakes the texture only
+    /// when its size changes, so read Texture again afterwards.
+    /// </summary>
+    /// <param name="height">The camera's centre, in world units above the character's feet.</param>
+    /// <param name="orthographicSize">Half the height the camera sees, in world units.</param>
+    public void SetFraming(float height, float orthographicSize)
+    {
+        if (!isReady) return;
+        Vector3 position = previewCamera.transform.localPosition;
+        position.y = height;
+        previewCamera.transform.localPosition = position;
+
+        if (Mathf.Approximately(previewCamera.orthographicSize, orthographicSize)) return;
+        previewCamera.orthographicSize = Mathf.Max(0.05f, orthographicSize);
+        ReleaseRenderTexture();
+        CreateRenderTexture();
     }
 
     void ApplyLook()
@@ -102,15 +125,15 @@ public class PlayerPreviewRig : MonoBehaviour
 
     void ApplyWeapon()
     {
-        bool hasWeapon = look.Weapon != null;
-        weaponSprite.enabled = hasWeapon;
-        if (hasWeapon) weaponSprite.sprite = look.Weapon.weaponSprite;
+        Sprite sprite = look.Weapon != null ? look.Weapon.weaponSprite : look.WeaponSprite;
+        weaponSprite.enabled = sprite != null;
+        if (sprite != null) weaponSprite.sprite = sprite;
     }
 
     void PlayIdle()
     {
-        // Matches PlayerCustomization: with no weapon the weapon renderer is off and the type stays Sword.
-        WeaponType weaponType = look.Weapon != null ? look.Weapon.weaponType : WeaponType.Sword;
+        // Matches PlayerCustomization: with no weapon item the type stays Sword, unless the look gives one (NPCs).
+        WeaponType weaponType = look.Weapon != null ? look.Weapon.weaponType : look.WeaponType;
         characterAnimator.SetDirection(facingDirection);
         characterAnimator.PlayAnimation(IdleState, look.ChestIndex, look.LegsIndex, weaponType);
     }
