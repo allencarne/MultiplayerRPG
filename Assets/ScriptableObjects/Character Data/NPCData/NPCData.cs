@@ -10,7 +10,7 @@ public class NPCData : ScriptableObject
     public int NPC_Level;
     public NPCClass npcClass;
     [Tooltip("Optional combat class, like a player's: Warrior, Magician, Archer or Rogue (never Beginner). " +
-             "Shows its icon by the NPC's name and in the dialogue and quest windows. Empty = no class yet.")]
+             "Shows its icon before the NPC's name, over their head and in the dialogue and quest windows. Empty = no class yet.")]
     public ClassDefinition CombatClass;
 
     [Header("Stats")]
@@ -74,8 +74,13 @@ public class NPCData : ScriptableObject
     /// <summary>The TextMeshPro tag for the combat class icon, the same one players show. Empty without a class.</summary>
     public string ClassIconTag => CombatClass != null ? $"<sprite name=\"{CombatClass.PlayerClass}_Icon\">" : string.Empty;
 
-    /// <summary>The name with its role and class icons, for the name over the NPC and the dialogue and quest windows.</summary>
-    public string GetNameWithIcons() => $"{RoleIconTag}{ClassIconTag} {NPCName}";
+    /// <summary>
+    /// "[class] Name [role]": the combat class icon first, like a player's name, then the role icon.
+    /// For the name over the NPC and the dialogue and quest windows.
+    /// </summary>
+    public string GetNameWithIcons() => CombatClass != null
+        ? $"{ClassIconTag} {NPCName} {RoleIconTag}"
+        : $"{NPCName} {RoleIconTag}";
 
     /// <summary>"Guard", or "Guard - Warrior" once the NPC has a class.</summary>
     public string GetRoleText() => CombatClass != null ? $"{npcClass} - {CombatClass.DisplayName}" : npcClass.ToString();

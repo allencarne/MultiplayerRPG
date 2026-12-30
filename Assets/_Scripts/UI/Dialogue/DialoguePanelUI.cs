@@ -10,9 +10,6 @@ using UnityEngine.UI;
 /// </summary>
 public class DialoguePanelUI : MonoBehaviour
 {
-    // TMP's own default for "no limit".
-    private const int ShowAll = 99999;
-
     [Header("Text")]
     [Tooltip("The window's title, which shows the NPC's name.")]
     [SerializeField] private TMP_Text nameText;
@@ -41,9 +38,7 @@ public class DialoguePanelUI : MonoBehaviour
     private NPCDialogue dialogue;
     private int page;
     private int pageCount;
-    private int characterCount;
-    private float revealed;
-    private bool isTyping;
+    private TextTypewriter typewriter;
 
     private void Awake()
     {
@@ -52,23 +47,15 @@ public class DialoguePanelUI : MonoBehaviour
             Debug.LogError($"{name}: DialoguePanelUI is missing its body text or continue button.", this);
             return;
         }
+        typewriter = new TextTypewriter(bodyText);
         continueButton.onClick.AddListener(Advance);
         if (textButton != null) textButton.onClick.AddListener(Advance);
     }
 
     // Closing mid-line leaves the whole line showing, not a half-typed one.
-    private void OnDisable()
-    {
-        if (isTyping) FinishLine();
-    }
+    private void OnDisable() => typewriter?.Finish();
 
-    private void Update()
-    {
-        if (!isTyping) return;
-        revealed += charactersPerSecond * Time.unscaledDeltaTime;
-        if (revealed >= characterCount) FinishLine();
-        else bodyText.maxVisibleCharacters = (int)revealed;
-    }
+    private void Update() => typewriter?.Tick(Time.unscaledDeltaTime);
 
     public void Open(string npcName, NPCDialogue npcDialogue)
     {
@@ -89,10 +76,10 @@ public class DialoguePanelUI : MonoBehaviour
     /// <summary>Finishes the line being typed, or moves to the next page, or closes on the last page.</summary>
     public void Advance()
     {
-        if (dialogue == null) return;
-        if (isTyping)
+        if (dialogue == null || typewriter == null) return;
+        if (typewriter.IsTyping)
         {
-            FinishLine();
+            typewriter.Finish();
             return;
         }
         if (page < pageCount - 1)
@@ -115,22 +102,10 @@ public class DialoguePanelUI : MonoBehaviour
 
     private void ShowPage()
     {
-        bodyText.text = dialogue.GetLine(page);
-        bodyText.ForceMeshUpdate();
-        characterCount = bodyText.textInfo.characterCount;
-        revealed = 0f;
-        // An inactive text counts no characters; it then shows the whole line instead of nothing.
-        isTyping = charactersPerSecond > 0f && characterCount > 0;
-        bodyText.maxVisibleCharacters = isTyping ? 0 : ShowAll;
+        if (typewriter != null) typewriter.Play(dialogue.GetLine(page), charactersPerSecond);
 
         if (pageText != null) pageText.text = pageCount > 1 ? $"{page + 1} / {pageCount}" : string.Empty;
         if (continueLabel != null) continueLabel.text = page < pageCount - 1 ? continueWord : lastWord;
-    }
-
-    private void FinishLine()
-    {
-        isTyping = false;
-        bodyText.maxVisibleCharacters = ShowAll;
     }
 
     // Selecting Continue lets Enter, Space and a controller's submit button advance the dialogue.

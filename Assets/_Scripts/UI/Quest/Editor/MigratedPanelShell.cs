@@ -96,7 +96,7 @@ public class MigratedPanelShell
 
     /// <summary>
     /// An NPC portrait: a frame with a live close-up from the preview rig, a spot for a hand-drawn
-    /// portrait, the name's first letter as a fallback, and a class badge in the corner.
+    /// portrait, and the name's first letter as a fallback.
     /// </summary>
     /// <param name="inset">Gap between the frame and the picture. The picture's size sets the camera's zoom.</param>
     /// <param name="cameraHeight">Where the camera points, in world units above the feet. The head is at about 1.65.</param>
@@ -131,17 +131,11 @@ public class MigratedPanelShell
         kit.Stretch(initial, 0f, 0f, 0f, 0f);
         initial.gameObject.SetActive(false);
 
-        Image badge = AddImage(frame.transform, "Class Badge", null, Color.white, false);
-        kit.Place(badge, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(3f, -3f), new Vector2(12f, 12f));
-        badge.preserveAspect = true;
-        badge.gameObject.SetActive(false);
-
         NPCPortraitUI portrait = frame.AddComponent<NPCPortraitUI>();
         SerializedObject fields = new SerializedObject(portrait);
         writer.SetObject(fields, "liveView", display);
         writer.SetObject(fields, "customImage", custom);
         writer.SetObject(fields, "initialText", initial);
-        writer.SetObject(fields, "classBadge", badge);
         fields.ApplyModifiedPropertiesWithoutUndo();
         return portrait;
     }

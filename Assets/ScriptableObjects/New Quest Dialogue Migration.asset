@@ -13,31 +13,28 @@ MonoBehaviour:
   m_Name: New Quest Dialogue Migration
   m_EditorClassIdentifier: Assembly-CSharp-Editor::QuestDialogueMigration
   playerPrefab: {fileID: 2910263212190248897, guid: 26fa7aa35a840454ba5dabe027bbd969, type: 3}
-  lastReport: 'Quest Info Panel: moved 3 old children under ''Legacy UI (old, disabled)''.
-
-    Quest
-    Info Panel: replaced UIBounceAnimation with the window''s UIAppear, like the
-    other panels.
-
-    Copied the old close button''s click to the new one.
+  lastReport: 'Rebuilding both panels'' windows (already migrated).
 
     Copied
-    the old Decline button''s click to the new one.
+    the old close button''s click to the new one.
 
-    Built the new Quest Info
-    panel and wired QuestInfoPanel.
+    Copied the old Decline button''s
+    click to the new one.
 
-    Dialogue Panel: moved 2 old children under
-    ''Legacy UI (old, disabled)''.
+    Quest Info Panel: replaced the previous window with
+    the rebuilt one.
 
-    Dialogue Panel: replaced UIBounceAnimation
-    with the window''s UIAppear, like the other panels.
+    Built the Quest Info panel with the quest giver''s live
+    portrait, and wired QuestInfoPanel.
 
-    Copied the old close
-    button''s click to the new one.
+    Copied the old close button''s click
+    to the new one.
 
-    Built the new Dialogue panel (300x86, moved
-    to the bottom of the screen) and added DialoguePanelUI.
+    Dialogue Panel: replaced the previous window with the rebuilt
+    one.
+
+    Built the Dialogue panel (300x86, at the bottom of the screen) with
+    a live NPC portrait, and wired DialoguePanelUI.
 
     Pointed PlayerInteract
     at the new DialoguePanelUI.
@@ -50,7 +47,11 @@ MonoBehaviour:
     Next: open Prefab_Player
     and check both panels, then talk to a quest NPC and a plain NPC in Play Mode.
 
-    Optional:
-    give NPCs a Portrait sprite on their NPCData.
+    NPC
+    portraits are filmed live. To tweak the zoom, change Camera Height / Orthographic
+    Size on each portrait''s Live View.
+
+    Optional: give NPCs a Combat Class
+    on their NPCData, or a hand-drawn Portrait sprite.
 
 '

@@ -4,8 +4,8 @@ using UnityEngine.UI;
 
 /// <summary>
 /// An NPC's portrait for the dialogue and quest windows: a live close-up of the NPC filmed by the
-/// preview rig, with the NPC's class icon as a badge in the corner. An NPC with a Portrait sprite on
-/// its data shows that instead; without either, the first letter of its name.
+/// preview rig. An NPC with a Portrait sprite on its data shows that instead; without either, the
+/// first letter of its name. The class icon is on the name beside it, not here.
 /// </summary>
 public class NPCPortraitUI : MonoBehaviour
 {
@@ -14,8 +14,6 @@ public class NPCPortraitUI : MonoBehaviour
     [Tooltip("Shows NPCData's Portrait sprite, for NPCs given hand-drawn portraits.")]
     [SerializeField] private Image customImage;
     [SerializeField] private TMP_Text initialText;
-    [Tooltip("The NPC's combat class icon. Hidden for NPCs without a class.")]
-    [SerializeField] private Image classBadge;
 
     private readonly NPCLookBuilder lookBuilder = new NPCLookBuilder();
 
@@ -29,7 +27,6 @@ public class NPCPortraitUI : MonoBehaviour
         ShowCustom(custom);
         ShowLive(look);
         ShowInitial(custom == null && look == null ? npcName : null);
-        ShowBadge(data != null && data.CombatClass != null ? data.CombatClass.Icon : null);
     }
 
     private void ShowCustom(Sprite sprite)
@@ -52,13 +49,5 @@ public class NPCPortraitUI : MonoBehaviour
         bool isShown = !string.IsNullOrEmpty(npcName);
         if (initialText.gameObject.activeSelf != isShown) initialText.gameObject.SetActive(isShown);
         if (isShown) initialText.text = npcName.Substring(0, 1).ToUpperInvariant();
-    }
-
-    private void ShowBadge(Sprite icon)
-    {
-        if (classBadge == null) return;
-        classBadge.sprite = icon;
-        bool isShown = icon != null;
-        if (classBadge.gameObject.activeSelf != isShown) classBadge.gameObject.SetActive(isShown);
     }
 }

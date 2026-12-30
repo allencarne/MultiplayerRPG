@@ -17,7 +17,7 @@ public class StatusBar : MonoBehaviour
     {
         if (npc != null)
         {
-            // Role icon, then class icon once the NPC has one. Shared with the dialogue and quest windows.
+            // Class icon (once the NPC has one), name, then role icon. Shared with the dialogue and quest windows.
             nameText.text = npc.Data.GetNameWithIcons();
 
             levelText.text = "Lvl: " + npc.Data.NPC_Level.ToString();

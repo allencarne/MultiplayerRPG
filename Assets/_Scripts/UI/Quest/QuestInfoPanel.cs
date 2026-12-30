@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 /// <summary>
@@ -8,7 +9,7 @@ using UnityEngine.UI;
 /// with tooltips, and Accept or Turn In. Problems (a full bag, missing items) show on the panel
 /// instead of closing it. Refreshes itself while open when quest progress or the player's level changes.
 /// </summary>
-public class QuestInfoPanel : ThemedElement
+public class QuestInfoPanel : ThemedElement, IPointerClickHandler
 {
     private const string GoldTitle = "Gold";
     private const string GoldBody = "Coins, added to your bag.";
@@ -31,6 +32,8 @@ public class QuestInfoPanel : ThemedElement
     [SerializeField] private TMP_Text stateText;
     [SerializeField] private TMP_Text descriptionText;
     [SerializeField] private ScrollRect descriptionScroll;
+    [Tooltip("How fast the story types out, like the dialogue window. Faster than dialogue since stories run longer. 0 shows it at once.")]
+    [SerializeField, Min(0f)] private float storyCharactersPerSecond = 90f;
     [Tooltip("Hints and refusals, such as a full bag. Replaces the old Debug.Log messages.")]
     [SerializeField] private TMP_Text messageText;
 
@@ -79,6 +82,16 @@ public class QuestInfoPanel : ThemedElement
     private int starterCount;
     // A refused action's reason, kept on screen until the panel shows another quest.
     private string refusal;
+    private TextTypewriter storyTypewriter;
+    // Refresh runs often (quest progress, level, theme); the story only types out again when it changes.
+    private string shownStory;
+
+    private TextTypewriter StoryTypewriter => storyTypewriter ??= new TextTypewriter(descriptionText);
+
+    private void Update() => storyTypewriter?.Tick(Time.unscaledDeltaTime);
+
+    // A click on the window (not on a button) shows the rest of the story at once.
+    public void OnPointerClick(PointerEventData eventData) => storyTypewriter?.Finish();
 
     protected override void OnEnable()
     {
@@ -92,6 +105,7 @@ public class QuestInfoPanel : ThemedElement
     protected override void OnDisable()
     {
         base.OnDisable();
+        storyTypewriter?.Finish();
         if (playerStats != null) playerStats.PlayerLevel.OnValueChanged -= OnPlayerLevelChanged;
         if (playerquests != null) playerquests.OnQuestStateChanged.RemoveListener(Refresh);
     }
@@ -117,6 +131,7 @@ public class QuestInfoPanel : ThemedElement
         currentNPC = npc;
         currentQuest = quest;
         refusal = null;
+        shownStory = null;
         if (titleText != null) titleText.text = quest.QuestName;
         ShowGiver(npc);
 
@@ -192,7 +207,7 @@ public class QuestInfoPanel : ThemedElement
         QuestPanelMode mode = GetMode(progress);
 
         ShowHeader(mode);
-        if (descriptionText != null) descriptionText.text = Format(mode == QuestPanelMode.TurnIn ? currentQuest.Deliver : currentQuest.Instructions);
+        ShowStory(Format(mode == QuestPanelMode.TurnIn ? currentQuest.Deliver : currentQuest.Instructions));
         ShowObjectives(progress);
         ShowButtons(mode);
         if (starterGroup != null) starterGroup.SetActive(mode == QuestPanelMode.Offer && starterCount > 0);
@@ -406,6 +421,13 @@ public class QuestInfoPanel : ThemedElement
         {
             if (pool[i].gameObject.activeSelf) pool[i].gameObject.SetActive(false);
         }
+    }
+
+    private void ShowStory(string story)
+    {
+        if (descriptionText == null || story == shownStory) return;
+        shownStory = story;
+        StoryTypewriter.Play(story, storyCharactersPerSecond);
     }
 
     // Long story text starts at its first line, not wherever the last quest was scrolled to.
