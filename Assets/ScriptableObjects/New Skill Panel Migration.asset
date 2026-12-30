@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6cbcc160960a5984ea8ce9ae24422a08, type: 3}
+  m_Name: New Skill Panel Migration
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::SkillPanelMigration
+  playerPrefab: {fileID: 2910263212190248897, guid: 26fa7aa35a840454ba5dabe027bbd969, type: 3}
+  lastReport: 'Made Assets/ScriptableObjects/Character Data/Classes/SO_Class_Beginner.asset
+    from SO_ClassSkillSet_Beginner.
+
+    Made Assets/ScriptableObjects/Character
+    Data/Classes/SO_Class_Warrior.asset (no old skill set, so its skills and talents
+    are empty: fill them in).
+
+    Made Assets/ScriptableObjects/Character Data/Classes/SO_Class_Magician.asset
+    (no old skill set, so its skills and talents are empty: fill them in).
+
+    Made
+    Assets/ScriptableObjects/Character Data/Classes/SO_Class_Archer.asset (no old
+    skill set, so its skills and talents are empty: fill them in).
+
+    Made Assets/ScriptableObjects/Character
+    Data/Classes/SO_Class_Rogue.asset (no old skill set, so its skills and talents
+    are empty: fill them in).
+
+    Made Assets/ScriptableObjects/Character Data/Classes/SO_ClassCatalog.asset
+    with 5 classes.
+
+    Drew Assets/Art/UI/SkillTree/Spr_SkillTree_Hex.png.
+
+    Drew
+    Assets/Art/UI/SkillTree/Spr_SkillTree_Emblem.png.
+
+    Added PlayerSkillLoadout
+    to the player root.
+
+    Pointed 1 PlayerStateMachine at the loadout.
+
+    Pointed
+    2 SkillBarUI at the loadout.
+
+    Pointed 6 SkillBarToolTip at the loadout.
+
+    Pointed
+    1 AttributeSkillButtons at the loadout.
+
+    Removed 1 ClassSkillSelector.
+
+    Moved
+    3 old children under ''Legacy UI (old, disabled)''.
+
+    Replaced UIBounceAnimation
+    with UIAppear, like the other panels.
+
+    Copied the old close button''s click
+    to the new one.
+
+    Built the new Skill panel and wired SkillPanelUI.
+
+    Pointed
+    PlayerUI''s Skill First Selected at the Class Emblem (for controllers).
+
+    
+
+    Next:
+    open Prefab_Player and check the Skill Panel, then test in Play Mode.
+
+    Fill
+    in the Warrior, Magician, Archer and Rogue ClassDefinitions as their skills are
+    made.
+
+'
