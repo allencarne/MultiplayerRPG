@@ -49,6 +49,8 @@ public class TooltipView : ThemedElement
     private VerticalLayoutGroup layout;
     private HorizontalLayoutGroup headerLayout;
     private Color themeTitleColor = Color.white;
+    private Color themeFooterColor = Color.white;
+    private Color themeHighlightColor = new Color(1f, 0.85f, 0.3f);
     private TooltipContent shown;
     private bool isReady;
 
@@ -71,6 +73,7 @@ public class TooltipView : ThemedElement
         ShowHeader(content);
         ShowText(body, content.Body);
         ShowText(footer, content.Footer);
+        footer.color = content.IsFooterHighlighted ? themeHighlightColor : themeFooterColor;
         ShowText(hints, FormatHints(content));
         bool hasBelow = body.gameObject.activeSelf || footer.gameObject.activeSelf || hints.gameObject.activeSelf;
         SetActive(divider, header.activeSelf && hasBelow);
@@ -82,7 +85,11 @@ public class TooltipView : ThemedElement
     protected override void ApplyTheme(UITheme theme)
     {
         themeTitleColor = theme.GetTextColor(UITextColorRole.Primary);
-        if (isReady && shown != null) title.color = shown.TitleColor ?? themeTitleColor;
+        themeFooterColor = theme.GetTextColor(UITextColorRole.Primary);
+        themeHighlightColor = theme.GetTextColor(UITextColorRole.Accent);
+        if (!isReady || shown == null) return;
+        title.color = shown.TitleColor ?? themeTitleColor;
+        footer.color = shown.IsFooterHighlighted ? themeHighlightColor : themeFooterColor;
     }
 
     private void ShowHeader(TooltipContent content)
@@ -121,7 +128,8 @@ public class TooltipView : ThemedElement
         {
             if (i > 0) hintText.Append(HintSeparator);
             TooltipHint hint = content.Hints[i];
-            hintText.Append(hint.Control).Append(' ').Append(hint.Action);
+            // "[I] Open": brackets keep a key name from reading as part of the sentence.
+            hintText.Append('[').Append(hint.Control).Append("] ").Append(hint.Action);
         }
         return hintText.ToString();
     }

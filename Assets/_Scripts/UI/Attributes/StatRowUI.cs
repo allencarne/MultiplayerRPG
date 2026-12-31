@@ -13,7 +13,7 @@ using UnityEngine.UI;
 /// Looks come from the StatDefinition, so a new stat needs only a definition asset and a copy of
 /// the row prefab pointing at it.
 /// </remarks>
-public class StatRowUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler
+public class StatRowUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler, ITooltipSource
 {
     [SerializeField] private StatDefinition definition;
 
@@ -32,8 +32,12 @@ public class StatRowUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandle
     [Header("Panel")]
     [SerializeField] private AttributePoints attributePoints;
     [SerializeField] private StatTooltip tooltip;
+    [Tooltip("The new tooltip, placed beside this row so it never covers the -/+ buttons. While empty, the old Stat Tooltip above is used.")]
+    [SerializeField] private TooltipPresenter presenter;
 
     private const float ValueGap = 2f;
+
+    private readonly StatValueFormatter tooltipFormatter = new StatValueFormatter();
 
     private StatBreakdown breakdown;
     private float valueRestRight;
@@ -161,16 +165,41 @@ public class StatRowUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandle
 
     private void RemovePoint() => attributePoints.RemovePoint(definition);
 
+    // Called on hover and on every refresh, so the numbers stay current while the tooltip shows.
     private void UpdateTooltip()
     {
-        if (tooltip == null) return;
-        if (isHovered || isSelected)
+        if (presenter != null)
         {
-            int pending = attributePoints != null ? attributePoints.GetPending(definition.Stat) : 0;
-            tooltip.Show(this, definition, breakdown, pending, (RectTransform)transform);
+            if (isHovered || isSelected) presenter.Show(this, (RectTransform)transform, TooltipAnchor.Target);
+            else presenter.Hide(this);
+            return;
         }
+
+        if (tooltip == null) return;
+        if (isHovered || isSelected) tooltip.Show(this, definition, breakdown, GetPendingPoints(), (RectTransform)transform);
         else tooltip.Hide(this);
     }
+
+    /// <summary>What the stat does, where its value comes from, and what a point adds.</summary>
+    public bool FillTooltip(TooltipContent content)
+    {
+        if (!isReady) return false;
+        content.Title = definition.DisplayName;
+        content.TitleColor = definition.Color;
+        content.Icon = definition.Icon;
+        content.Body = FormatTooltipBody();
+        if (definition.CanSpendPoints) content.Footer = tooltipFormatter.FormatPerPoint(definition.AmountPerPoint, GetPendingPoints());
+        return true;
+    }
+
+    private string FormatTooltipBody()
+    {
+        string sources = tooltipFormatter.FormatBreakdown(breakdown, definition.ShowPercentModifiers);
+        if (string.IsNullOrEmpty(definition.Description)) return sources;
+        return string.IsNullOrEmpty(sources) ? definition.Description : definition.Description + "\n\n" + sources;
+    }
+
+    private int GetPendingPoints() => attributePoints != null ? attributePoints.GetPending(definition.Stat) : 0;
 
     private bool HasParts()
     {

@@ -18,6 +18,8 @@ public class MapMarkerLayer : MonoBehaviour
     [SerializeField] private MapView viewport;
     [SerializeField] private MapIconSet icons;
     [SerializeField] private MapTooltip tooltip;
+    [Tooltip("The shared tooltip on PlayerUI/Tooltip Layer. While empty, the old Map Tooltip above is used.")]
+    [SerializeField] private TooltipPresenter presenter;
     [Tooltip("Copied for every marker with an icon. Kept turned off.")]
     [SerializeField] private MapMarkerIcon iconTemplate;
     [Tooltip("Copied for every name-only marker, such as area names. Kept turned off.")]
@@ -83,7 +85,7 @@ public class MapMarkerLayer : MonoBehaviour
             MapMarkerIcon marker = entry.IsNameOnly ? Take(namePool, nameTemplate, nameCount++) : Take(iconPool, iconTemplate, iconCount++);
             marker.transform.SetParent(GetGroup(record.Kind), false);
             sceneMap.TryGetState(record.Id, out IMapMarkerState state);
-            marker.Bind(record, entry, definition.WorldToNormalized(record.Position), state, tooltip, MakeLook(sceneMap, record.Id));
+            marker.Bind(record, entry, definition.WorldToNormalized(record.Position), state, tooltip, presenter, MakeLook(sceneMap, record.Id));
             marker.gameObject.SetActive(!marker.IsHiddenByLook);
             shown.Add(marker);
         }
@@ -165,10 +167,10 @@ public class MapMarkerLayer : MonoBehaviour
     {
         nextKnownEvents.Add(record.Id);
         marker.transform.SetParent(GetGroup(record.Kind), false);
-        marker.Bind(record, entry, definition.WorldToNormalized(record.Position), null, tooltip);
+        marker.Bind(record, entry, definition.WorldToNormalized(record.Position), null, tooltip, presenter);
         if (!marker.gameObject.activeSelf) marker.gameObject.SetActive(true);
         if (popsIn) marker.PlayEntrance(0f); // A totem appearing pops in.
-        if (tooltip != null) tooltip.Refresh(marker);
+        marker.RefreshTooltip();
     }
 
     // Each marker pops in a moment after the ones nearer the map's middle, like ripples spreading out.

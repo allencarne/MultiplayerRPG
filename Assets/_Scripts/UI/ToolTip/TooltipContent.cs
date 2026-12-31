@@ -31,6 +31,8 @@ public class TooltipContent
     public string Body { get; set; }
     /// <summary>Rich text under the body, such as the sell value.</summary>
     public string Footer { get; set; }
+    /// <summary>Shows the footer in the theme's Accent colour, for a status worth noticing such as "Ready to turn in".</summary>
+    public bool IsFooterHighlighted { get; set; }
 
     public IReadOnlyList<TooltipHint> Hints => hints;
 
@@ -50,6 +52,7 @@ public class TooltipContent
         IconBorder = null;
         Body = null;
         Footer = null;
+        IsFooterHighlighted = false;
         hints.Clear();
     }
 }
