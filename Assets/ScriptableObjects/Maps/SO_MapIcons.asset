@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6c0bef235c05db5439203bbe45d36960, type: 3}
+  m_Name: SO_MapIcons
+  m_EditorClassIdentifier: Assembly-CSharp::MapIconSet
+  entries:
+  - kind: 0
+    icon: {fileID: 0}
+    completedIcon: {fileID: 0}
+    kindLabel: Area
+    doneText: 
+    notDoneText: 
+    showsName: 1
+    shownZoom: {x: 0, y: 6}
+    completionLabel: 
+  - kind: 1
+    icon: {fileID: 21300000, guid: 39508ccaef3ced44e80ee3bcb3862538, type: 3}
+    completedIcon: {fileID: 0}
+    kindLabel: Landmark
+    doneText: 
+    notDoneText: 
+    showsName: 1
+    shownZoom: {x: 3.5, y: 0}
+    completionLabel: 
+  - kind: 2
+    icon: {fileID: 21300000, guid: fdb23770a0cabd34aac6f754b0b4763b, type: 3}
+    completedIcon: {fileID: 0}
+    kindLabel: Waypoint
+    doneText: 
+    notDoneText: 
+    showsName: 0
+    shownZoom: {x: 0, y: 0}
+    completionLabel: 
+  - kind: 3
+    icon: {fileID: 21300000, guid: 586d7c96762d84d42956c9ef25d2d9fd, type: 3}
+    completedIcon: {fileID: 21300000, guid: 184e5012a11204845b91d826de8a1ea5, type: 3}
+    kindLabel: Praying Statue
+    doneText: Prayed here
+    notDoneText: Not yet prayed at
+    showsName: 0
+    shownZoom: {x: 0, y: 0}
+    completionLabel: Statues
+  - kind: 4
+    icon: {fileID: 21300000, guid: 511899cbc64a89a4e9fed10a7ae5893f, type: 3}
+    completedIcon: {fileID: 21300000, guid: 193f2e201bb29a34fa88f489fc1c68dd, type: 3}
+    kindLabel: Loot Chest
+    doneText: Opened
+    notDoneText: Not yet opened
+    showsName: 0
+    shownZoom: {x: 2.2, y: 0}
+    completionLabel: Chests
+  - kind: 5
+    icon: {fileID: 21300000, guid: d4dd4d29032bda547943216b6e2371be, type: 3}
+    completedIcon: {fileID: 0}
+    kindLabel: Quest
+    doneText: 
+    notDoneText: 
+    showsName: 0
+    shownZoom: {x: 2.6, y: 0}
+    completionLabel: 
+  - kind: 6
+    icon: {fileID: 21300000, guid: 20acc790ebdc0d14087cae4e0569791c, type: 3}
+    completedIcon: {fileID: 0}
+    kindLabel: Merchant
+    doneText: 
+    notDoneText: 
+    showsName: 0
+    shownZoom: {x: 3, y: 0}
+    completionLabel: 
+  - kind: 7
+    icon: {fileID: 21300000, guid: dc798ac6e9d79a04eb96bec43fb7bccb, type: 3}
+    completedIcon: {fileID: 0}
+    kindLabel: Event
+    doneText: 
+    notDoneText: 
+    showsName: 0
+    shownZoom: {x: 0, y: 0}
+    completionLabel: 
+  playerIcon: {fileID: 21300000, guid: e944155c7008c964ab98cb585f08454f, type: 3}
+  zoomFade: 0.6
