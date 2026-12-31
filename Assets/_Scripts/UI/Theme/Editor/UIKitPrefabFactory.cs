@@ -30,6 +30,9 @@ public class UIKitPrefabFactory
     public const string ListRowName = "Prefab_UI_Kit_ListRow";
     public const string GroupHeaderName = "Prefab_UI_Kit_GroupHeader";
     public const string TabName = "Prefab_UI_Kit_Tab";
+    public const string SliderName = "Prefab_UI_Kit_Slider";
+    public const string ToggleName = "Prefab_UI_Kit_Toggle";
+    public const string StepperName = "Prefab_UI_Kit_Stepper";
 
     private const float ListRowHeight = 12f;
     private const float GroupHeaderHeight = 11f;
@@ -78,6 +81,153 @@ public class UIKitPrefabFactory
         BuildIfMissing(ListRowName, () => CreateListRow(text));
         BuildIfMissing(GroupHeaderName, () => CreateGroupHeader(small));
         BuildIfMissing(TabName, () => CreateTab(button));
+
+        // Controls for settings and options.
+        BuildIfMissing(SliderName, CreateSlider);
+        BuildIfMissing(ToggleName, CreateToggle);
+        BuildIfMissing(StepperName, () => CreateStepper(text, button));
+    }
+
+    /// <summary>
+    /// A horizontal slider: an inset track, an accent fill and a handle with the button look and colours.
+    /// Arrow keys or a controller's left / right move it while it's selected.
+    /// </summary>
+    private GameObject CreateSlider()
+    {
+        GameObject root = CreateUiObject(SliderName, new Vector2(90f, 10f), null);
+
+        GameObject track = CreateUiObject("Track", Vector2.zero, root.transform);
+        Stretch(track, 0f, 0f, 3f, 3f);
+        Image trackImage = track.AddComponent<Image>();
+        ConfigureThemedImage(track.AddComponent<ThemedImage>(), UIImageRole.PanelInset);
+        trackImage.raycastTarget = true; // Clicking the track jumps the handle there.
+
+        GameObject fillArea = CreateUiObject("Fill Area", Vector2.zero, root.transform);
+        // Same side insets as the handle's area, so the fill ends under the handle's centre.
+        Stretch(fillArea, 3f, 3f, 4f, 4f);
+        GameObject fill = CreateUiObject("Fill", Vector2.zero, fillArea.transform);
+        Stretch(fill, 0f, 0f, 0f, 0f);
+        Image fillImage = fill.AddComponent<Image>();
+        fillImage.raycastTarget = false;
+        ConfigureThemedColorImage(fill.AddComponent<ThemedColorImage>(), UITextColorRole.Accent, 0.85f);
+
+        GameObject handleArea = CreateUiObject("Handle Slide Area", Vector2.zero, root.transform);
+        Stretch(handleArea, 3f, 3f, 0f, 0f);
+        GameObject handle = CreateUiObject("Handle", new Vector2(6f, 0f), handleArea.transform);
+        RectTransform handleRect = (RectTransform)handle.transform;
+        handleRect.anchorMin = new Vector2(0f, 0f);
+        handleRect.anchorMax = new Vector2(0f, 1f);
+        handleRect.sizeDelta = new Vector2(6f, 0f);
+        Image handleImage = handle.AddComponent<Image>();
+        MatchImage(handleImage, theme.ButtonSprite, Color.white);
+
+        Slider slider = root.AddComponent<Slider>();
+        slider.fillRect = (RectTransform)fill.transform;
+        slider.handleRect = handleRect;
+        slider.targetGraphic = handleImage;
+        slider.direction = Slider.Direction.LeftToRight;
+        slider.transition = Selectable.Transition.ColorTint;
+        slider.colors = theme.ButtonColors;
+        slider.value = 0.5f;
+        AddThemedSelectable(root, true);
+        return root;
+    }
+
+    /// <summary>A small slot-style box with an accent check, and a punch the code that owns it plays on change.</summary>
+    private GameObject CreateToggle()
+    {
+        GameObject root = CreateUiObject(ToggleName, new Vector2(10f, 10f), null);
+
+        GameObject box = CreateUiObject("Box", Vector2.zero, root.transform);
+        Stretch(box, 0f, 0f, 0f, 0f);
+        Image boxImage = box.AddComponent<Image>();
+        ConfigureThemedImage(box.AddComponent<ThemedImage>(), UIImageRole.Slot);
+        boxImage.raycastTarget = true;
+
+        GameObject check = CreateUiObject("Check", Vector2.zero, box.transform);
+        Stretch(check, 2f, 2f, 2f, 2f);
+        Image checkImage = check.AddComponent<Image>();
+        checkImage.raycastTarget = false;
+        ConfigureThemedColorImage(check.AddComponent<ThemedColorImage>(), UITextColorRole.Accent, 1f);
+
+        Toggle toggle = root.AddComponent<Toggle>();
+        toggle.targetGraphic = boxImage;
+        toggle.graphic = checkImage;
+        toggle.transition = Selectable.Transition.ColorTint;
+        toggle.colors = theme.ButtonColors;
+        toggle.isOn = true;
+        // The box keeps the slot sprite; only the colours come from the button theme.
+        AddThemedSelectable(root, false);
+        Polish.AddPunch(root, null, UIPunchRole.Nudge);
+        return root;
+    }
+
+    /// <summary>"&lt; Option &gt;": an inset with the value in the middle and arrow buttons each side.</summary>
+    private GameObject CreateStepper(GameObject textPrefab, GameObject buttonPrefab)
+    {
+        GameObject root = CreateUiObject(StepperName, new Vector2(80f, 12f), null);
+        Image background = root.AddComponent<Image>();
+        ConfigureThemedImage(root.AddComponent<ThemedImage>(), UIImageRole.PanelInset);
+        background.raycastTarget = true;
+
+        Button left = CreateStepperArrow(buttonPrefab, root.transform, "Left", "<", 0f);
+        Button right = CreateStepperArrow(buttonPrefab, root.transform, "Right", ">", 1f);
+
+        GameObject value = InstantiateChild(textPrefab, root.transform, "Value");
+        Stretch(value, 12f, 12f, 0f, 0f);
+        SetText(value, "Option", TextAlignmentOptions.Center);
+        SetSingleLine(value);
+        UIPunch punch = Polish.AddPunch(value, null, UIPunchRole.Nudge);
+
+        UIOptionStepper stepper = root.AddComponent<UIOptionStepper>();
+        stepper.targetGraphic = background;
+        stepper.transition = Selectable.Transition.ColorTint;
+        stepper.colors = theme.ButtonColors;
+        SerializedObject fields = new SerializedObject(stepper);
+        writer.SetObject(fields, "leftButton", left);
+        writer.SetObject(fields, "rightButton", right);
+        writer.SetObject(fields, "valueText", value.GetComponent<TMP_Text>());
+        writer.SetObject(fields, "valuePunch", punch);
+        fields.ApplyModifiedPropertiesWithoutUndo();
+        // The inset keeps its sprite; only the colours come from the button theme.
+        AddThemedSelectable(root, false);
+        return root;
+    }
+
+    private Button CreateStepperArrow(GameObject buttonPrefab, Transform parent, string objectName, string label, float side)
+    {
+        GameObject arrow = InstantiateChild(buttonPrefab, parent, objectName);
+        Place(arrow, new Vector2(side, 0.5f), new Vector2(side, 0.5f), new Vector2(side < 0.5f ? 1f : -1f, 0f), new Vector2(10f, 10f));
+        GameObject arrowLabel = arrow.transform.Find("Label").gameObject;
+        Stretch(arrowLabel, 0f, 0f, 0f, 0f);
+        SetText(arrowLabel, label, TextAlignmentOptions.Center);
+
+        // A controller selects the stepper itself and steps with left / right, never the arrows.
+        Button button = arrow.GetComponent<Button>();
+        button.navigation = new Navigation { mode = Navigation.Mode.None };
+        Record(button);
+        return button;
+    }
+
+    private void AddThemedSelectable(GameObject target, bool applySprite)
+    {
+        ThemedSelectable themed = target.AddComponent<ThemedSelectable>();
+        SerializedObject fields = new SerializedObject(themed);
+        writer.SetObject(fields, "themeSettings", settings);
+        writer.SetBool(fields, "applySprite", applySprite);
+        fields.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private void ConfigureThemedColorImage(ThemedColorImage themed, UITextColorRole colorRole, float alpha)
+    {
+        SerializedObject fields = new SerializedObject(themed);
+        writer.SetObject(fields, "themeSettings", settings);
+        writer.SetEnum(fields, "colorRole", (int)colorRole);
+        writer.SetFloat(fields, "alpha", alpha);
+        fields.ApplyModifiedPropertiesWithoutUndo();
+        Color color = theme.GetTextColor(colorRole);
+        color.a *= alpha;
+        themed.GetComponent<Image>().color = color;
     }
 
     private GameObject BuildIfMissing(string prefabName, Func<GameObject> create)

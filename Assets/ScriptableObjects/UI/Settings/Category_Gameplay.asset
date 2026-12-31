@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e84902914e4cf8c41adef8a0042e7fb2, type: 3}
+  m_Name: Category_Gameplay
+  m_EditorClassIdentifier: Assembly-CSharp::SettingsCategory
+  displayName: Gameplay
+  icon: {fileID: 0}
+  sections:
+  - title: Combat
+    settings:
+    - {fileID: 11400000, guid: aa9a9326ee63fa04eb10c0da542b7b6d, type: 2}
+    - {fileID: 11400000, guid: 4db7568ff84e46942bba90ee013c258a, type: 2}
+    - {fileID: 11400000, guid: e4d1d7c4a0c24924b88317180a200f91, type: 2}
+  - title: Loot
+    settings:
+    - {fileID: 11400000, guid: 56896353b42c608428147cc213cd535b, type: 2}
+    - {fileID: 11400000, guid: 79aabf5ab4f0eaf4e813f76f276ebfb1, type: 2}
