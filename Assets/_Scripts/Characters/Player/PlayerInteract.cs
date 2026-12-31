@@ -161,18 +161,27 @@ public class PlayerInteract : NetworkBehaviour
         questInfoPanel.UpdateQuestInfo(npc, quest);
     }
 
-    public void OpenShopUI(NPCData data)
+    public void OpenShopUI(NPC npc)
     {
         player.CanSellItems = true;
         interactText.enabled = false;
 
-        foreach (Item item in data.VendorItems)
+        // Open first: the vendor's live portrait can only start on an active panel. _VendorUI toggles,
+        // so if it closed an already-open shop there's nothing to fill.
+        playerUI._VendorUI();
+        if (!vendorPanel.activeSelf) return;
+
+        vendorInfoPanel.ShowVendor(npc);
+        foreach (Item item in npc.Data.VendorItems)
         {
+            if (item == null || item.ItemStatRules == null)
+            {
+                Debug.LogWarning($"{name}: {npc.Data.NPCName} sells an item with no ItemStatRules; skipped it.", npc);
+                continue;
+            }
             InventorySlotData slot = item.ItemStatRules.BuildItemData(item);
             vendorInfoPanel.CreateItem(slot);
         }
-
-        playerUI._VendorUI();
     }
 
     public void OpenUpgradeUI()

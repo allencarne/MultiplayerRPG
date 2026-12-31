@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 704acd0221f9c9f458c4958951dae011, type: 3}
+  m_Name: Vendor Panel Setup
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::VendorPanelSetup
+  playerPrefab: {fileID: 2910263212190248897, guid: 26fa7aa35a840454ba5dabe027bbd969, type: 3}
+  lastReport: 'Vendor Panel: moved 4 old children under ''Legacy UI (old, disabled)''.
+
+    Vendor
+    Panel: replaced UIBounceAnimation with the window''s UIAppear, like the other
+    panels.
+
+    Copied the old close button''s click to the new one.
+
+    Copied
+    the quest window''s portrait for the vendor, filmed by its own preview rig.
+
+    Built
+    the new vendor window and wired VendorInfoPanel.
+
+    Pointed PlayerUI''s vendor
+    first selected at the first item row (for controllers).
+
+    
+
+    Next: open
+    Prefab_Player and check the Vendor Panel, then in Play Mode buy something, try
+    one you can''t afford, and drag an item onto the window to sell it.
+
+'

@@ -132,7 +132,7 @@ public class NPC : NetworkBehaviour, IInteractable
 
         if (Data.VendorItems != null && Data.VendorItems.Length != 0)
         {
-            player.OpenShopUI(Data);
+            player.OpenShopUI(this);
             return;
         }
 
