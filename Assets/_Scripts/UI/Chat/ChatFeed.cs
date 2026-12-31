@@ -96,6 +96,14 @@ public class ChatFeed : MonoBehaviour
         Session.Receive(new ChatMessage(channel, cleanName, cleanText, DateTime.Now, isOutgoing));
     }
 
+    /// <summary>The text with this player's profanity filter applied, if they have it on. For player text shown outside chat lines, such as chat bubbles.</summary>
+    public string FilterWords(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return string.Empty;
+        if (wordFilter == null) CreateSession();
+        return filtersProfanity ? wordFilter.Mask(text) : text;
+    }
+
     /// <summary>Shows why the server didn't pass a message on, such as an offline whisper target.</summary>
     public void ReceiveNotice(string text)
     {

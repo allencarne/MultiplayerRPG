@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Unity.Collections;
 using Unity.Netcode;
@@ -15,6 +16,9 @@ using UnityEngine;
 /// - Each relay handles only its own player's messages, so its spam limit is that player's.
 /// - Text travels in a fixed-capacity string (about 4 KB at most; only the bytes used are sent), so a modified client can't send a huge message. The server then cuts it to 200 characters.
 /// - Nothing is kept: players who join later don't see earlier messages.
+/// - Each delivery carries the speaker's network object ID, filled in by the server, so each screen
+///   can find the speaker's character for their chat bubble. A speaker out of view isn't spawned on
+///   that screen, so they get the chat line but no bubble.
 /// </remarks>
 public class ChatRelay : NetworkBehaviour
 {
@@ -35,6 +39,13 @@ public class ChatRelay : NetworkBehaviour
     private readonly List<ChatRelay> playerRelays = new List<ChatRelay>();
     private readonly List<int> recipients = new List<int>();
     private ChatServerRules rules;
+
+    /// <summary>
+    /// This player said something out loud (any channel but whispers), raised on each screen that got
+    /// the message, on this player's character there. The channel is passed so listeners such as the
+    /// chat bubble pick what they show. The text is cleaned and word-filtered for the viewer, not escaped.
+    /// </summary>
+    public event Action<ChatCategory, string> Spoke;
 
     private FixedString32Bytes PlayerName => stats != null ? stats.net_playerName.Value : default;
 
@@ -98,7 +109,7 @@ public class ChatRelay : NetworkBehaviour
     {
         rules.PickRecipients(decision.Channel, senderIndex, players, recipients);
         FixedString4096Bytes text = ToFixedText(decision.Text);
-        foreach (int index in recipients) playerRelays[index].DeliverRpc(decision.Channel, PlayerName, text, false);
+        foreach (int index in recipients) playerRelays[index].DeliverRpc(decision.Channel, NetworkObjectId, PlayerName, text, false);
     }
 
     // The whisper goes to the target; the sender gets a copy marked as sent to them.
@@ -112,8 +123,8 @@ public class ChatRelay : NetworkBehaviour
         }
         FixedString4096Bytes text = ToFixedText(decision.Text);
         ChatRelay target = playerRelays[targetIndex];
-        target.DeliverRpc(ChatCategory.Whisper, PlayerName, text, false);
-        DeliverRpc(ChatCategory.Whisper, target.PlayerName, text, true);
+        target.DeliverRpc(ChatCategory.Whisper, NetworkObjectId, PlayerName, text, false);
+        DeliverRpc(ChatCategory.Whisper, NetworkObjectId, target.PlayerName, text, true);
     }
 
     private void Notify(string message)
@@ -132,10 +143,25 @@ public class ChatRelay : NetworkBehaviour
 
     // ---- This relay's player ----
 
+    /// <param name="speakerId">The network object ID of the player who wrote it, set by the server.</param>
     [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
-    private void DeliverRpc(ChatCategory channel, FixedString32Bytes playerName, FixedString4096Bytes text, bool isOutgoing)
+    private void DeliverRpc(ChatCategory channel, ulong speakerId, FixedString32Bytes playerName, FixedString4096Bytes text, bool isOutgoing)
     {
-        if (feed != null) feed.ReceivePlayerMessage(channel, playerName.ToString(), text.ToString(), isOutgoing);
+        if (feed == null) return;
+        string message = text.ToString();
+        feed.ReceivePlayerMessage(channel, playerName.ToString(), message, isOutgoing);
+        // Whispers are private, so they never show over anyone's head.
+        if (channel != ChatCategory.Whisper) ReportSpeech(speakerId, channel, message);
+    }
+
+    // Tells the speaker's character on this screen what they said. A direct lookup by ID: no scene search.
+    private void ReportSpeech(ulong speakerId, ChatCategory channel, string message)
+    {
+        // Not spawned here when out of view (VisibilityManager): the chat line is enough then.
+        if (!NetworkManager.SpawnManager.SpawnedObjects.TryGetValue(speakerId, out NetworkObject speakerObject)) return;
+        if (!speakerObject.TryGetComponent(out ChatRelay speaker) || speaker.Spoke == null) return;
+        string shown = feed.FilterWords(textRules.CleanPlayerText(message));
+        if (shown.Length > 0) speaker.Spoke(channel, shown);
     }
 
     [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
