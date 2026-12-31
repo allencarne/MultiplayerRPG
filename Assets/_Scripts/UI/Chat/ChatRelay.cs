@@ -71,6 +71,7 @@ public class ChatRelay : NetworkBehaviour
             return;
         }
         int senderIndex = GatherPlayers(decision.Channel == ChatCategory.Say);
+        if (senderIndex < 0) Debug.LogWarning($"{name}: ChatRelay isn't on client {OwnerClientId}'s player object, so its messages reach no one.", this);
         if (decision.Channel == ChatCategory.Whisper) RelayWhisper(decision, senderIndex);
         else RelayToGroup(decision, senderIndex);
     }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using Unity.Netcode;
 using UnityEngine;
 
 /// <summary>
@@ -42,6 +43,7 @@ public class ChatFeed : MonoBehaviour
     private ChatLineFormatter formatter;
     private ChatWordFilter wordFilter;
     private ChatSession session;
+    private bool hasWarnedNoRelay;
 
     /// <summary>Raised when tabs are added, removed, renamed or reset.</summary>
     public event Action TabsChanged;
@@ -202,9 +204,20 @@ public class ChatFeed : MonoBehaviour
         string text = textRules.CleanPlayerText(command.Text);
         if (text.Length == 0) return;
         if (relay != null && relay.TrySend(command.Channel, command.Target, text)) return;
+        WarnIfOnlineWithoutRelay();
 
         bool isWhisper = command.Channel == ChatCategory.Whisper;
         Session.Receive(new ChatMessage(command.Channel, isWhisper ? command.Target : PlayerName, text, DateTime.Now, isWhisper));
+    }
+
+    // Showing a message only here is right offline, but online it means a missing or unspawned relay,
+    // and nobody else sees the message. Said once, so the Console isn't flooded.
+    private void WarnIfOnlineWithoutRelay()
+    {
+        if (hasWarnedNoRelay || NetworkManager.Singleton == null || !NetworkManager.Singleton.IsListening) return;
+        hasWarnedNoRelay = true;
+        string reason = relay == null ? "its Relay field is empty" : "its ChatRelay isn't spawned or isn't this player's";
+        Debug.LogWarning($"{name}: ChatFeed is online but {reason}, so messages only show on this screen.", this);
     }
 
     private void SwitchChannel(ChatCommand command)
