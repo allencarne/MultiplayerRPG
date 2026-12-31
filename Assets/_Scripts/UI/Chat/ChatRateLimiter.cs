@@ -1,55 +1,49 @@
 using System;
 
 /// <summary>
-/// Limits how fast one player can send chat: a burst of messages at once, then one more each time a
-/// refill passes. The server will keep one per player, so a modified client can't flood everyone else.
+/// Stops one player flooding chat: a few messages may go at once, then one more each time a
+/// message's worth of time has passed. The server keeps one per player.
 /// </summary>
-/// <remarks>Times are seconds from any steady clock, such as Time.realtimeSinceStartupAsDouble.</remarks>
 public class ChatRateLimiter
 {
-    private readonly int burst;
-    private readonly double refillSeconds;
-    private double tokens;
-    private double lastTime;
-    private bool hasStarted;
+    private readonly int burstSize;
+    private readonly double secondsPerMessage;
+    private double allowance;
+    private double lastTime = double.NaN;
 
-    /// <param name="burst">How many messages can be sent at once after a quiet spell. At least 1.</param>
-    /// <param name="refillSeconds">How long until one more message can be sent. 0 means no limit.</param>
-    public ChatRateLimiter(int burst, double refillSeconds)
+    /// <param name="burstSize">How many messages can go back to back.</param>
+    /// <param name="secondsPerMessage">How long until one more is allowed. 0 means no limit.</param>
+    public ChatRateLimiter(int burstSize, double secondsPerMessage)
     {
-        this.burst = Math.Max(1, burst);
-        this.refillSeconds = Math.Max(0d, refillSeconds);
-        tokens = this.burst;
+        this.burstSize = Math.Max(1, burstSize);
+        this.secondsPerMessage = Math.Max(0d, secondsPerMessage);
+        allowance = this.burstSize;
     }
 
-    /// <summary>Uses up one message if the player may send now.</summary>
+    /// <param name="now">The time in seconds, from a clock that normally only goes forward.</param>
+    /// <returns>True if a message may go now; it's counted.</returns>
     public bool TrySend(double now)
     {
-        Refill(now);
-        if (tokens < 1d) return false;
-        tokens -= 1d;
+        if (secondsPerMessage <= 0d) return true;
+        allowance = AllowanceAt(now);
+        lastTime = now;
+        if (allowance < 1d) return false;
+        allowance -= 1d;
         return true;
     }
 
-    /// <summary>How long until the player may send again; 0 if they may now.</summary>
+    /// <summary>How long until the next message may go. 0 if one may go now.</summary>
     public double SecondsUntilNext(double now)
     {
-        Refill(now);
-        return tokens >= 1d ? 0d : (1d - tokens) * refillSeconds;
+        if (secondsPerMessage <= 0d) return 0d;
+        double available = AllowanceAt(now);
+        return available >= 1d ? 0d : (1d - available) * secondsPerMessage;
     }
 
-    private void Refill(double now)
+    // A clock going backwards gives nothing back, so it can't be used to earn extra messages.
+    private double AllowanceAt(double now)
     {
-        if (!hasStarted || refillSeconds <= 0d)
-        {
-            if (refillSeconds <= 0d) tokens = burst;
-            hasStarted = true;
-            lastTime = now;
-            return;
-        }
-        // A clock that went backwards refills nothing, rather than taking messages away.
-        double elapsed = Math.Max(0d, now - lastTime);
-        tokens = Math.Min(burst, tokens + elapsed / refillSeconds);
-        lastTime = now;
+        if (double.IsNaN(lastTime) || now <= lastTime) return allowance;
+        return Math.Min(burstSize, allowance + (now - lastTime) / secondsPerMessage);
     }
 }

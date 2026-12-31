@@ -9352,6 +9352,7 @@ GameObject:
   - component: {fileID: 7643955287973493458}
   - component: {fileID: 7876236399196876278}
   - component: {fileID: 6973720019639926315}
+  - component: {fileID: 3539319749535998250}
   m_Layer: 6
   m_Name: Prefab_Player
   m_TagString: Player
@@ -9996,7 +9997,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  GlobalObjectIdHash: 2503532107
+  GlobalObjectIdHash: 1695590029
   InScenePlacedSourceGlobalObjectIdHash: 0
   DeferredDespawnTick: 0
   Ownership: 1
@@ -10868,6 +10869,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerChatPresence
   ShowTopMostFoldoutHeaderGroup: 1
   stats: {fileID: 2477393547595159198}
+--- !u!114 &3539319749535998250
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2910263212190248897}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3aa02a6d651edca4ab062b3e24bf467e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ChatRelay
+  ShowTopMostFoldoutHeaderGroup: 1
+  feed: {fileID: 4239047489784099122}
+  stats: {fileID: 2477393547595159198}
+  burstSize: 5
+  secondsPerMessage: 1
 --- !u!1 &2913849871181157441
 GameObject:
   m_ObjectHideFlags: 0
@@ -11263,6 +11281,7 @@ MonoBehaviour:
   categories: {fileID: 11400000, guid: f2d68917fdb99c740a3bec2da587c7ba, type: 2}
   defaultTabs: {fileID: 11400000, guid: c2efbf94af365d24aa6e24892397d963, type: 2}
   playerStats: {fileID: 2477393547595159198}
+  relay: {fileID: 0}
   logCapacity: 200
   wordList: {fileID: 11400000, guid: 8296c840cc7a82f48a2118fd420aea0e, type: 2}
   showTimestamps: 1
@@ -33304,6 +33323,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Prefab_UI_ChatMobile
       objectReference: {fileID: 0}
+    - target: {fileID: 8395527599427519238, guid: bc405f772d2328543b28ee20f4f6c529, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8810076485942219274, guid: bc405f772d2328543b28ee20f4f6c529, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
@@ -34026,7 +34049,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1307238260773827341, guid: 3267639f57da63b40a859f7915e2fa54, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 43
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1307238260773827341, guid: 3267639f57da63b40a859f7915e2fa54, type: 3}
       propertyPath: m_LocalPosition.x

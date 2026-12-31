@@ -9,8 +9,8 @@ using UnityEngine;
 /// saved on this computer.
 /// </summary>
 /// <remarks>
-/// Until chat goes through the server, what this player sends is only shown on their own screen.
-/// Sending is in one place (Send) so the networked version replaces just that.
+/// Online, what this player sends goes through the server (ChatRelay), which shows it to the players
+/// who should get it, this one included. Offline, or with no relay, it only shows here.
 /// </remarks>
 public class ChatFeed : MonoBehaviour
 {
@@ -21,6 +21,8 @@ public class ChatFeed : MonoBehaviour
     [SerializeField] private ChatTabPreset defaultTabs;
     [Tooltip("The local player's stats, for the name on messages this player sends.")]
     [SerializeField] private PlayerStats playerStats;
+    [Tooltip("Sends this player's messages through the server. Empty, or offline, and messages only show here.")]
+    [SerializeField] private ChatRelay relay;
     [Tooltip("The oldest messages are dropped past this many.")]
     [SerializeField, Min(20)] private int logCapacity = 200;
 
@@ -79,6 +81,24 @@ public class ChatFeed : MonoBehaviour
     {
         if (string.IsNullOrEmpty(text)) return;
         Session.Receive(new ChatMessage(category, string.Empty, text, DateTime.Now));
+    }
+
+    /// <summary>Shows a message another player (or this one) sent, as the server passed it on.</summary>
+    /// <param name="isOutgoing">True for this player's copy of a whisper they sent; playerName is then who it went to.</param>
+    public void ReceivePlayerMessage(ChatCategory channel, string playerName, string text, bool isOutgoing)
+    {
+        // The server already cleaned it; cleaning again costs little and keeps the log safe whatever arrives.
+        string cleanText = textRules.CleanPlayerText(text);
+        string cleanName = textRules.CleanPlayerText(playerName, ChatServerRules.MaxNameLength);
+        if (cleanText.Length == 0 || cleanName.Length == 0) return;
+        Session.Receive(new ChatMessage(channel, cleanName, cleanText, DateTime.Now, isOutgoing));
+    }
+
+    /// <summary>Shows why the server didn't pass a message on, such as an offline whisper target.</summary>
+    public void ReceiveNotice(string text)
+    {
+        // It can repeat a name the player typed, so tags in it must show as typed.
+        Post(ChatCategory.Error, textRules.EscapeRichText(textRules.CleanPlayerText(text)));
     }
 
     /// <summary>Acts on a line typed into a chat box: sends it, switches channel, clears, or shows help or an error.</summary>
@@ -181,6 +201,7 @@ public class ChatFeed : MonoBehaviour
         if (IsComingSoon(command.Channel)) return;
         string text = textRules.CleanPlayerText(command.Text);
         if (text.Length == 0) return;
+        if (relay != null && relay.TrySend(command.Channel, command.Target, text)) return;
 
         bool isWhisper = command.Channel == ChatCategory.Whisper;
         Session.Receive(new ChatMessage(command.Channel, isWhisper ? command.Target : PlayerName, text, DateTime.Now, isWhisper));
