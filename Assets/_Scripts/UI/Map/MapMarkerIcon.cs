@@ -43,6 +43,7 @@ public class MapMarkerIcon : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         {
             icon.gameObject.SetActive(!entry.IsNameOnly);
             icon.sprite = IsCompleted ? entry.CompletedIcon : entry.Icon;
+            icon.color = IsCompleted ? entry.CompletedColor : entry.IconColor;
         }
         if (label != null)
         {

@@ -11,12 +11,13 @@ public class MapCompletionRowUI : MonoBehaviour
     [Tooltip("Optional: drawn in when everything on this row is done.")]
     [SerializeField] private Graphic doneMark;
 
-    public void Show(Sprite sprite, string text, int done, int total)
+    public void Show(Sprite sprite, Color iconColor, string text, int done, int total)
     {
         gameObject.SetActive(true);
         if (icon != null)
         {
             icon.sprite = sprite;
+            icon.color = iconColor;
             icon.enabled = sprite != null;
         }
         if (label != null) label.text = text;

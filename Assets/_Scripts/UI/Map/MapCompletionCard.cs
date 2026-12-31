@@ -20,6 +20,7 @@ public class MapCompletionCard : MonoBehaviour
     [Header("Quests")]
     [SerializeField] private PlayerQuest playerQuest;
     [SerializeField] private QuestList questList;
+    [Tooltip("Used when the map's icon set has no quest icon.")]
     [SerializeField] private Sprite questIcon;
 
     [Header("Fill animation (seconds)")]
@@ -46,13 +47,15 @@ public class MapCompletionCard : MonoBehaviour
                 CountMarkers(sceneMap, entry.Kind, out int done, out int total);
                 if (total == 0) continue;
                 completion.Add(done, total);
-                ShowRow(row++, entry.Icon, entry.CompletionLabel, done, total);
+                // The finished colour: a not-yet colour such as a black statue would vanish on the dark card.
+                ShowRow(row++, entry.Icon, entry.CompletedColor, entry.CompletionLabel, done, total);
             }
         }
         if (CountQuests(out int questsDone, out int questTotal))
         {
             completion.Add(questsDone, questTotal);
-            ShowRow(row++, questIcon, "Quests", questsDone, questTotal);
+            Sprite quests = icons != null && icons.QuestIcon != null ? icons.QuestIcon : questIcon;
+            ShowRow(row++, quests, Color.white, "Quests", questsDone, questTotal);
         }
         HideRowsFrom(row);
         StartFill();
@@ -88,10 +91,10 @@ public class MapCompletionCard : MonoBehaviour
         return total > 0;
     }
 
-    private void ShowRow(int index, Sprite icon, string label, int done, int total)
+    private void ShowRow(int index, Sprite icon, Color iconColor, string label, int done, int total)
     {
         if (rows == null || index >= rows.Length || rows[index] == null) return;
-        rows[index].Show(icon, label, done, total);
+        rows[index].Show(icon, iconColor, label, done, total);
     }
 
     private void HideRowsFrom(int index)

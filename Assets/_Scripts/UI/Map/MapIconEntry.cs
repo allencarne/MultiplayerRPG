@@ -10,6 +10,10 @@ public class MapIconEntry
     [SerializeField] private Sprite icon;
     [Tooltip("Used once the player has finished it (a statue prayed at, a chest opened). Empty keeps the icon.")]
     [SerializeField] private Sprite completedIcon;
+    [Tooltip("Tints the icon, so one white shape can serve several looks.")]
+    [SerializeField] private Color iconColor = Color.white;
+    [Tooltip("Tints the icon once finished, such as black turning white for a statue prayed at.")]
+    [SerializeField] private Color completedColor = Color.white;
     [Tooltip("The tooltip's second line, such as Praying Statue.")]
     [SerializeField] private string kindLabel;
     [SerializeField] private string doneText;
@@ -38,6 +42,8 @@ public class MapIconEntry
     public MapMarkerKind Kind => kind;
     public Sprite Icon => icon;
     public Sprite CompletedIcon => completedIcon != null ? completedIcon : icon;
+    public Color IconColor => iconColor;
+    public Color CompletedColor => completedColor;
     public string KindLabel => kindLabel;
     public string DoneText => doneText;
     public string NotDoneText => notDoneText;

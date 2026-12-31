@@ -10,11 +10,16 @@ public class MapIconSet : ScriptableObject
 {
     [SerializeField] private List<MapIconEntry> entries = new List<MapIconEntry>();
     [SerializeField] private Sprite playerIcon;
+    [SerializeField] private Color playerColor = Color.white;
+    [Tooltip("The Quests line on the completion card.")]
+    [SerializeField] private Sprite questIcon;
     [Tooltip("Zoom over which markers fade in and out at the edges of their range.")]
     [SerializeField, Min(0f)] private float zoomFade = 0.6f;
 
     public IReadOnlyList<MapIconEntry> Entries => entries;
     public Sprite PlayerIcon => playerIcon;
+    public Color PlayerColor => playerColor;
+    public Sprite QuestIcon => questIcon;
     public float ZoomFade => zoomFade;
 
     public bool TryGet(MapMarkerKind kind, out MapIconEntry entry)
