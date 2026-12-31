@@ -1,4 +1,7 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
 
 /// <summary>
 /// The tooltip source for code that hands over data directly: an item, a skill, or a title and text.
@@ -11,19 +14,28 @@ using UnityEngine;
 /// These calls don't say which object they're about, so their tooltips follow the mouse. Sources moved
 /// to TooltipTrigger also get placed beside the selected object for controllers.
 /// Refreshes on a level-up, so an item's red requirement clears while its tooltip is open.
+/// Action hints name the controller's Submit and Cancel buttons from the EventSystem's UI module, the
+/// same buttons that press them, so the hints can't name a button that does nothing.
 /// </remarks>
 public class DataTooltipSource : ThemedElement, ITooltipSource
 {
     private enum Kind { None, Item, Skill, Text }
+
+    // Must match the control scheme's name in PlayerControls.inputactions and the UI actions' group.
+    private const string GamepadScheme = "Gamepad";
 
     [SerializeField] private TooltipPresenter presenter;
     [Tooltip("The local player's stats, for item requirements and skill damage.")]
     [SerializeField] private PlayerStats stats;
     [Tooltip("Stat icons and colours for item and skill text.")]
     [SerializeField] private RichTextTheme palette;
+    [Tooltip("Optional: the player's input, to name controller buttons in hints. Empty finds it on the player.")]
+    [SerializeField] private PlayerInput playerInput;
 
+    private readonly TooltipControlNames controlNames = new TooltipControlNames();
     private ItemTooltipBuilder itemBuilder;
     private SkillTooltipBuilder skillBuilder;
+    private TooltipActionSet actions;
     private Kind kind;
     private InventorySlotData item;
     private SkillData skill;
@@ -35,6 +47,8 @@ public class DataTooltipSource : ThemedElement, ITooltipSource
     {
         if (presenter == null) Debug.LogError($"{name}: DataTooltipSource has no TooltipPresenter.", this);
         if (stats == null) Debug.LogWarning($"{name}: DataTooltipSource has no PlayerStats, so item requirements always show as met.", this);
+        if (playerInput == null) playerInput = GetComponentInParent<PlayerInput>();
+        if (playerInput == null) Debug.LogWarning($"{name}: DataTooltipSource found no PlayerInput, so hints always name mouse buttons.", this);
         skillBuilder = new SkillTooltipBuilder(palette);
         itemBuilder = new ItemTooltipBuilder(palette, new Color(0.9f, 0.3f, 0.3f));
     }
@@ -57,7 +71,8 @@ public class DataTooltipSource : ThemedElement, ITooltipSource
         Refresh();
     }
 
-    public void ShowItem(InventorySlotData data)
+    /// <param name="hints">What clicking this item does here, such as Equip in the bags or Buy at a shop.</param>
+    public void ShowItem(InventorySlotData data, TooltipActionSet hints = default)
     {
         if (data == null || data.item == null)
         {
@@ -66,20 +81,24 @@ public class DataTooltipSource : ThemedElement, ITooltipSource
         }
         kind = Kind.Item;
         item = data;
+        actions = hints;
         Show();
     }
 
-    public void ShowSkill(SkillData data)
+    /// <param name="hints">What clicking this skill does here, such as Choose in the skill tree.</param>
+    public void ShowSkill(SkillData data, TooltipActionSet hints = default)
     {
         if (data == null) return;
         kind = Kind.Skill;
         skill = data;
+        actions = hints;
         Show();
     }
 
     public void ShowText(string textTitle, string textBody, Sprite textIcon)
     {
         kind = Kind.Text;
+        actions = default;
         title = textTitle;
         body = textBody;
         icon = textIcon;
@@ -95,11 +114,35 @@ public class DataTooltipSource : ThemedElement, ITooltipSource
     {
         switch (kind)
         {
-            case Kind.Item: itemBuilder.Fill(content, item, GetViewer()); return true;
-            case Kind.Skill: skillBuilder.Fill(content, skill, GetViewer()); return true;
-            case Kind.Text: FillText(content); return true;
+            case Kind.Item: itemBuilder.Fill(content, item, GetViewer()); break;
+            case Kind.Skill: skillBuilder.Fill(content, skill, GetViewer()); break;
+            case Kind.Text: FillText(content); break;
             default: return false;
         }
+        AddHints(content);
+        return true;
+    }
+
+    // Named on every fill, so a refresh after switching to a controller shows its buttons.
+    private void AddHints(TooltipContent content)
+    {
+        bool isGamepad = playerInput != null && playerInput.currentControlScheme == GamepadScheme;
+        InputSystemUIInputModule uiModule = isGamepad && EventSystem.current != null ? EventSystem.current.currentInputModule as InputSystemUIInputModule : null;
+        string submitName = uiModule != null ? GetGamepadName(uiModule.submit) : null;
+        string cancelName = uiModule != null ? GetGamepadName(uiModule.cancel) : null;
+        for (int i = 0; i < TooltipActionSet.MaxCount; i++)
+        {
+            TooltipAction action = actions.Get(i);
+            if (action.IsEmpty) continue;
+            string control = controlNames.GetName(action.Control, isGamepad, submitName, cancelName);
+            if (control != null) content.AddHint(control, action.Action);
+        }
+    }
+
+    private string GetGamepadName(InputActionReference reference)
+    {
+        if (reference == null || reference.action == null) return null;
+        return reference.action.GetBindingDisplayString(InputBinding.MaskByGroup(GamepadScheme));
     }
 
     private void FillText(TooltipContent content)

@@ -16,6 +16,7 @@ public class ItemToolTip : MonoBehaviour, ISelectHandler, IDeselectHandler, ISub
     [SerializeField] GameObject button_Upgrade;
 
     private readonly ItemActionRules actionRules = new ItemActionRules();
+    private readonly ItemHintRules hintRules = new ItemHintRules();
 
     private void OnDisable()
     {
@@ -48,10 +49,20 @@ public class ItemToolTip : MonoBehaviour, ISelectHandler, IDeselectHandler, ISub
         if (item == null) return;
 
         // Show the tooltip for the selected item
-        player.ShowToolTip(item);
+        player.ShowToolTip(item, GetHints(item));
 
         // Hide context menu if it is active
         if (contextMenu != null && contextMenu.activeSelf) player.HideToolTip();
+    }
+
+    // Same order as GetCurrentItem: a bag slot first, then an equipment slot.
+    private TooltipActionSet GetHints(InventorySlotData item)
+    {
+        if (inventorySlot != null && inventorySlot.slotData == item)
+        {
+            return hintRules.ForBagItem(item.item, player.CanSellItems, player.CanUpgradeItems);
+        }
+        return hintRules.ForEquippedItem(item.item);
     }
 
     public void OnDeselect(BaseEventData eventData)

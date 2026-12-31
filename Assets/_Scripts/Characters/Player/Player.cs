@@ -94,11 +94,12 @@ public class Player : NetworkBehaviour
         }
     }
 
-    public void ShowToolTip(InventorySlotData data)
+    /// <param name="hints">Optional: what clicking the item does here. Only the new tooltip shows them.</param>
+    public void ShowToolTip(InventorySlotData data, TooltipActionSet hints = default)
     {
         if (tooltips != null)
         {
-            tooltips.ShowItem(data);
+            tooltips.ShowItem(data, hints);
             return;
         }
 
@@ -108,12 +109,13 @@ public class Player : NetworkBehaviour
         toolTip.UpdateToolTip();
     }
 
-    public void ShowSkillToolTip(SkillData skill)
+    /// <param name="hints">Optional: what clicking the skill does here. Only the new tooltip shows them.</param>
+    public void ShowSkillToolTip(SkillData skill, TooltipActionSet hints = default)
     {
         if (skill == null) return;
         if (tooltips != null)
         {
-            tooltips.ShowSkill(skill);
+            tooltips.ShowSkill(skill, hints);
             return;
         }
 

@@ -17,6 +17,7 @@ using UnityEngine.UI;
 public class UpgradeUI : ThemedElement
 {
     private const string CoinIcon = "<sprite index=0>";
+    private const string RemoveHint = "Remove";
 
     [SerializeField] PlayerStats playerStats;
     [SerializeField] Inventory inventory;
@@ -313,9 +314,10 @@ public class UpgradeUI : ThemedElement
     }
 
     // The item as it is now: staged points aren't part of it until Upgrade is pressed.
+    // Clicking the item (or right-clicking) puts it back in the bags.
     private void ShowItemTooltip()
     {
-        if (selected != null) player.ShowToolTip(selected);
+        if (selected != null) player.ShowToolTip(selected, new TooltipActionSet(new TooltipAction(TooltipControl.LeftClick, RemoveHint)));
     }
 
     private void ShowCoinTooltip()

@@ -16,7 +16,8 @@ using UnityEngine.UI;
 [RequireComponent(typeof(RectTransform))]
 public class TooltipView : ThemedElement
 {
-    private const string HintSeparator = "   ";
+    // One hint a line: a list such as "[Right Click] Sell, Split, Drop" would wrap mid-hint on one line.
+    private const char HintSeparator = '\n';
 
     [Header("Header")]
     [SerializeField] private GameObject header;

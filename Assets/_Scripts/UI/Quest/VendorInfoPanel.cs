@@ -17,6 +17,7 @@ using UnityEngine.UI;
 public class VendorInfoPanel : ThemedElement
 {
     private const string CoinIcon = "<sprite index=0>";
+    private const string BuyHint = "Buy";
 
     [SerializeField] Player player;
     [SerializeField] PlayerStats playerStats;
@@ -296,7 +297,14 @@ public class VendorInfoPanel : ThemedElement
 
     private void ShowTooltip(VendorItemRowUI row)
     {
-        if (player != null && row.Data != null && !IsConfirming) player.ShowToolTip(row.Data);
+        if (player != null && row.Data != null && !IsConfirming) player.ShowToolTip(row.Data, GetBuyHint(row.Data));
+    }
+
+    // No hint when it's too dear: the price is already red, and a click would only refuse.
+    private TooltipActionSet GetBuyHint(InventorySlotData data)
+    {
+        if (playerStats == null || !rules.CanAfford(data.item.Cost, playerStats.Coins)) return default;
+        return new TooltipActionSet(new TooltipAction(TooltipControl.LeftClick, BuyHint));
     }
 
     private void HideTooltip(VendorItemRowUI row) => HideTooltip();

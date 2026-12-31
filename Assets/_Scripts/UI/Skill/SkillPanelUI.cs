@@ -17,6 +17,7 @@ using UnityEngine.Events;
 public class SkillPanelUI : MonoBehaviour
 {
     const string SeenLevelKey = "SkillPanelSeenLevel";
+    const string ChooseHint = "Choose";
 
     [Header("Player")]
     [SerializeField] PlayerSkillLoadout loadout;
@@ -242,12 +243,19 @@ public class SkillPanelUI : MonoBehaviour
         }
         else if (node.Data != null)
         {
-            player.ShowSkillToolTip(node.Data);
+            player.ShowSkillToolTip(node.Data, GetChooseHint(node));
         }
         else
         {
             HideTooltip();
         }
+    }
+
+    // Only when a click would really pick it, by the same checks as HandleNodeClicked.
+    TooltipActionSet GetChooseHint(SkillTreeNodeUI node)
+    {
+        if (!view.IsOwnClass || node.State == SkillNodeState.Locked || !states.CanPick(node.State)) return default;
+        return new TooltipActionSet(new TooltipAction(TooltipControl.LeftClick, ChooseHint));
     }
 
     void HideTooltip()
