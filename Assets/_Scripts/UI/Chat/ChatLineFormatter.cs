@@ -20,16 +20,18 @@ public class ChatLineFormatter
         this.textRules = textRules ?? new ChatTextRules();
     }
 
-    public string Format(ChatMessage message, ChatCategoryStyle style, ChatLineOptions options)
+    /// <param name="wordFilter">Masks words in player chat when given; null shows player text as sent.</param>
+    public string Format(ChatMessage message, ChatCategoryStyle style, ChatLineOptions options, ChatWordFilter wordFilter = null)
     {
         if (message == null) return string.Empty;
+        string text = style.IsPlayerChat && wordFilter != null ? wordFilter.Mask(message.Text) : message.Text;
 
         builder.Clear();
         builder.Append("<color=#").Append(ColorUtility.ToHtmlStringRGB(style.Color)).Append('>');
         if (options.ShowTimestamp) AppendTimestamp(message.ReceivedAt, options);
         if (options.ShowChannelName && style.ShortName.Length > 0) builder.Append('[').Append(style.ShortName).Append("] ");
         if (message.HasPlayer) AppendPlayer(message);
-        builder.Append(style.IsPlayerChat ? textRules.EscapeRichText(message.Text) : message.Text);
+        builder.Append(style.IsPlayerChat ? textRules.EscapeRichText(text) : text);
         if (message.RepeatCount > 1) builder.Append(" (x").Append(message.RepeatCount.ToString(CultureInfo.InvariantCulture)).Append(')');
         builder.Append("</color>");
         return builder.ToString();

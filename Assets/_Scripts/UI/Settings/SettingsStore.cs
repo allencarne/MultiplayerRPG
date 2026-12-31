@@ -16,6 +16,14 @@ public class SettingsStore : MonoBehaviour
 
     public event Action<SettingDefinition> SettingChanged;
 
+    /// <summary>An Action setting's button was pressed. Game code that owns the action listens for its definition.</summary>
+    public event Action<SettingDefinition> ActionTriggered;
+
+    public void Trigger(SettingDefinition setting)
+    {
+        if (setting != null) ActionTriggered?.Invoke(setting);
+    }
+
     public float GetFloat(SettingDefinition setting)
     {
         if (!IsUsable(setting)) return 0f;

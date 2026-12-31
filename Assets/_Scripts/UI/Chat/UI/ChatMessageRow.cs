@@ -19,6 +19,11 @@ public class ChatMessageRow : MonoBehaviour, IPointerClickHandler
         else Debug.LogWarning($"{name}: ChatMessageRow has no Text to show the line in.", this);
     }
 
+    public void SetTextSize(float size)
+    {
+        if (text != null && !Mathf.Approximately(text.fontSize, size)) text.fontSize = size;
+    }
+
     public void OnPointerClick(PointerEventData eventData)
     {
         if (text == null || eventData.button != PointerEventData.InputButton.Left) return;

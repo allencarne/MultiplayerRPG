@@ -37,6 +37,10 @@ public class SettingDefinition : ScriptableObject
     [Tooltip("Shown on the binding's button until key binding is built.")]
     [SerializeField] private string bindingText;
 
+    [Header("Action")]
+    [Tooltip("The button's text, such as Reset.")]
+    [SerializeField] private string actionText = "Reset";
+
     public string Key => key;
     public string Label => label;
     public string Description => description;
@@ -50,4 +54,5 @@ public class SettingDefinition : ScriptableObject
     public IReadOnlyList<string> Options => options;
     public int DefaultChoice => defaultChoice;
     public string BindingText => bindingText;
+    public string ActionText => actionText;
 }

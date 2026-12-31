@@ -51,6 +51,7 @@ public class ItemPickup : NetworkBehaviour
         else
         {
             _hasBeenPickedUp = false;
+            player.PlayerInventory.ReportProblem($"Can't pick up {Item.ITEM_NAME}: your bags are full.");
         }
     }
 

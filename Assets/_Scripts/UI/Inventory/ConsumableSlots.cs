@@ -69,7 +69,7 @@ public class ConsumableSlots : MonoBehaviour
 
         if (!inventory.AddItem(slots[i], true))
         {
-            Debug.Log("Inventory full — could not unequip consumable.");
+            inventory.ReportProblem($"Can't unequip {slots[i].item.ITEM_NAME}: your bags are full.");
             return;
         }
 

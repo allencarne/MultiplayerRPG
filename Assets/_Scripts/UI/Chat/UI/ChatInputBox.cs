@@ -20,6 +20,8 @@ public class ChatInputBox : MonoBehaviour
     [SerializeField] private TMP_InputField field;
     [SerializeField] private Button channelButton;
     [SerializeField] private TMP_Text channelLabel;
+    [Tooltip("Optional: sends what's typed, for touch screens.")]
+    [SerializeField] private Button sendButton;
 
     private int closedFrame = -1;
 
@@ -50,6 +52,7 @@ public class ChatInputBox : MonoBehaviour
             field.onDeselect.AddListener(HandleClosed);
         }
         if (channelButton != null) channelButton.onClick.AddListener(HandleChannelButton);
+        if (sendButton != null) sendButton.onClick.AddListener(HandleSendButton);
     }
 
     private void OnDisable()
@@ -60,6 +63,7 @@ public class ChatInputBox : MonoBehaviour
             field.onDeselect.RemoveListener(HandleClosed);
         }
         if (channelButton != null) channelButton.onClick.RemoveListener(HandleChannelButton);
+        if (sendButton != null) sendButton.onClick.RemoveListener(HandleSendButton);
     }
 
     private void Update()
@@ -106,6 +110,11 @@ public class ChatInputBox : MonoBehaviour
     private void HandleClosed(string text) => closedFrame = Time.frameCount;
 
     private void HandleChannelButton() => ChannelButtonClicked?.Invoke();
+
+    private void HandleSendButton()
+    {
+        if (field != null && field.text.Length > 0) HandleSubmit(field.text);
+    }
 
     // Typing Enter in another text box (a tab's name, a search box) shouldn't jump into chat.
     private bool IsOtherTextBoxFocused()

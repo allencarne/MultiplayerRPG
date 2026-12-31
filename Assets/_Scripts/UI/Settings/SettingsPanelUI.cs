@@ -26,6 +26,7 @@ public class SettingsPanelUI : ThemedElement
     [SerializeField] private SettingToggleRowUI toggleTemplate;
     [SerializeField] private SettingChoiceRowUI choiceTemplate;
     [SerializeField] private SettingKeyBindingRowUI keyBindingTemplate;
+    [SerializeField] private SettingActionRowUI actionTemplate;
 
     [Header("Footer")]
     [SerializeField] private TMP_Text descriptionText;
@@ -40,6 +41,7 @@ public class SettingsPanelUI : ThemedElement
     private SettingsPool<SettingToggleRowUI> togglePool;
     private SettingsPool<SettingChoiceRowUI> choicePool;
     private SettingsPool<SettingKeyBindingRowUI> keyBindingPool;
+    private SettingsPool<SettingActionRowUI> actionPool;
     private int openIndex;
 
     private Color openTabColor = new Color(1f, 0.93f, 0.74f);
@@ -97,7 +99,7 @@ public class SettingsPanelUI : ThemedElement
         {
             foreach (SettingDefinition setting in section.Settings)
             {
-                if (setting != null && setting.Kind != SettingKind.KeyBinding) store.ResetToDefault(setting);
+                if (setting != null && setting.Kind != SettingKind.KeyBinding && setting.Kind != SettingKind.Action) store.ResetToDefault(setting);
             }
         }
         RefreshRows();
@@ -157,6 +159,7 @@ public class SettingsPanelUI : ThemedElement
         togglePool = new SettingsPool<SettingToggleRowUI>(toggleTemplate);
         choicePool = new SettingsPool<SettingChoiceRowUI>(choiceTemplate);
         keyBindingPool = new SettingsPool<SettingKeyBindingRowUI>(keyBindingTemplate);
+        actionPool = new SettingsPool<SettingActionRowUI>(actionTemplate);
     }
 
     private SettingRowUI GetRow(SettingKind kind) => kind switch
@@ -164,6 +167,7 @@ public class SettingsPanelUI : ThemedElement
         SettingKind.Slider => sliderPool.Get(),
         SettingKind.Toggle => togglePool.Get(),
         SettingKind.Choice => choicePool.Get(),
+        SettingKind.Action => actionPool.Get(),
         _ => keyBindingPool.Get(),
     };
 
@@ -174,6 +178,7 @@ public class SettingsPanelUI : ThemedElement
         togglePool.ReleaseAll();
         choicePool.ReleaseAll();
         keyBindingPool.ReleaseAll();
+        actionPool.ReleaseAll();
     }
 
     private void RefreshRows()

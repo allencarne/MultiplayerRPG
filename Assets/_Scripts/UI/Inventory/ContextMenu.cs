@@ -54,7 +54,7 @@ public class ContextMenu : MonoBehaviour
         int targetSlot = System.Array.FindIndex(inventory.items, x => x == null);
         if (targetSlot == -1)
         {
-            Debug.Log("No empty slot to split into.");
+            inventory.ReportProblem($"Can't split {data.item.ITEM_NAME}: your bags have no empty slot.");
             contextMenu.SetActive(false);
             return;
         }

@@ -18,7 +18,23 @@ public class ChatWindow : MonoBehaviour
     [SerializeField] private ChatChannelMenu channelMenu;
     [SerializeField] private ChatTabEditor tabEditor;
 
+    [Header("Size (optional, for Reset Size)")]
+    [SerializeField] private UIResizeHandle resizeHandle;
+    [SerializeField] private UISizePresets sizePresets;
+
     private ChatSession session;
+
+    public void SetTextScale(float scale)
+    {
+        if (messages != null) messages.SetTextScale(scale);
+    }
+
+    /// <summary>Back to the default size: the drag size on desktop, the medium preset on mobile.</summary>
+    public void ResetSize()
+    {
+        if (resizeHandle != null) resizeHandle.ResetSize();
+        if (sizePresets != null) sizePresets.ResetToDefault();
+    }
 
     private void OnEnable()
     {
@@ -54,6 +70,7 @@ public class ChatWindow : MonoBehaviour
             log.Cleared += HandleCleared;
             session.ChannelChanged += ShowChannel;
             feed.TabsChanged += ShowEverything;
+            feed.LinesChanged += RedrawLines;
             return;
         }
         log.MessageAdded -= HandleMessageAdded;
@@ -62,6 +79,12 @@ public class ChatWindow : MonoBehaviour
         log.Cleared -= HandleCleared;
         session.ChannelChanged -= ShowChannel;
         feed.TabsChanged -= ShowEverything;
+        feed.LinesChanged -= RedrawLines;
+    }
+
+    private void RedrawLines()
+    {
+        if (messages != null) messages.RefreshAll();
     }
 
     private void ListenToParts(bool isListening)

@@ -107,7 +107,7 @@ public class VendorItem : MonoBehaviour
             }
             else
             {
-                Debug.Log("Not enough inventory space to purchase Item!");
+                inventory.ReportProblem($"Can't buy {slotData.item.ITEM_NAME}: your bags are full.");
                 return;
             }
         }

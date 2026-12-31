@@ -72,7 +72,7 @@ public class EquipmentManager : MonoBehaviour
         bool added = inventory.AddItem(oldSlot, true);
         if (!added)
         {
-            Debug.Log($"Inventory full — could not unequip {oldSlot.item.name}.");
+            inventory.ReportProblem($"Can't unequip {oldSlot.item.ITEM_NAME}: your bags are full.");
             return;
         }
 

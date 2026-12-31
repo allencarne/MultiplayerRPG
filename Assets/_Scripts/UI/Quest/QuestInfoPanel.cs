@@ -161,7 +161,7 @@ public class QuestInfoPanel : ThemedElement, IPointerClickHandler
     private void TryAccept()
     {
         int needed = rules.GetSlotsNeeded(currentQuest, QuestPanelMode.Offer);
-        if (!HasFreeSlots(needed)) return;
+        if (!HasFreeSlots(needed, "accept")) return;
         playerquests.AcceptQuest(currentQuest);
         Close();
     }
@@ -169,10 +169,11 @@ public class QuestInfoPanel : ThemedElement, IPointerClickHandler
     private void TryTurnIn(QuestProgress progress)
     {
         int needed = rules.GetSlotsNeeded(currentQuest, QuestPanelMode.TurnIn);
-        if (!HasFreeSlots(needed)) return;
+        if (!HasFreeSlots(needed, "turn in")) return;
         if (!playerquests.HasRequiredItemsForUI(progress))
         {
             Refuse("You no longer have the items this quest needs.");
+            ReportInChat($"Can't turn in {currentQuest.QuestName}: you no longer have the items it needs.");
             return;
         }
 
@@ -181,11 +182,18 @@ public class QuestInfoPanel : ThemedElement, IPointerClickHandler
         Close();
     }
 
-    private bool HasFreeSlots(int needed)
+    /// <param name="action">What was tried, for the chat line: "accept" or "turn in".</param>
+    private bool HasFreeSlots(int needed, string action)
     {
         if (inventory == null || inventory.GetFreeSlotCount() >= needed) return true;
         Refuse(SlotMessage(needed));
+        ReportInChat($"Can't {action} {currentQuest.QuestName}: your bags are full. {SlotMessage(needed)}");
         return false;
+    }
+
+    private void ReportInChat(string message)
+    {
+        if (inventory != null) inventory.ReportProblem(message);
     }
 
     private void Refuse(string message)

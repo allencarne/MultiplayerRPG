@@ -18,6 +18,8 @@ public class ChatMessageList : MonoBehaviour
     [Tooltip("An inactive row that is copied for each line.")]
     [SerializeField] private ChatMessageRow rowTemplate;
     [SerializeField, Min(10)] private int maxRows = 100;
+    [Tooltip("Line text size at the Medium text size setting. The row template's ThemedText must not apply size.")]
+    [SerializeField, Min(1f)] private float baseTextSize = 6f;
 
     [Header("New messages button (optional)")]
     [SerializeField] private Button newMessagesButton;
@@ -28,6 +30,7 @@ public class ChatMessageList : MonoBehaviour
     private ChatFeed feed;
     private ChatTab tab;
     private int unseenCount;
+    private float textScale = 1f;
 
     /// <summary>A player's name was clicked in a line.</summary>
     public event Action<string> PlayerClicked;
@@ -87,6 +90,16 @@ public class ChatMessageList : MonoBehaviour
         foreach (ChatMessageRow row in rows) row.Show(row.Message, feed.Format(row.Message));
     }
 
+    /// <summary>Resizes every line, such as 1.3 for large text.</summary>
+    public void SetTextScale(float scale)
+    {
+        scale = Mathf.Max(0.1f, scale);
+        if (Mathf.Approximately(scale, textScale)) return;
+        textScale = scale;
+        foreach (ChatMessageRow row in rows) row.SetTextSize(TextSize);
+        if (IsAtBottom()) ScrollToBottom();
+    }
+
     /// <summary>Takes away a message the log dropped.</summary>
     public void Remove(ChatMessage message)
     {
@@ -136,9 +149,12 @@ public class ChatMessageList : MonoBehaviour
         ChatMessageRow row = spareRows.Count > 0 ? spareRows.Pop() : CreateRow();
         row.transform.SetAsLastSibling();
         row.gameObject.SetActive(true);
+        row.SetTextSize(TextSize);
         row.Show(message, feed.Format(message));
         rows.Add(row);
     }
+
+    private float TextSize => baseTextSize * textScale;
 
     private ChatMessageRow CreateRow()
     {

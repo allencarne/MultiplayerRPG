@@ -5,4 +5,7 @@ public enum SettingKind
     Toggle,
     Choice,
     KeyBinding,
+
+    /// <summary>A button that does something once, such as resetting a window's size. Saves nothing.</summary>
+    Action,
 }

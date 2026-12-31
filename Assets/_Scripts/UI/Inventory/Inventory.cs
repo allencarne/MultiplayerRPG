@@ -23,6 +23,17 @@ public class Inventory : MonoBehaviour
     public UnityEvent OnInventoryChanged;
     public UnityEvent OnCoinsChanged;
 
+    /// <summary>
+    /// Something the player tried couldn't be done because of their bags, such as picking up with a
+    /// full bag. The text says why, for the chat to show; the inventory doesn't know about chat.
+    /// </summary>
+    public event Action<string> ProblemReported;
+
+    public void ReportProblem(string message)
+    {
+        if (!string.IsNullOrEmpty(message)) ProblemReported?.Invoke(message);
+    }
+
     private void OnEnable()
     {
         playerExperience.OnLevelUp.AddListener(OnLevelUp);

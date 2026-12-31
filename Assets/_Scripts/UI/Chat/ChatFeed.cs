@@ -24,20 +24,28 @@ public class ChatFeed : MonoBehaviour
     [Tooltip("The oldest messages are dropped past this many.")]
     [SerializeField, Min(20)] private int logCapacity = 200;
 
-    [Header("Lines (the Chat settings tab will set these)")]
+    [Tooltip("The words the profanity filter masks.")]
+    [SerializeField] private ChatWordList wordList;
+
+    [Header("Lines (ChatSettingsBinder sets these from the Chat settings tab)")]
     [SerializeField] private bool showTimestamps = true;
     [SerializeField] private bool use24HourClock = true;
     [SerializeField] private bool showChannelNames = true;
     [SerializeField] private Color timestampColor = new Color(0.6f, 0.6f, 0.6f, 1f);
     [SerializeField] private bool combineRepeats = true;
+    [SerializeField] private bool filtersProfanity = true;
 
     private readonly ChatTextRules textRules = new ChatTextRules();
     private readonly ChatTabSaveFormat saveFormat = new ChatTabSaveFormat();
     private ChatLineFormatter formatter;
+    private ChatWordFilter wordFilter;
     private ChatSession session;
 
     /// <summary>Raised when tabs are added, removed, renamed or reset.</summary>
     public event Action TabsChanged;
+
+    /// <summary>Raised when a setting changes how lines read, so windows redraw the lines they show.</summary>
+    public event Action LinesChanged;
 
     /// <summary>Created on first use, so windows can use it whatever order Unity wakes them in.</summary>
     public ChatSession Session
@@ -92,7 +100,24 @@ public class ChatFeed : MonoBehaviour
     {
         if (formatter == null) CreateSession();
         ChatLineOptions options = new ChatLineOptions(showTimestamps, use24HourClock, showChannelNames, timestampColor);
-        return formatter.Format(message, StyleFor(message.Category), options);
+        return formatter.Format(message, StyleFor(message.Category), options, filtersProfanity ? wordFilter : null);
+    }
+
+    public void SetLineOptions(bool timestamps, bool twentyFourHourClock, bool channelNames, bool profanityFilter)
+    {
+        if (timestamps == showTimestamps && twentyFourHourClock == use24HourClock && channelNames == showChannelNames && profanityFilter == filtersProfanity) return;
+        showTimestamps = timestamps;
+        use24HourClock = twentyFourHourClock;
+        showChannelNames = channelNames;
+        filtersProfanity = profanityFilter;
+        LinesChanged?.Invoke();
+    }
+
+    /// <summary>Whether a message repeating the last one soon after is counted on it, as (x2), instead of a new line.</summary>
+    public void SetCombineRepeats(bool isOn)
+    {
+        combineRepeats = isOn;
+        Session.Log.CombinesRepeats = isOn;
     }
 
     /// <summary>The player name in a clicked line's link, or empty if it isn't a player link.</summary>
@@ -132,6 +157,7 @@ public class ChatFeed : MonoBehaviour
         if (categories == null) Debug.LogWarning($"{name}: ChatFeed has no Chat Category Library, so channel commands like /s don't work.", this);
         ChatCommandParser parser = new ChatCommandParser(categories != null ? categories.BuildChannelCommands() : null);
         formatter = new ChatLineFormatter(textRules);
+        wordFilter = new ChatWordFilter(wordList != null ? wordList.Words : null);
         session = new ChatSession(parser, logCapacity);
         session.Log.CombinesRepeats = combineRepeats;
         LoadTabs();

@@ -138,7 +138,7 @@ public class VendorInfoPanel : ThemedElement
         VendorRefusal refusal = CheckBuy(data.item.Cost);
         if (refusal != VendorRefusal.None)
         {
-            ShowMessage(rules.GetMessage(refusal), warningColor);
+            ShowBuyRefusal(refusal, data.item);
             return;
         }
         pendingPurchase = data;
@@ -186,7 +186,7 @@ public class VendorInfoPanel : ThemedElement
         VendorRefusal refusal = CheckBuy(data.item.Cost);
         if (refusal != VendorRefusal.None)
         {
-            ShowMessage(rules.GetMessage(refusal), warningColor);
+            ShowBuyRefusal(refusal, data.item);
             return;
         }
         // A fresh copy, so buying the same row twice never shares one stack's data.
@@ -194,6 +194,13 @@ public class VendorInfoPanel : ThemedElement
         inventory.CoinSpent(data.item.Cost);
         inventory.AddItem(bought);
         ShowMessage($"Bought {data.item.ITEM_NAME}.", accentColor);
+    }
+
+    // A full bag also goes to chat, where it's still readable after the vendor closes.
+    private void ShowBuyRefusal(VendorRefusal refusal, Item item)
+    {
+        ShowMessage(rules.GetMessage(refusal), warningColor);
+        if (refusal == VendorRefusal.BagsFull && inventory != null) inventory.ReportProblem($"Can't buy {item.ITEM_NAME}: your bags are full.");
     }
 
     private void FinishSale()

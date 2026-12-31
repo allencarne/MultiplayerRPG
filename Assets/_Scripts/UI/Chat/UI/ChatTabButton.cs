@@ -4,11 +4,15 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-/// <summary>One chat tab's button: its name, an unread count, and a line under it while open. Right-click to edit it.</summary>
-public class ChatTabButton : MonoBehaviour, IPointerClickHandler
+/// <summary>
+/// One chat tab's button: its name, an unread count, and a line under it while open. Right-click, or
+/// press and hold on a touch screen, to edit it.
+/// </summary>
+public class ChatTabButton : MonoBehaviour, IPointerClickHandler, IPointerDownHandler
 {
     private const int MaxUnreadShown = 9;
     private const float SidePadding = 8f;
+    private const float HoldToEditSeconds = 0.6f;
 
     [SerializeField] private Button button;
     [SerializeField] private TMP_Text label;
@@ -20,6 +24,7 @@ public class ChatTabButton : MonoBehaviour, IPointerClickHandler
     private string shownName;
     private int shownUnread = -1;
     private bool wasOpen;
+    private float pressedAt;
 
     public event Action<int> Picked;
     public event Action<int> EditRequested;
@@ -51,9 +56,14 @@ public class ChatTabButton : MonoBehaviour, IPointerClickHandler
         if (layout != null) layout.preferredWidth = label.GetPreferredValues(label.text).x + SidePadding;
     }
 
+    public void OnPointerDown(PointerEventData eventData) => pressedAt = Time.unscaledTime;
+
+    // A long press also counts as a click, so the held tab opens as its editor does.
     public void OnPointerClick(PointerEventData eventData)
     {
-        if (eventData.button == PointerEventData.InputButton.Right) EditRequested?.Invoke(index);
+        bool isRightClick = eventData.button == PointerEventData.InputButton.Right;
+        bool isLongPress = eventData.button == PointerEventData.InputButton.Left && Time.unscaledTime - pressedAt >= HoldToEditSeconds;
+        if (isRightClick || isLongPress) EditRequested?.Invoke(index);
     }
 
     private void Pick() => Picked?.Invoke(index);
