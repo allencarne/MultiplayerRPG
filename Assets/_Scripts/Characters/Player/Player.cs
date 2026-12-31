@@ -12,6 +12,8 @@ public class Player : NetworkBehaviour
     public Inventory PlayerInventory;
 
     [Header("ToolTip")]
+    [Tooltip("The new tooltip, on PlayerUI/Tooltip Layer. While empty, the old ToolTip below is used.")]
+    [SerializeField] private DataTooltipSource tooltips;
     [SerializeField] GameObject toolTipPanel;
     [SerializeField] ToolTip toolTip;
 
@@ -94,6 +96,12 @@ public class Player : NetworkBehaviour
 
     public void ShowToolTip(InventorySlotData data)
     {
+        if (tooltips != null)
+        {
+            tooltips.ShowItem(data);
+            return;
+        }
+
         toolTipPanel.SetActive(true);
         toolTipPanel.transform.SetAsLastSibling();
         toolTip.GetData(data);
@@ -103,6 +111,11 @@ public class Player : NetworkBehaviour
     public void ShowSkillToolTip(SkillData skill)
     {
         if (skill == null) return;
+        if (tooltips != null)
+        {
+            tooltips.ShowSkill(skill);
+            return;
+        }
 
         toolTipPanel.SetActive(true);
         toolTipPanel.transform.SetAsLastSibling();
@@ -113,6 +126,12 @@ public class Player : NetworkBehaviour
     /// <summary>A tooltip with just a title, text and optional icon, for things that aren't items or skills.</summary>
     public void ShowTextToolTip(string title, string body, Sprite icon)
     {
+        if (tooltips != null)
+        {
+            tooltips.ShowText(title, body, icon);
+            return;
+        }
+
         toolTipPanel.SetActive(true);
         toolTipPanel.transform.SetAsLastSibling();
         toolTip.GetData(title, body, icon);
@@ -121,6 +140,7 @@ public class Player : NetworkBehaviour
 
     public void HideToolTip()
     {
-        toolTipPanel.SetActive(false);
+        if (tooltips != null) tooltips.Hide();
+        else toolTipPanel.SetActive(false);
     }
 }
