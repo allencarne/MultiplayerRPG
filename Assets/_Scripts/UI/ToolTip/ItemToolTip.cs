@@ -15,6 +15,8 @@ public class ItemToolTip : MonoBehaviour, ISelectHandler, IDeselectHandler, ISub
     [SerializeField] GameObject button_Sell;
     [SerializeField] GameObject button_Upgrade;
 
+    private readonly ItemActionRules actionRules = new ItemActionRules();
+
     private void OnDisable()
     {
         player.HideToolTip();
@@ -101,25 +103,13 @@ public class ItemToolTip : MonoBehaviour, ISelectHandler, IDeselectHandler, ISub
     {
         if (item == null || contextMenu == null) return;
 
-        // Use is only available for Consumable, Equipment, Weapon
-        bool canUse = item is Consumable || item is Equipment || item is Weapon;
-        button_Use.SetActive(canUse);
-
-        // Split is available for stackable Collectables and Consumables
-        bool canSplit = item.IsStackable && !(item is Equipment);
-        button_Split.SetActive(canSplit);
-
-        // Sell
-        bool canSell = player.CanSellItems;
-        button_Sell.SetActive(canSell);
-
-        // Upgrade
-        bool isUpgradeable = item.ItemCategory == ItemCategory.Equipment || item.ItemCategory == ItemCategory.Weapon;
-        bool canUpgrade = player.CanUpgradeItems;
-        button_Upgrade.SetActive(isUpgradeable && canUpgrade);
-
-        // Always available
-        button_Drop.SetActive(true);
+        // Shared with the tooltip's action hints, so the menu and the hints always agree.
+        ItemActions actions = actionRules.GetActions(item, player.CanSellItems, player.CanUpgradeItems);
+        button_Use.SetActive(actionRules.Has(actions, ItemActions.Use));
+        button_Split.SetActive(actionRules.Has(actions, ItemActions.Split));
+        button_Sell.SetActive(actionRules.Has(actions, ItemActions.Sell));
+        button_Upgrade.SetActive(actionRules.Has(actions, ItemActions.Upgrade));
+        button_Drop.SetActive(actionRules.Has(actions, ItemActions.Drop));
     }
 
     public void OnCancel(BaseEventData eventData)
