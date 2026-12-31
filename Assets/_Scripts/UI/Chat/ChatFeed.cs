@@ -1,0 +1,190 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using UnityEngine;
+
+/// <summary>
+/// The local player's chat, shared by the desktop and mobile chat windows. Game systems report
+/// messages here (Post), the chat box sends typed lines here (Submit), and it keeps the player's tabs
+/// saved on this computer.
+/// </summary>
+/// <remarks>
+/// Until chat goes through the server, what this player sends is only shown on their own screen.
+/// Sending is in one place (Send) so the networked version replaces just that.
+/// </remarks>
+public class ChatFeed : MonoBehaviour
+{
+    private const string TabsKey = "Chat_Tabs";
+    private const string FallbackPlayerName = "You";
+
+    [SerializeField] private ChatCategoryLibrary categories;
+    [SerializeField] private ChatTabPreset defaultTabs;
+    [Tooltip("The local player's stats, for the name on messages this player sends.")]
+    [SerializeField] private PlayerStats playerStats;
+    [Tooltip("The oldest messages are dropped past this many.")]
+    [SerializeField, Min(20)] private int logCapacity = 200;
+
+    [Header("Lines (the Chat settings tab will set these)")]
+    [SerializeField] private bool showTimestamps = true;
+    [SerializeField] private bool use24HourClock = true;
+    [SerializeField] private bool showChannelNames = true;
+    [SerializeField] private Color timestampColor = new Color(0.6f, 0.6f, 0.6f, 1f);
+    [SerializeField] private bool combineRepeats = true;
+
+    private readonly ChatTextRules textRules = new ChatTextRules();
+    private readonly ChatTabSaveFormat saveFormat = new ChatTabSaveFormat();
+    private ChatLineFormatter formatter;
+    private ChatSession session;
+
+    /// <summary>Raised when tabs are added, removed, renamed or reset.</summary>
+    public event Action TabsChanged;
+
+    /// <summary>Created on first use, so windows can use it whatever order Unity wakes them in.</summary>
+    public ChatSession Session
+    {
+        get
+        {
+            if (session == null) CreateSession();
+            return session;
+        }
+    }
+
+    public ChatCategoryLibrary Categories => categories;
+
+    /// <summary>The name on messages this player sends, as other players see it.</summary>
+    public string PlayerName
+    {
+        get
+        {
+            string playerName = playerStats != null ? playerStats.net_playerName.Value.ToString() : string.Empty;
+            return string.IsNullOrWhiteSpace(playerName) ? FallbackPlayerName : playerName;
+        }
+    }
+
+    private void Awake()
+    {
+        if (session == null) CreateSession();
+    }
+
+    /// <summary>Shows a message the game wrote, such as an error or a loot line. It may use rich text tags.</summary>
+    public void Post(ChatCategory category, string text)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        Session.Receive(new ChatMessage(category, string.Empty, text, DateTime.Now));
+    }
+
+    /// <summary>Acts on a line typed into a chat box: sends it, switches channel, clears, or shows help or an error.</summary>
+    public void Submit(string line)
+    {
+        ChatCommand command = Session.Parse(line);
+        switch (command.Kind)
+        {
+            case ChatCommandKind.Send: Send(command); break;
+            case ChatCommandKind.SwitchChannel: SwitchChannel(command); break;
+            case ChatCommandKind.Clear: Session.Log.Clear(); break;
+            case ChatCommandKind.Help: Post(ChatCategory.System, BuildHelp()); break;
+            case ChatCommandKind.Error: Post(ChatCategory.Error, textRules.EscapeRichText(command.Text)); break;
+        }
+    }
+
+    /// <summary>The chat line's text for a message, coloured and formatted for the current settings.</summary>
+    public string Format(ChatMessage message)
+    {
+        if (formatter == null) CreateSession();
+        ChatLineOptions options = new ChatLineOptions(showTimestamps, use24HourClock, showChannelNames, timestampColor);
+        return formatter.Format(message, StyleFor(message.Category), options);
+    }
+
+    /// <summary>The player name in a clicked line's link, or empty if it isn't a player link.</summary>
+    public string ReadPlayerLink(string linkId)
+    {
+        if (formatter == null) CreateSession();
+        return formatter.ReadPlayerLink(linkId);
+    }
+
+    public ChatCategoryStyle StyleFor(ChatCategory category)
+    {
+        ChatCategoryDefinition definition = categories != null ? categories.Find(category) : null;
+        return definition != null ? definition.Style : new ChatCategoryStyle(category.ToString(), Color.white, category < ChatCategory.System);
+    }
+
+    /// <summary>Saves the tabs after an edit and tells the windows to redraw them.</summary>
+    public void SaveTabs()
+    {
+        PlayerPrefs.SetString(TabsKey, saveFormat.Format(Session.Tabs.Tabs));
+        PlayerPrefs.Save();
+        TabsChanged?.Invoke();
+    }
+
+    /// <summary>Back to the default tabs (General, Combat, Social).</summary>
+    public void ResetTabs()
+    {
+        PlayerPrefs.DeleteKey(TabsKey);
+        Session.Tabs.ReplaceAll(CreateDefaultTabs());
+        TabsChanged?.Invoke();
+    }
+
+    /// <summary>True for this player's own name, which shouldn't start a whisper when clicked.</summary>
+    public bool IsOwnName(string playerName) => string.Equals(playerName, PlayerName, StringComparison.OrdinalIgnoreCase);
+
+    private void CreateSession()
+    {
+        if (categories == null) Debug.LogWarning($"{name}: ChatFeed has no Chat Category Library, so channel commands like /s don't work.", this);
+        ChatCommandParser parser = new ChatCommandParser(categories != null ? categories.BuildChannelCommands() : null);
+        formatter = new ChatLineFormatter(textRules);
+        session = new ChatSession(parser, logCapacity);
+        session.Log.CombinesRepeats = combineRepeats;
+        LoadTabs();
+    }
+
+    private void LoadTabs()
+    {
+        if (session.Tabs.ReplaceAll(saveFormat.Parse(PlayerPrefs.GetString(TabsKey, string.Empty)))) return;
+        session.Tabs.ReplaceAll(CreateDefaultTabs());
+    }
+
+    private List<ChatTab> CreateDefaultTabs()
+    {
+        if (defaultTabs != null) return defaultTabs.CreateTabs(categories != null ? categories.Categories : null);
+        Debug.LogWarning($"{name}: ChatFeed has no default tab preset, so chat starts with one empty General tab.", this);
+        return new List<ChatTab> { new ChatTab("General") };
+    }
+
+    private void Send(ChatCommand command)
+    {
+        if (IsComingSoon(command.Channel)) return;
+        string text = textRules.CleanPlayerText(command.Text);
+        if (text.Length == 0) return;
+
+        bool isWhisper = command.Channel == ChatCategory.Whisper;
+        Session.Receive(new ChatMessage(command.Channel, isWhisper ? command.Target : PlayerName, text, DateTime.Now, isWhisper));
+    }
+
+    private void SwitchChannel(ChatCommand command)
+    {
+        if (!IsComingSoon(command.Channel)) Session.SetChannel(command.Channel, command.Target);
+    }
+
+    private bool IsComingSoon(ChatCategory channel)
+    {
+        ChatCategoryDefinition definition = categories != null ? categories.Find(channel) : null;
+        if (definition == null || !definition.IsComingSoon) return false;
+        Post(ChatCategory.Error, $"{definition.DisplayName} chat is coming soon.");
+        return true;
+    }
+
+    private string BuildHelp()
+    {
+        StringBuilder help = new StringBuilder("Commands:");
+        if (categories != null)
+        {
+            foreach (ChatCategoryDefinition definition in categories.Categories)
+            {
+                if (definition == null || !definition.IsPlayerChat || definition.IsComingSoon || definition.Commands.Count == 0) continue;
+                help.Append("  /").Append(definition.Commands[0]).Append(' ').Append(definition.DisplayName);
+            }
+        }
+        help.Append("  /w Name message  /r reply  /clear  /help");
+        return help.ToString();
+    }
+}
