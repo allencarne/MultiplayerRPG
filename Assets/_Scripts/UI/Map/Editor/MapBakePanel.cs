@@ -1,11 +1,10 @@
 using System.Text;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 /// <summary>
 /// The bake controls shown on both MapDefinition and SceneMap: whether the map is up to date, a Bake
-/// button, a check for changes, the old-area-name import and a small preview of the picture.
+/// button, a check for changes and a small preview of the picture.
 /// </summary>
 /// <remarks>The status scans every tile, so it's worked out when the Inspector opens or on request, not every repaint.</remarks>
 public class MapBakePanel
@@ -13,7 +12,6 @@ public class MapBakePanel
     private const float PreviewHeight = 120f;
 
     private readonly MapBaker baker = new MapBaker();
-    private readonly MapAreaImporter importer = new MapAreaImporter();
     private MapDefinition checkedDefinition;
     private MapBakeStatus status;
     private string lastReport;
@@ -66,10 +64,7 @@ public class MapBakePanel
         using (new EditorGUI.DisabledScope(!canBake))
         {
             if (GUILayout.Button("Bake Map", GUILayout.Height(28f))) EditorApplication.delayCall += () => Bake(definition, owner);
-            EditorGUILayout.BeginHorizontal();
             if (GUILayout.Button("Check for changes")) Refresh(definition);
-            if (GUILayout.Button("Import old area names")) EditorApplication.delayCall += () => ImportAreas(definition, owner);
-            EditorGUILayout.EndHorizontal();
         }
     }
 
@@ -78,13 +73,6 @@ public class MapBakePanel
         StringBuilder report = new StringBuilder();
         bool isBaked = baker.Bake(definition, report);
         Finish(definition, owner, report, isBaked);
-    }
-
-    private void ImportAreas(MapDefinition definition, Editor owner)
-    {
-        StringBuilder report = new StringBuilder();
-        importer.Import(SceneManager.GetSceneByName(definition.SceneName), report);
-        Finish(definition, owner, report, true);
     }
 
     private void Finish(MapDefinition definition, Editor owner, StringBuilder report, bool isSuccess)

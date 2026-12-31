@@ -11,9 +11,7 @@ public class NPCQuestIcon : MonoBehaviour
 
     [Header("Sprites")]
     [SerializeField] Image questIcon;
-    [SerializeField] SpriteRenderer miniIcon;
     [SerializeField] Sprite[] icons;
-    [SerializeField] Sprite[] NPCIcons;
 
     /// <summary>The icon shown over the NPC's head for a quest state, for the map to match. Null for states with none.</summary>
     public Sprite GetQuestStateIcon(QuestState state)
@@ -42,73 +40,11 @@ public class NPCQuestIcon : MonoBehaviour
     {
         if (getPlayer?.player == null) return;
 
-        if (npc.Data.npcClass == NPCClass.Guard)
-        {
-            miniIcon.sprite = NPCIcons[0];
-            return;
-        }
+        // Only quest givers show a quest icon over their heads; the map marks everyone else.
+        if (npc.Data.npcClass != NPCClass.Quest) return;
 
-        if (npc.Data.npcClass == NPCClass.Patrol)
-        {
-            miniIcon.sprite = NPCIcons[1];
-            return;
-        }
-
-        if (npc.Data.npcClass == NPCClass.Vendor)
-        {
-            miniIcon.sprite = NPCIcons[2];
-            return;
-        }
-
-        if (npc.Data.npcClass == NPCClass.Refiner)
-        {
-            miniIcon.sprite = NPCIcons[3];
-            return;
-        }
-
-        if (npc.Data.npcClass == NPCClass.Villager)
-        {
-            miniIcon.sprite = NPCIcons[4];
-            return;
-        }
-
-        QuestState state = playerQuest.GetQuestStateForNpc(npc, npcQuest);
-
-        switch (state)
-        {
-            case QuestState.Unavailable:
-                questIcon.enabled = true; 
-                questIcon.sprite = icons[(int)QuestState.Unavailable];
-                miniIcon.sprite = icons[(int)QuestState.Unavailable];
-                break;
-
-            case QuestState.Available:
-                questIcon.enabled = true; 
-                questIcon.sprite = icons[(int)QuestState.Available];
-                miniIcon.sprite = icons[(int)QuestState.Available];
-                break;
-
-            case QuestState.InProgress:
-                questIcon.enabled = true; 
-                questIcon.sprite = icons[(int)QuestState.InProgress];
-                miniIcon.sprite = icons[(int)QuestState.InProgress];
-                break;
-
-            case QuestState.ReadyToTurnIn:
-                questIcon.enabled = true; 
-                questIcon.sprite = icons[(int)QuestState.ReadyToTurnIn];
-                miniIcon.sprite = icons[(int)QuestState.ReadyToTurnIn];
-                break;
-
-            case QuestState.Completed:
-                questIcon.enabled = false;
-                miniIcon.sprite = NPCIcons[0];
-                break;
-
-            case QuestState.None:
-                questIcon.enabled = false;
-                miniIcon.sprite = NPCIcons[0];
-                break;
-        }
+        Sprite sprite = GetQuestStateIcon(playerQuest.GetQuestStateForNpc(npc, npcQuest));
+        questIcon.enabled = sprite != null;
+        if (sprite != null) questIcon.sprite = sprite;
     }
 }

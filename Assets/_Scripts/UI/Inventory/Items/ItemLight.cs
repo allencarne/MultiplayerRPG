@@ -11,9 +11,6 @@ public class ItemLight : MonoBehaviour
     [SerializeField] SpriteRenderer itemLight2;
     [SerializeField] ParticleSystem particles;
 
-    // Icon
-    [SerializeField] SpriteRenderer mapIcon;
-
     private void OnEnable()
     {
         generator.net_ItemRarity.OnValueChanged += OnRarityChanged;
@@ -41,7 +38,6 @@ public class ItemLight : MonoBehaviour
 
         itemLight.color = color;
         itemLight2.color = color;
-        mapIcon.color = color;
 
         ParticleSystem.MainModule main = particles.main;
         main.startColor = color;
