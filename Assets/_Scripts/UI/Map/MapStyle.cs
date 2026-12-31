@@ -38,6 +38,6 @@ public struct MapStyle
     [Header("Paper")]
     [Tooltip("Fine speckle over the whole picture.")]
     [Range(0f, 0.15f)] public float Grain;
-    [Tooltip("Darkens the outer edge of the picture, like old paper.")]
+    [Tooltip("Darkens the outer edge of the picture, like old paper. Leave at 0 so the map's sea runs on past the picture's edge without a seam.")]
     [Range(0f, 0.6f)] public float EdgeDarkening;
 }

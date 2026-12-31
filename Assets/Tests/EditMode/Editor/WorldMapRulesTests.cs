@@ -86,6 +86,29 @@ public class WorldMapRulesTests
     }
 
     [Test]
+    public void SeaExtender_GrowsThePictureAndKeepsTheMapInPlace()
+    {
+        GameObject pictureObject = new GameObject("Picture", typeof(RectTransform));
+        try
+        {
+            UnityEngine.UI.RawImage picture = pictureObject.AddComponent<UnityEngine.UI.RawImage>();
+            new MapSeaExtender().Fit(picture, new Vector2(100f, 50f), new Vector2(20f, 10f));
+
+            Assert.AreEqual(new Vector2(-20f, -10f), picture.rectTransform.offsetMin);
+            Assert.AreEqual(new Vector2(20f, 10f), picture.rectTransform.offsetMax);
+            Rect uv = picture.uvRect;
+            Assert.AreEqual(-0.2f, uv.x, 1e-5f, "20 of 100 pixels added on the left.");
+            Assert.AreEqual(1.4f, uv.width, 1e-5f);
+            Assert.AreEqual(-0.2f, uv.y, 1e-5f, "10 of 50 pixels added below.");
+            Assert.AreEqual(1.4f, uv.height, 1e-5f);
+        }
+        finally
+        {
+            Object.DestroyImmediate(pictureObject);
+        }
+    }
+
+    [Test]
     public void AreaLocator_PicksTheNearestArea()
     {
         MapMarkerRecord[] markers =

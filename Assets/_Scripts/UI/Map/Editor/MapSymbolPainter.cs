@@ -4,7 +4,8 @@ using UnityEngine;
 /// <summary>
 /// Paints map symbols into the picture where features stand: leafy canopies for trees, faceted stones
 /// for rocks and ridged roofs for buildings, each with a small shadow and a dark outline. Hard-edged
-/// pixels only, so they sit with the pixel art. Painted before styling, so they get the same paper look.
+/// pixels and flat fills only, so they sit with the pixel art. Painted before styling, so they get the
+/// same colour treatment as the rest of the map.
 /// </summary>
 public class MapSymbolPainter
 {
@@ -46,8 +47,8 @@ public class MapSymbolPainter
             if (style.SymbolShadow > 0f) PaintShadow(center, radius, symbol.Look, style.SymbolShadow);
             switch (symbol.Look)
             {
-                case MapFeatureLook.Tree: PaintBlob(center, radius, Pick(style.TreeColor, fallbackTree), 7, 0.1f, 0f, 0.1f); break;
-                case MapFeatureLook.Rock: PaintBlob(center, radius, Pick(style.RockColor, fallbackRock), 5, 0.12f, 0.07f, 0.03f); break;
+                case MapFeatureLook.Tree: PaintBlob(center, radius, Pick(style.TreeColor, fallbackTree), 7, 0.1f, 0f); break;
+                case MapFeatureLook.Rock: PaintBlob(center, radius, Pick(style.RockColor, fallbackRock), 5, 0.12f, 0.07f); break;
                 case MapFeatureLook.Building: PaintRoof(center, radius, Pick(style.RoofColor, fallbackRoof)); break;
             }
         }
@@ -69,8 +70,8 @@ public class MapSymbolPainter
 
     /// <param name="lobes">Bumps around the edge: many small ones read as leaves, few as stone.</param>
     /// <param name="facets">A second, coarser wobble that gives rocks flat-ish faces.</param>
-    /// <param name="speckle">Random light and dark pixels inside, like leaves or grit.</param>
-    private void PaintBlob(Vector2 center, Vector2 radius, Color baseColor, int lobes, float lump, float facets, float speckle)
+    /// <remarks>Flat fills only (lit side, base, shaded side): no per-pixel speckle, to match the flat map.</remarks>
+    private void PaintBlob(Vector2 center, Vector2 radius, Color baseColor, int lobes, float lump, float facets)
     {
         float phase = noise.At(Mathf.RoundToInt(center.x), Mathf.RoundToInt(center.y)) * Mathf.PI * 2f;
         float outline = OutlinePixels / Mathf.Min(radius.x, radius.y);
@@ -82,9 +83,7 @@ public class MapSymbolPainter
             float edge = 1f + lump * Mathf.Sin(angle * lobes + phase) + facets * Mathf.Sin(angle * 3f + phase * 2f);
             float distance = Mathf.Sqrt(px * px + py * py);
             if (distance > edge) return;
-            Color color = distance > edge - outline ? baseColor * 0.45f : Shade(baseColor, px, py, distance / edge);
-            color *= 1f + (noise.At(x, y) - 0.5f) * 2f * speckle;
-            Set(x, y, color);
+            Set(x, y, distance > edge - outline ? baseColor * 0.45f : Shade(baseColor, px, py, distance / edge));
         });
     }
 

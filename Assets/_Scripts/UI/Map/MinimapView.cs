@@ -14,7 +14,7 @@ public class MinimapView : MapView, IScrollHandler, IPointerClickHandler
 
     [SerializeField] private RectTransform content;
     [SerializeField] private RawImage picture;
-    [Tooltip("Shown past the map's edges; takes the map's sea colour.")]
+    [Tooltip("Shown until a map loads; takes the map's sea colour. Past the map's edges, the picture's own sea carries on.")]
     [SerializeField] private Graphic sea;
 
     [Header("Zoom (UI pixels per world unit)")]
@@ -26,6 +26,7 @@ public class MinimapView : MapView, IScrollHandler, IPointerClickHandler
     [SerializeField] private float zoomEase = 14f;
 
     private readonly MapViewMath math = new MapViewMath();
+    private readonly MapSeaExtender seaExtender = new MapSeaExtender();
     private Rect worldBounds;
     private Transform target;
     private float zoom;
@@ -95,5 +96,6 @@ public class MinimapView : MapView, IScrollHandler, IPointerClickHandler
         content.sizeDelta = worldBounds.size * zoom;
         Vector2 focus = target != null ? (Vector2)target.position : worldBounds.center;
         content.anchoredPosition = math.PanToCenter(focus, worldBounds, zoom);
+        seaExtender.Fit(picture, content.sizeDelta, ((RectTransform)transform).rect.size);
     }
 }

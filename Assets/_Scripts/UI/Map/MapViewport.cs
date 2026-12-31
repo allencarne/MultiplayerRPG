@@ -36,6 +36,7 @@ public class MapViewport : MapView, IBeginDragHandler, IDragHandler, IEndDragHan
     [SerializeField] private float centerEase = 9f;
 
     private readonly MapViewMath math = new MapViewMath();
+    private readonly MapSeaExtender seaExtender = new MapSeaExtender();
     private readonly Dictionary<int, Vector2> pointers = new Dictionary<int, Vector2>();
     private RectTransform view;
     private Canvas canvas;
@@ -235,6 +236,7 @@ public class MapViewport : MapView, IBeginDragHandler, IDragHandler, IEndDragHan
         pan = clamped;
         content.sizeDelta = mapSize;
         content.anchoredPosition = pan;
+        seaExtender.Fit(picture, mapSize, ViewSize); // No visible picture edge on wide screens.
         RaiseViewChanged();
     }
 

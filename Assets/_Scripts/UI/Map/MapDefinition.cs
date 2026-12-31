@@ -43,8 +43,9 @@ public class MapDefinition : ScriptableObject
         RockColor = new Color(0.60f, 0.57f, 0.52f),
         RoofColor = new Color(0.66f, 0.40f, 0.27f),
         SymbolShadow = 0.3f,
-        Grain = 0.035f,
-        EdgeDarkening = 0.25f,
+        // Flat by default: grain and dark edges read as noise, and dark edges would show where the picture ends.
+        Grain = 0f,
+        EdgeDarkening = 0f,
     };
 
     [Header("Baked (written by the baker)")]
