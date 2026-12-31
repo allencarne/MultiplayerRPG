@@ -7,8 +7,8 @@ using UnityEngine;
 /// </summary>
 /// <remarks>
 /// Id must be unique within the scene and must not change once players can save progress against it
-/// (unlocked waypoints, for example). A new marker gets a random one; the baker reports duplicates,
-/// which happen when a marker is copied.
+/// (unlocked waypoints, for example). A new marker gets a random one; the baker gives copies (such as
+/// placed prefabs) their own, after which the scene needs saving.
 /// </remarks>
 [DisallowMultipleComponent]
 public class MapMarker : MonoBehaviour
@@ -48,7 +48,8 @@ public class MapMarker : MonoBehaviour
     // Reset runs when the component is added in the Editor, so every new marker starts with its own id.
     private void Reset() => AssignNewId();
 
-    private void AssignNewId() => markerId = System.Guid.NewGuid().ToString("N").Substring(0, 10);
+    /// <summary>For editor tools: copies of a prefab share its id until each is given its own.</summary>
+    public void AssignNewId() => markerId = System.Guid.NewGuid().ToString("N").Substring(0, 10);
 
     private void OnDrawGizmos()
     {

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
@@ -244,15 +245,36 @@ public class MapBaker
     {
         List<MapMarkerRecord> records = new List<MapMarkerRecord>();
         HashSet<string> ids = new HashSet<string>();
-        foreach (MapMarker marker in UnityEngine.Object.FindObjectsByType<MapMarker>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        int renamed = 0;
+        // Hierarchy order, so the same copy keeps the shared Id every bake.
+        foreach (GameObject root in scene.GetRootGameObjects())
         {
-            if (marker.gameObject.scene != scene) continue;
-            if (string.IsNullOrEmpty(marker.Id)) report.AppendLine($"WARNING: the map marker on '{marker.name}' has no Id; give it one.");
-            else if (!ids.Add(marker.Id)) report.AppendLine($"WARNING: '{marker.name}' shares the Id '{marker.Id}' with another marker (copied?); give it a new one.");
-            records.Add(marker.ToRecord());
+            foreach (MapMarker marker in root.GetComponentsInChildren<MapMarker>(false))
+            {
+                if (string.IsNullOrEmpty(marker.Id) || !ids.Add(marker.Id))
+                {
+                    GiveNewId(marker);
+                    ids.Add(marker.Id);
+                    renamed++;
+                }
+                records.Add(marker.ToRecord());
+            }
+        }
+        if (renamed > 0)
+        {
+            EditorSceneManager.MarkSceneDirty(scene);
+            report.AppendLine($"Gave {renamed} map markers their own Id (prefab copies share one until then). SAVE THE SCENE so the game uses the same Ids.");
         }
         records.Sort((a, b) => a.Kind != b.Kind ? a.Kind.CompareTo(b.Kind) : string.CompareOrdinal(a.DisplayName, b.DisplayName));
         return records;
+    }
+
+    // Recorded as a prefab override, so each placed statue or chest keeps its own Id.
+    private void GiveNewId(MapMarker marker)
+    {
+        Undo.RecordObject(marker, "Give map marker a new Id");
+        marker.AssignNewId();
+        PrefabUtility.RecordPrefabInstancePropertyModifications(marker);
     }
 
     private void ReportMarkerCounts(List<MapMarkerRecord> markers, StringBuilder report)

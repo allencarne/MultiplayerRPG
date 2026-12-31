@@ -1,9 +1,12 @@
 using Unity.Netcode;
 using UnityEngine;
 
-public class LootChest : NetworkBehaviour, IInteractable
+public class LootChest : NetworkBehaviour, IInteractable, IMapMarkerState
 {
     public string DisplayName => "Loot Chest";
+    /// <summary>For the map: whether the local player's character has opened this chest.</summary>
+    public bool IsCompleted => isCompleted;
+    private bool isCompleted;
 
     [Header("Data")]
     [SerializeField] string area;
@@ -64,8 +67,9 @@ public class LootChest : NetworkBehaviour, IInteractable
     public void UpdateVisual(int characterNumber)
     {
         string status = PlayerPrefs.GetString($"Character{characterNumber}_{area}_Chest_{index}", "Incomplete");
+        isCompleted = status == "Completed";
 
-        if (status == "Completed")
+        if (isCompleted)
         {
             sprite.sprite = openedSprite;
             miniMapIcon.sprite = openedIcon;
@@ -91,6 +95,7 @@ public class LootChest : NetworkBehaviour, IInteractable
 
         PlayerPrefs.SetString($"Character{characterNumber}_{area}_Chest_{index}", "Completed");
         PlayerPrefs.Save();
+        isCompleted = true;
 
         sprite.sprite = openedSprite;
         miniMapIcon.sprite = openedIcon;

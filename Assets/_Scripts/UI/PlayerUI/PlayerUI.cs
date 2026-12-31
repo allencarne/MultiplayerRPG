@@ -208,7 +208,9 @@ public class PlayerUI : MonoBehaviour
     {
         if (mapPanel.activeSelf)
         {
-            mapPanel.SetActive(false);
+            // The world map fades out; pressing again mid-fade just lets it finish.
+            if (!mapPanel.TryGetComponent(out UIAppear appear)) mapPanel.SetActive(false);
+            else if (!appear.IsHiding) appear.Hide();
         }
         else
         {

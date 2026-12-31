@@ -1,7 +1,7 @@
 using Unity.Netcode;
 using UnityEngine;
 
-public class PrayStatue : MonoBehaviour, IInteractable
+public class PrayStatue : MonoBehaviour, IInteractable, IMapMarkerState
 {
     [SerializeField] GetPlayerReference getPlayer;
 
@@ -15,8 +15,11 @@ public class PrayStatue : MonoBehaviour, IInteractable
     [SerializeField] string area;
     [SerializeField] int index;
     PlayerStats PlayerStats;
+    private bool isCompleted;
 
     public string DisplayName => "Praying Statue";
+    /// <summary>For the map: whether the local player's character has prayed here.</summary>
+    public bool IsCompleted => isCompleted;
 
     public void Initalize()
     {
@@ -46,8 +49,9 @@ public class PrayStatue : MonoBehaviour, IInteractable
     public void UpdateVisual(int characterNumber)
     {
         string status = PlayerPrefs.GetString($"Character{characterNumber}_{area}_Statue_{index}", "Incomplete");
+        isCompleted = status == "Completed";
 
-        if (status == "Completed")
+        if (isCompleted)
         {
             sprite.material = endMat;
             miniMapIcon.color = Color.white;
@@ -72,6 +76,7 @@ public class PrayStatue : MonoBehaviour, IInteractable
 
         PlayerPrefs.SetString($"Character{characterNumber}_{area}_Statue_{index}", "Completed");
         PlayerPrefs.Save();
+        isCompleted = true;
 
         sprite.material = endMat;
         miniMapIcon.color = Color.white;

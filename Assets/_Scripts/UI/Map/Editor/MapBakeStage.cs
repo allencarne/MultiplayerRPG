@@ -29,7 +29,7 @@ public class MapBakeStage : IDisposable
     // forceRenderingOff isn't saved with the scene, so a crash mid-bake can't leave objects hidden.
     private void HideOthers(HashSet<Renderer> features)
     {
-        foreach (Renderer renderer in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+        foreach (Renderer renderer in UnityEngine.Object.FindObjectsByType<Renderer>(FindObjectsInactive.Exclude))
         {
             if (features.Contains(renderer) || renderer.forceRenderingOff) continue;
             renderer.forceRenderingOff = true;
