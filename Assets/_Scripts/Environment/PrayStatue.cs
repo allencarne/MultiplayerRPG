@@ -10,8 +10,6 @@ public class PrayStatue : MonoBehaviour, IInteractable, IMapMarkerState
     [SerializeField] Material startMat;
     [SerializeField] Material endMat;
 
-    [SerializeField] SpriteRenderer miniMapIcon;
-
     [SerializeField] string area;
     [SerializeField] int index;
     PlayerStats PlayerStats;
@@ -20,6 +18,7 @@ public class PrayStatue : MonoBehaviour, IInteractable, IMapMarkerState
     public string DisplayName => "Praying Statue";
     /// <summary>For the map: whether the local player's character has prayed here.</summary>
     public bool IsCompleted => isCompleted;
+    public event System.Action StateChanged;
 
     public void Initalize()
     {
@@ -49,18 +48,16 @@ public class PrayStatue : MonoBehaviour, IInteractable, IMapMarkerState
     public void UpdateVisual(int characterNumber)
     {
         string status = PlayerPrefs.GetString($"Character{characterNumber}_{area}_Statue_{index}", "Incomplete");
-        isCompleted = status == "Completed";
+        SetCompleted(status == "Completed");
 
         if (isCompleted)
         {
             sprite.material = endMat;
-            miniMapIcon.color = Color.white;
             sparkleParticle.SetActive(false);
         }
         else
         {
             sprite.material = startMat;
-            miniMapIcon.color = Color.black;
         }
     }
 
@@ -76,10 +73,9 @@ public class PrayStatue : MonoBehaviour, IInteractable, IMapMarkerState
 
         PlayerPrefs.SetString($"Character{characterNumber}_{area}_Statue_{index}", "Completed");
         PlayerPrefs.Save();
-        isCompleted = true;
+        SetCompleted(true);
 
         sprite.material = endMat;
-        miniMapIcon.color = Color.white;
         sparkleParticle.SetActive(false);
         stats.IncreaseAttribuePoints();
 
@@ -90,5 +86,12 @@ public class PrayStatue : MonoBehaviour, IInteractable, IMapMarkerState
 
             quest.UpdateObjective(ObjectiveType.Complete, "Praying Statue");
         }
+    }
+
+    private void SetCompleted(bool completed)
+    {
+        if (isCompleted == completed) return;
+        isCompleted = completed;
+        StateChanged?.Invoke();
     }
 }

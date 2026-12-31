@@ -11,13 +11,16 @@ public class MapMarkerLayer : MonoBehaviour
     private const float EntranceStart = 0.15f;
     private const float EntranceSpread = 0.35f;
 
-    [SerializeField] private MapViewport viewport;
+    [Tooltip("The world map's viewport or a minimap's view.")]
+    [SerializeField] private MapView viewport;
     [SerializeField] private MapIconSet icons;
     [SerializeField] private MapTooltip tooltip;
     [Tooltip("Copied for every marker with an icon. Kept turned off.")]
     [SerializeField] private MapMarkerIcon iconTemplate;
     [Tooltip("Copied for every name-only marker, such as area names. Kept turned off.")]
     [SerializeField] private MapMarkerIcon nameTemplate;
+    [Tooltip("Kinds this layer never shows, such as area names on a minimap that names the area itself.")]
+    [SerializeField] private MapMarkerKind[] hiddenKinds = new MapMarkerKind[0];
 
     private readonly MapViewMath math = new MapViewMath();
     private readonly List<MapMarkerIcon> iconPool = new List<MapMarkerIcon>();
@@ -54,7 +57,7 @@ public class MapMarkerLayer : MonoBehaviour
         for (int i = 0; i < markers.Count; i++)
         {
             MapMarkerRecord record = markers[i];
-            if (!icons.TryGet(record.Kind, out MapIconEntry entry)) continue;
+            if (IsHidden(record.Kind) || !icons.TryGet(record.Kind, out MapIconEntry entry)) continue;
             MapMarkerIcon marker = entry.IsNameOnly ? Take(namePool, nameTemplate, nameCount++) : Take(iconPool, iconTemplate, iconCount++);
             marker.transform.SetParent(GetGroup(record.Kind), false);
             sceneMap.TryGetState(record.Id, out IMapMarkerState state);
@@ -88,6 +91,13 @@ public class MapMarkerLayer : MonoBehaviour
             group.Value.alpha = alpha;
             group.Value.blocksRaycasts = alpha > 0.5f; // Faded-out markers mustn't pop tooltips.
         }
+    }
+
+    private bool IsHidden(MapMarkerKind kind)
+    {
+        if (hiddenKinds == null) return false;
+        for (int i = 0; i < hiddenKinds.Length; i++) if (hiddenKinds[i] == kind) return true;
+        return false;
     }
 
     private MapMarkerIcon Take(List<MapMarkerIcon> pool, MapMarkerIcon template, int index)

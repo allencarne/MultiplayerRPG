@@ -37,6 +37,7 @@ public class WorldMapPanel : MonoBehaviour
     [Tooltip("The zoom the map opens at, in UI pixels per world unit. The map fits at about 1.4.")]
     [SerializeField, Min(0.5f)] private float openZoom = 4f;
 
+    private readonly SceneMapFinder finder = new SceneMapFinder();
     private SceneMap current;
 
     private void Awake()
@@ -81,15 +82,9 @@ public class WorldMapPanel : MonoBehaviour
 
     private SceneMap FindMapForPlayer()
     {
-        SceneMap fallback = null;
-        foreach (SceneMap sceneMap in FindObjectsByType<SceneMap>())
-        {
-            if (sceneMap.Definition == null || !sceneMap.Definition.IsBaked) continue;
-            if (player != null && sceneMap.Covers(player.position)) return sceneMap;
-            if (fallback == null) fallback = sceneMap;
-        }
-        if (fallback == null) Debug.LogWarning($"{name}: no baked map in the loaded scenes. Add a SceneMap and press Bake Map.", this);
-        return fallback;
+        SceneMap found = finder.Find(player != null ? (Vector2)player.position : Vector2.zero, player != null);
+        if (found == null) Debug.LogWarning($"{name}: no baked map in the loaded scenes. Add a SceneMap and press Bake Map.", this);
+        return found;
     }
 
     private void AddListener(Button button, UnityEngine.Events.UnityAction action)

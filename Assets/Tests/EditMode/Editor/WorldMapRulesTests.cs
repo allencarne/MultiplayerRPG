@@ -86,6 +86,28 @@ public class WorldMapRulesTests
     }
 
     [Test]
+    public void AreaLocator_PicksTheNearestArea()
+    {
+        MapMarkerRecord[] markers =
+        {
+            new MapMarkerRecord { Kind = MapMarkerKind.Area, DisplayName = "Palm Fields", Position = new Vector2(0f, 0f) },
+            new MapMarkerRecord { Kind = MapMarkerKind.Statue, DisplayName = "Statue", Position = new Vector2(9f, 0f) },
+            new MapMarkerRecord { Kind = MapMarkerKind.Area, DisplayName = "Reef Watch", Position = new Vector2(20f, 0f) },
+        };
+        MapAreaLocator locator = new MapAreaLocator();
+
+        Assert.AreEqual("Palm Fields", locator.FindArea(markers, new Vector2(9f, 0f)), "The statue nearer by isn't an area.");
+        Assert.AreEqual("Reef Watch", locator.FindArea(markers, new Vector2(11f, 0f)));
+    }
+
+    [Test]
+    public void AreaLocator_ReturnsNullWithoutAreas()
+    {
+        MapMarkerRecord[] markers = { new MapMarkerRecord { Kind = MapMarkerKind.Chest, DisplayName = "Chest" } };
+        Assert.IsNull(new MapAreaLocator().FindArea(markers, Vector2.zero));
+    }
+
+    [Test]
     public void Completion_IgnoresEmptyAndOvercountedKinds()
     {
         MapCompletion completion = new MapCompletion();

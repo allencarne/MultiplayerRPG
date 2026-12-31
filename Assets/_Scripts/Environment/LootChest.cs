@@ -7,6 +7,7 @@ public class LootChest : NetworkBehaviour, IInteractable, IMapMarkerState
     /// <summary>For the map: whether the local player's character has opened this chest.</summary>
     public bool IsCompleted => isCompleted;
     private bool isCompleted;
+    public event System.Action StateChanged;
 
     [Header("Data")]
     [SerializeField] string area;
@@ -26,11 +27,6 @@ public class LootChest : NetworkBehaviour, IInteractable, IMapMarkerState
     [SerializeField] SpriteRenderer sprite;
     [SerializeField] Sprite closedSprite;
     [SerializeField] Sprite openedSprite;
-
-    [Header("MinMap Sprite")]
-    [SerializeField] SpriteRenderer miniMapIcon;
-    [SerializeField] Sprite closedIcon;
-    [SerializeField] Sprite openedIcon;
 
     [Header("Items")]
     [SerializeField] Item coin;
@@ -67,18 +63,16 @@ public class LootChest : NetworkBehaviour, IInteractable, IMapMarkerState
     public void UpdateVisual(int characterNumber)
     {
         string status = PlayerPrefs.GetString($"Character{characterNumber}_{area}_Chest_{index}", "Incomplete");
-        isCompleted = status == "Completed";
+        SetCompleted(status == "Completed");
 
         if (isCompleted)
         {
             sprite.sprite = openedSprite;
-            miniMapIcon.sprite = openedIcon;
             sparkleParticle.SetActive(false);
         }
         else
         {
             sprite.sprite = closedSprite;
-            miniMapIcon.sprite = closedIcon;
         }
     }
 
@@ -95,10 +89,9 @@ public class LootChest : NetworkBehaviour, IInteractable, IMapMarkerState
 
         PlayerPrefs.SetString($"Character{characterNumber}_{area}_Chest_{index}", "Completed");
         PlayerPrefs.Save();
-        isCompleted = true;
+        SetCompleted(true);
 
         sprite.sprite = openedSprite;
-        miniMapIcon.sprite = openedIcon;
         sparkleParticle.SetActive(false);
 
         Instantiate(particle, transform.position, Quaternion.identity);
@@ -123,6 +116,13 @@ public class LootChest : NetworkBehaviour, IInteractable, IMapMarkerState
         {
             quest.UpdateObjective(ObjectiveType.Complete, "Loot Chest");
         }
+    }
+
+    private void SetCompleted(bool completed)
+    {
+        if (isCompleted == completed) return;
+        isCompleted = completed;
+        StateChanged?.Invoke();
     }
 
     void CoinReward()

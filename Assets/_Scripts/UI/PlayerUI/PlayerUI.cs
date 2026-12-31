@@ -220,6 +220,12 @@ public class PlayerUI : MonoBehaviour
         }
     }
 
+    /// <summary>Opens the world map if it's closed (the minimap uses this); never closes it.</summary>
+    public void OpenMapUI()
+    {
+        if (!mapPanel.activeSelf) _MapUI();
+    }
+
     private bool UsingGamepad()
     {
         return playerInput != null && playerInput.currentControlScheme == "Gamepad";

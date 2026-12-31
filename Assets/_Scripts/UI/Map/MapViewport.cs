@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -13,7 +12,7 @@ using UnityEngine.UI;
 /// Put it on a full-size object with a raycast-target graphic (the map's backdrop) so it gets the
 /// pointer. Uses unscaled time, so it works while the game is paused.
 /// </remarks>
-public class MapViewport : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler, IScrollHandler,
+public class MapViewport : MapView, IBeginDragHandler, IDragHandler, IEndDragHandler, IScrollHandler,
     IPointerDownHandler, IPointerUpHandler
 {
     private const float SettledZoom = 0.001f;
@@ -51,10 +50,8 @@ public class MapViewport : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndD
     private float lastPinchDistance;
     private Vector2 lastPinchMiddle;
 
-    /// <summary>Raised whenever the map moves or zooms, so markers can fade by zoom.</summary>
-    public event Action ViewChanged;
 
-    public float Zoom => zoom;
+    public override float Zoom => zoom;
     public float MinZoom => math.FitZoom(ViewSize, worldBounds.size);
     public float MaxZoom => Mathf.Max(maxZoom, MinZoom);
     public RectTransform Content => content;
@@ -238,7 +235,7 @@ public class MapViewport : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndD
         pan = clamped;
         content.sizeDelta = mapSize;
         content.anchoredPosition = pan;
-        ViewChanged?.Invoke();
+        RaiseViewChanged();
     }
 
     // Screen pixels to UI pixels from the middle of the view.
