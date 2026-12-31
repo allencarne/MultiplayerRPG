@@ -34,8 +34,11 @@ public class UIKitPrefabFactory
     public const string ToggleName = "Prefab_UI_Kit_Toggle";
     public const string StepperName = "Prefab_UI_Kit_Stepper";
     public const string TooltipName = "Prefab_UI_Kit_Tooltip";
+    public const string InputFieldName = "Prefab_UI_Kit_InputField";
 
     private const float ListRowHeight = 12f;
+    private const float InputFieldHeight = 14f;
+    private const string InputFieldPlaceholder = "Type here...";
     private const float GroupHeaderHeight = 11f;
     private const int TooltipPadding = 4;
     private const float TooltipSpacing = 2f;
@@ -90,6 +93,7 @@ public class UIKitPrefabFactory
         BuildIfMissing(SliderName, CreateSlider);
         BuildIfMissing(ToggleName, CreateToggle);
         BuildIfMissing(StepperName, () => CreateStepper(text, button));
+        BuildIfMissing(InputFieldName, () => CreateInputField(text));
 
         // The one tooltip every hover in the game uses.
         BuildIfMissing(TooltipName, () => CreateTooltip(panel, text, header, slot, divider));
@@ -329,6 +333,75 @@ public class UIKitPrefabFactory
         // The inset keeps its sprite; only the colours come from the button theme.
         AddThemedSelectable(root, false);
         return root;
+    }
+
+    /// <summary>
+    /// A one-line text box: an inset holding the typed text and a grey placeholder, with an accent caret
+    /// and a soft highlight behind selected text. Rich text is off, so tags a player types show as typed.
+    /// A controller's selection pulses an outline; nothing grows, which would move the text being typed.
+    /// </summary>
+    private GameObject CreateInputField(GameObject textPrefab)
+    {
+        GameObject root = CreateUiObject(InputFieldName, new Vector2(120f, InputFieldHeight), null);
+        Image background = root.AddComponent<Image>();
+        ConfigureThemedImage(root.AddComponent<ThemedImage>(), UIImageRole.PanelInset);
+        background.raycastTarget = true; // Clicking anywhere on the box starts typing.
+
+        // The mask keeps long text inside the box while it scrolls sideways.
+        GameObject area = CreateUiObject("Text Area", Vector2.zero, root.transform);
+        Stretch(area, 3f, 3f, 1f, 1f);
+        area.AddComponent<RectMask2D>();
+        TMP_Text placeholder = CreateInputText(textPrefab, area.transform, "Placeholder", InputFieldPlaceholder, UITextColorRole.Disabled);
+        TMP_Text typed = CreateInputText(textPrefab, area.transform, "Text", string.Empty, UITextColorRole.Primary);
+
+        TMP_InputField field = root.AddComponent<TMP_InputField>();
+        field.textViewport = (RectTransform)area.transform;
+        field.textComponent = typed;
+        field.placeholder = placeholder;
+        field.targetGraphic = background;
+        field.transition = Selectable.Transition.ColorTint;
+        field.lineType = TMP_InputField.LineType.SingleLine;
+        field.richText = false;
+        field.caretWidth = 1;
+        MatchInputFont(field);
+        field.text = string.Empty;
+
+        ThemedInputField themed = root.AddComponent<ThemedInputField>();
+        writer.AssignThemeSettings(themed, settings);
+        MatchInputColors(field, themed);
+
+        Polish.AddSelectionFeedback(root, new UISelectionFeedbackSettings { GrowPixels = Vector2.zero, LiftPixels = 0f, PressPixels = 0f });
+        return root;
+    }
+
+    private TMP_Text CreateInputText(GameObject textPrefab, Transform parent, string objectName, string sample, UITextColorRole colorRole)
+    {
+        GameObject textObject = InstantiateChild(textPrefab, parent, objectName);
+        Stretch(textObject, 0f, 0f, 0f, 0f);
+        TMP_Text text = textObject.GetComponent<TMP_Text>();
+        ConfigureThemedText(textObject.GetComponent<ThemedText>(), UITextStyleRole.Body, colorRole);
+        text.textWrappingMode = TextWrappingModes.NoWrap;
+        text.overflowMode = TextOverflowModes.Overflow; // The box scrolls the text; it's never cut with "...".
+        SetText(textObject, sample, TextAlignmentOptions.MidlineLeft);
+        return text;
+    }
+
+    // The box's own font settings, which TMP pushes onto both texts. Set to the theme's Body text so
+    // the Inspector agrees with what ThemedText applies.
+    private void MatchInputFont(TMP_InputField field)
+    {
+        UITheme.TextStyle style = theme.GetTextStyle(UITextStyleRole.Body);
+        if (style.Font != null) field.fontAsset = style.Font;
+        if (style.Size > 0f) field.pointSize = style.Size;
+    }
+
+    // The same colours ThemedInputField applies in Play Mode, so the prefab looks right in the Editor.
+    private void MatchInputColors(TMP_InputField field, ThemedInputField themed)
+    {
+        field.colors = theme.ButtonColors;
+        field.customCaretColor = true;
+        field.caretColor = theme.GetTextColor(UITextColorRole.Accent);
+        field.selectionColor = themed.SelectionColor(theme);
     }
 
     private Button CreateStepperArrow(GameObject buttonPrefab, Transform parent, string objectName, string label, float side)
