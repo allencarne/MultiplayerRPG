@@ -33,9 +33,13 @@ public class UIKitPrefabFactory
     public const string SliderName = "Prefab_UI_Kit_Slider";
     public const string ToggleName = "Prefab_UI_Kit_Toggle";
     public const string StepperName = "Prefab_UI_Kit_Stepper";
+    public const string TooltipName = "Prefab_UI_Kit_Tooltip";
 
     private const float ListRowHeight = 12f;
     private const float GroupHeaderHeight = 11f;
+    private const int TooltipPadding = 4;
+    private const float TooltipSpacing = 2f;
+    private const float TooltipIconSize = 18f;
 
     private readonly UITheme theme;
     private readonly UIThemeSettings settings;
@@ -73,8 +77,8 @@ public class UIKitPrefabFactory
         BuildIfMissing(PanelInsetName, () => CreatePanelInset(panel));
 
         GameObject button = BuildIfMissing(ButtonName, () => CreateButton(text));
-        BuildIfMissing(SlotName, CreateSlot);
-        BuildIfMissing(DividerName, CreateDivider);
+        GameObject slot = BuildIfMissing(SlotName, CreateSlot);
+        GameObject divider = BuildIfMissing(DividerName, CreateDivider);
         BuildIfMissing(WindowName, () => CreateWindow(panel, header, button));
 
         // Pieces that come with their animation, so a panel built from them is juiced already.
@@ -86,6 +90,139 @@ public class UIKitPrefabFactory
         BuildIfMissing(SliderName, CreateSlider);
         BuildIfMissing(ToggleName, CreateToggle);
         BuildIfMissing(StepperName, () => CreateStepper(text, button));
+
+        // The one tooltip every hover in the game uses.
+        BuildIfMissing(TooltipName, () => CreateTooltip(panel, text, header, slot, divider));
+    }
+
+    /// <summary>
+    /// A Panel variant that fits its content: an icon slot, title and subtitle, a divider, the body, a
+    /// footer and grey action hints. TooltipView hides the empty parts and sets the width. Never blocks
+    /// the mouse, and fades in with the Fade role.
+    /// </summary>
+    private GameObject CreateTooltip(GameObject panelPrefab, GameObject textPrefab, GameObject headerPrefab,
+        GameObject slotPrefab, GameObject dividerPrefab)
+    {
+        GameObject root = InstantiateRoot(panelPrefab, TooltipName);
+        ((RectTransform)root.transform).pivot = new Vector2(0f, 1f); // TooltipPlacer gives the top-left corner.
+        SetSize(root, new Vector2(110f, 50f)); // Also records the pivot change on the variant.
+        Image background = root.GetComponent<Image>();
+        background.raycastTarget = false;
+        Record(background);
+
+        AddVerticalLayout(root, TooltipPadding, TooltipSpacing);
+        ContentSizeFitter fitter = root.AddComponent<ContentSizeFitter>();
+        fitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained; // TooltipView sets the width.
+        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        GameObject headerRow = CreateTooltipHeader(root.transform, headerPrefab, textPrefab, slotPrefab,
+            out GameObject iconSlot, out Image icon, out Image rarity, out Image quality, out TMP_Text title, out TMP_Text subtitle);
+        GameObject divider = InstantiateChild(dividerPrefab, root.transform, "Divider");
+        divider.AddComponent<LayoutElement>().preferredHeight = 1f;
+
+        TMP_Text body = CreateTooltipText(textPrefab, root.transform, "Body", "What it does.", UITextColorRole.Primary);
+        TMP_Text footer = CreateTooltipText(textPrefab, root.transform, "Footer", "10 coins", UITextColorRole.Primary);
+        TMP_Text hints = CreateTooltipText(textPrefab, root.transform, "Hints", "Right Click Options", UITextColorRole.Disabled);
+
+        Polish.AddAppear(root, UIEntranceRole.Fade);
+        if (!root.TryGetComponent(out CanvasGroup group)) group = root.AddComponent<CanvasGroup>();
+        group.blocksRaycasts = false;
+        group.interactable = false;
+
+        TooltipView view = root.AddComponent<TooltipView>();
+        SerializedObject fields = new SerializedObject(view);
+        writer.SetObject(fields, "themeSettings", settings);
+        writer.SetObject(fields, "header", headerRow);
+        writer.SetObject(fields, "iconSlot", iconSlot);
+        writer.SetObject(fields, "icon", icon);
+        writer.SetObject(fields, "iconBackground", rarity);
+        writer.SetObject(fields, "iconBorder", quality);
+        writer.SetObject(fields, "title", title);
+        writer.SetObject(fields, "subtitle", subtitle);
+        writer.SetObject(fields, "divider", divider);
+        writer.SetObject(fields, "body", body);
+        writer.SetObject(fields, "footer", footer);
+        writer.SetObject(fields, "hints", hints);
+        fields.ApplyModifiedPropertiesWithoutUndo();
+        return root;
+    }
+
+    // The icon slot on the left, with the title over the subtitle beside it.
+    private GameObject CreateTooltipHeader(Transform parent, GameObject headerPrefab, GameObject textPrefab, GameObject slotPrefab,
+        out GameObject iconSlot, out Image icon, out Image rarity, out Image quality, out TMP_Text title, out TMP_Text subtitle)
+    {
+        GameObject row = CreateUiObject("Header", Vector2.zero, parent);
+        HorizontalLayoutGroup rowLayout = row.AddComponent<HorizontalLayoutGroup>();
+        rowLayout.spacing = 3f;
+        rowLayout.childAlignment = TextAnchor.MiddleLeft;
+        rowLayout.childControlWidth = true;
+        rowLayout.childControlHeight = true;
+        rowLayout.childForceExpandWidth = false;
+        rowLayout.childForceExpandHeight = false;
+
+        iconSlot = CreateTooltipIconSlot(slotPrefab, row.transform, out icon, out rarity, out quality);
+
+        GameObject names = CreateUiObject("Names", Vector2.zero, row.transform);
+        AddVerticalLayout(names, 0, 0f);
+        names.AddComponent<LayoutElement>().flexibleWidth = 1f;
+
+        GameObject titleObject = InstantiateChild(headerPrefab, names.transform, "Title");
+        SetText(titleObject, "Tooltip", TextAlignmentOptions.MidlineLeft);
+        SetAppliesColor(titleObject, false); // TooltipView colours it, e.g. by rarity.
+        title = titleObject.GetComponent<TMP_Text>();
+        subtitle = CreateTooltipText(textPrefab, names.transform, "Subtitle", "Kind", UITextColorRole.Secondary);
+        return row;
+    }
+
+    // The kit Slot, with a rarity fill behind the icon and a quality outline over it.
+    private GameObject CreateTooltipIconSlot(GameObject slotPrefab, Transform parent, out Image icon, out Image rarity, out Image quality)
+    {
+        GameObject slot = InstantiateChild(slotPrefab, parent, "Icon Slot");
+        LayoutElement size = slot.AddComponent<LayoutElement>();
+        size.minWidth = size.preferredWidth = TooltipIconSize;
+        size.minHeight = size.preferredHeight = TooltipIconSize;
+        icon = slot.transform.Find("Icon").GetComponent<Image>();
+
+        GameObject fill = CreateUiObject("Rarity", Vector2.zero, slot.transform);
+        Stretch(fill, 1f, 1f, 1f, 1f);
+        fill.transform.SetAsFirstSibling();
+        rarity = fill.AddComponent<Image>();
+        rarity.raycastTarget = false;
+        rarity.enabled = false;
+
+        GameObject outline = CreateUiObject("Quality Border", Vector2.zero, slot.transform);
+        Stretch(outline, 0f, 0f, 0f, 0f);
+        quality = outline.AddComponent<Image>();
+        quality.sprite = theme.GetImageStyle(UIImageRole.Divider).Sprite; // 9-sliced: draws a 1-pixel outline.
+        quality.type = Image.Type.Sliced;
+        quality.fillCenter = false;
+        quality.raycastTarget = false;
+        quality.enabled = false;
+        return slot;
+    }
+
+    // Small text that wraps, so long descriptions break inside the tooltip's max width.
+    private TMP_Text CreateTooltipText(GameObject textPrefab, Transform parent, string objectName, string sample, UITextColorRole colorRole)
+    {
+        GameObject textObject = InstantiateChild(textPrefab, parent, objectName);
+        TMP_Text text = textObject.GetComponent<TMP_Text>();
+        ConfigureThemedText(textObject.GetComponent<ThemedText>(), UITextStyleRole.Small, colorRole);
+        text.textWrappingMode = TextWrappingModes.Normal;
+        text.overflowMode = TextOverflowModes.Overflow;
+        SetText(textObject, sample, TextAlignmentOptions.TopLeft);
+        return text;
+    }
+
+    private void AddVerticalLayout(GameObject target, int padding, float spacing)
+    {
+        VerticalLayoutGroup layout = target.AddComponent<VerticalLayoutGroup>();
+        layout.padding = new RectOffset(padding, padding, padding, padding);
+        layout.spacing = spacing;
+        layout.childAlignment = TextAnchor.UpperLeft;
+        layout.childControlWidth = true;
+        layout.childControlHeight = true;
+        layout.childForceExpandWidth = true;
+        layout.childForceExpandHeight = false;
     }
 
     /// <summary>
