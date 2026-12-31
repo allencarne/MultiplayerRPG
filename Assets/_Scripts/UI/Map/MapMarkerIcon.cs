@@ -5,8 +5,8 @@ using UnityEngine.UI;
 
 /// <summary>
 /// One marker on a map: an icon (or just a name, for areas) pinned to its spot on the picture.
-/// Hovering shows the map's tooltip and gives the icon a little bounce. A statue or chest finished
-/// while the map is showing switches to its done look straight away, with a bounce.
+/// Hovering shows the map's tooltip and gives the icon a little bounce. A statue or chest finished,
+/// or an NPC's quest changing, while the map is showing updates the icon straight away, with a bounce.
 /// </summary>
 public class MapMarkerIcon : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
 {
@@ -21,19 +21,25 @@ public class MapMarkerIcon : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
 
     private MapTooltip tooltip;
     private IMapMarkerState state;
+    private IMapMarkerLook look;
 
     public MapMarkerRecord Record { get; private set; }
     public MapIconEntry Entry { get; private set; }
     public bool HasState => state != null;
     public bool IsCompleted => state != null && state.IsCompleted;
+    /// <summary>A line from the marker's look, such as "Ready to turn in". Empty for none.</summary>
+    public string Note => look != null ? look.Note : "";
 
     /// <param name="normalized">Its place on the picture: (0,0) bottom-left, (1,1) top-right.</param>
-    public void Bind(MapMarkerRecord record, MapIconEntry entry, Vector2 normalized, IMapMarkerState markerState, MapTooltip mapTooltip)
+    /// <param name="markerLook">Optional: changes the icon for this player, such as an NPC's quest state.</param>
+    public void Bind(MapMarkerRecord record, MapIconEntry entry, Vector2 normalized, IMapMarkerState markerState,
+        MapTooltip mapTooltip, IMapMarkerLook markerLook = null)
     {
         Record = record;
         Entry = entry;
         tooltip = mapTooltip;
         Watch(markerState);
+        WatchLook(markerLook);
 
         RectTransform rect = (RectTransform)transform;
         rect.anchorMin = normalized;
@@ -49,10 +55,13 @@ public class MapMarkerIcon : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         }
     }
 
+    /// <summary>True while its look hides it, such as a villager with no quest for the player.</summary>
+    public bool IsHiddenByLook => look != null && look.IsHidden;
+
     /// <summary>Pops the marker in after a delay, so a map full of them ripples in.</summary>
     public void PlayEntrance(float delay)
     {
-        if (appear != null) appear.Play(delay);
+        if (appear != null && isActiveAndEnabled) appear.Play(delay);
     }
 
     public void OnPointerEnter(PointerEventData eventData)
@@ -71,7 +80,11 @@ public class MapMarkerIcon : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         if (tooltip != null) tooltip.Hide(this);
     }
 
-    private void OnDestroy() => Watch(null);
+    private void OnDestroy()
+    {
+        Watch(null);
+        WatchLook(null);
+    }
 
     private void Watch(IMapMarkerState markerState)
     {
@@ -80,15 +93,40 @@ public class MapMarkerIcon : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         if (state != null) state.StateChanged += HandleStateChanged;
     }
 
+    private void WatchLook(IMapMarkerLook markerLook)
+    {
+        if (look != null) look.LookChanged -= HandleLookChanged;
+        look = markerLook;
+        if (look != null) look.LookChanged += HandleLookChanged;
+    }
+
     private void HandleStateChanged()
     {
         ShowState();
         if (hoverPunch != null && isActiveAndEnabled) hoverPunch.Play();
     }
 
+    // A quest appearing or changing: show or hide, swap the icon, and bounce so the change is noticed.
+    private void HandleLookChanged()
+    {
+        bool isShown = !IsHiddenByLook;
+        if (gameObject.activeSelf != isShown) gameObject.SetActive(isShown);
+        ShowState();
+        if (!isShown) return;
+        if (hoverPunch != null && isActiveAndEnabled) hoverPunch.Play();
+        if (tooltip != null) tooltip.Refresh(this);
+    }
+
     private void ShowState()
     {
         if (icon == null || Entry == null) return;
+        Sprite lookIcon = look != null ? look.Icon : null;
+        if (lookIcon != null)
+        {
+            icon.sprite = lookIcon;
+            icon.color = Color.white; // Quest icons keep their own colours, as over the NPC's head.
+            return;
+        }
         bool isDone = IsCompleted;
         icon.sprite = isDone ? Entry.CompletedIcon : Entry.Icon;
         icon.color = isDone ? Entry.CompletedColor : Entry.IconColor;

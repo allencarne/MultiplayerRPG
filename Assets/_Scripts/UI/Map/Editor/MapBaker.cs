@@ -260,7 +260,7 @@ public class MapBaker
                 records.Add(marker.ToRecord());
             }
         }
-        new NPCMarkerCollector().Collect(scene, records);
+        new NPCMarkerCollector().Collect(scene, records, null, false);
         if (renamed > 0)
         {
             EditorSceneManager.MarkSceneDirty(scene);

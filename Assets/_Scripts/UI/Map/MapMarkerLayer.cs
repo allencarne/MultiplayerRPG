@@ -22,7 +22,7 @@ public class MapMarkerLayer : MonoBehaviour
     [SerializeField] private MapMarkerIcon iconTemplate;
     [Tooltip("Copied for every name-only marker, such as area names. Kept turned off.")]
     [SerializeField] private MapMarkerIcon nameTemplate;
-    [Tooltip("Optional: copied for totems and events, such as an icon with a pulsing ring. Empty uses the icon template.")]
+    [Tooltip("Optional: copied for running events, such as an icon with a ring. Empty uses the icon template. Idle totems always use the icon template.")]
     [SerializeField] private MapMarkerIcon eventTemplate;
     [Tooltip("Kinds this layer never shows, such as area names on a minimap that names the area itself.")]
     [SerializeField] private MapMarkerKind[] hiddenKinds = new MapMarkerKind[0];
@@ -32,12 +32,15 @@ public class MapMarkerLayer : MonoBehaviour
     private readonly List<MapMarkerIcon> iconPool = new List<MapMarkerIcon>();
     private readonly List<MapMarkerIcon> namePool = new List<MapMarkerIcon>();
     private readonly List<MapMarkerIcon> eventPool = new List<MapMarkerIcon>();
+    private readonly List<MapMarkerIcon> totemPool = new List<MapMarkerIcon>();
     private readonly Dictionary<MapMarkerKind, CanvasGroup> groups = new Dictionary<MapMarkerKind, CanvasGroup>();
     private readonly List<MapMarkerIcon> shown = new List<MapMarkerIcon>();
     private readonly List<MapMarkerIcon> shownEvents = new List<MapMarkerIcon>();
     private readonly List<MapEventBoard> boards = new List<MapEventBoard>();
     private HashSet<string> knownEvents = new HashSet<string>();
     private HashSet<string> nextKnownEvents = new HashSet<string>();
+    private readonly List<QuestMarkerLook> looks = new List<QuestMarkerLook>();
+    private PlayerQuest questLog;
     private MapDefinition definition;
     private bool hasRunningEvents;
     private float eventTextTimer;
@@ -54,7 +57,11 @@ public class MapMarkerLayer : MonoBehaviour
     {
         if (viewport != null) viewport.ViewChanged -= UpdateFades;
         WatchBoards(null);
+        DisposeLooks();
     }
+
+    /// <summary>The local player's quests, so NPC markers can show the same quest icon as over their heads.</summary>
+    public void SetQuestLog(PlayerQuest playerQuest) => questLog = playerQuest;
 
     /// <summary>Shows a scene's markers, with statues and chests marked done where the player finished them.</summary>
     public void Show(SceneMap sceneMap)
@@ -76,8 +83,8 @@ public class MapMarkerLayer : MonoBehaviour
             MapMarkerIcon marker = entry.IsNameOnly ? Take(namePool, nameTemplate, nameCount++) : Take(iconPool, iconTemplate, iconCount++);
             marker.transform.SetParent(GetGroup(record.Kind), false);
             sceneMap.TryGetState(record.Id, out IMapMarkerState state);
-            marker.Bind(record, entry, definition.WorldToNormalized(record.Position), state, tooltip);
-            marker.gameObject.SetActive(true);
+            marker.Bind(record, entry, definition.WorldToNormalized(record.Position), state, tooltip, MakeLook(sceneMap, record.Id));
+            marker.gameObject.SetActive(!marker.IsHiddenByLook);
             shown.Add(marker);
         }
         PlayEntrances(definition);
@@ -118,6 +125,8 @@ public class MapMarkerLayer : MonoBehaviour
         if (definition == null) return;
         double serverNow = NetworkManager.Singleton != null ? NetworkManager.Singleton.ServerTime.Time : 0d;
         int count = 0;
+        int runningCount = 0;
+        int idleCount = 0;
         nextKnownEvents.Clear();
         foreach (MapEventBoard board in boards)
         {
@@ -127,20 +136,29 @@ public class MapMarkerLayer : MonoBehaviour
                 MapMarkerRecord record = describer.Describe(summary, serverNow);
                 if (IsHidden(record.Kind) || !icons.TryGet(record.Kind, out MapIconEntry entry)) continue;
                 hasRunningEvents |= summary.IsRunning;
-                MapMarkerIcon marker = Take(eventPool, eventTemplate != null ? eventTemplate : iconTemplate, count);
+                // Only running events get the ring, so a ring always means "happening now".
+                MapMarkerIcon marker = summary.IsRunning
+                    ? Take(eventPool, eventTemplate != null ? eventTemplate : iconTemplate, runningCount++)
+                    : Take(totemPool, iconTemplate, idleCount++);
                 PlaceEvent(marker, record, entry, isChange && !knownEvents.Contains(record.Id));
                 if (count < shownEvents.Count) shownEvents[count] = marker;
                 else shownEvents.Add(marker);
                 count++;
             }
         }
-        for (int i = shownEvents.Count - 1; i >= count; i--)
-        {
-            shownEvents[i].gameObject.SetActive(false);
-            shownEvents.RemoveAt(i);
-        }
+        for (int i = shownEvents.Count - 1; i >= count; i--) shownEvents.RemoveAt(i);
+        HideUnused(eventPool, runningCount);
+        HideUnused(totemPool, idleCount);
         (knownEvents, nextKnownEvents) = (nextKnownEvents, knownEvents);
         if (isChange) UpdateFades();
+    }
+
+    private void HideUnused(List<MapMarkerIcon> pool, int usedCount)
+    {
+        for (int i = usedCount; i < pool.Count; i++)
+        {
+            if (pool[i].gameObject.activeSelf) pool[i].gameObject.SetActive(false);
+        }
     }
 
     private void PlaceEvent(MapMarkerIcon marker, MapMarkerRecord record, MapIconEntry entry, bool popsIn)
@@ -236,8 +254,24 @@ public class MapMarkerLayer : MonoBehaviour
         return canvasGroup;
     }
 
+    private IMapMarkerLook MakeLook(SceneMap sceneMap, string markerId)
+    {
+        if (questLog == null || !sceneMap.TryGetNPC(markerId, out NPCMapInfo info)) return null;
+        QuestMarkerLook look = new QuestMarkerLook(questLog, info);
+        looks.Add(look);
+        return look;
+    }
+
+    // Pooled markers keep their last look until bound again; disposed looks never fire, so they stay hidden.
+    private void DisposeLooks()
+    {
+        foreach (QuestMarkerLook look in looks) look.Dispose();
+        looks.Clear();
+    }
+
     private void HideAll()
     {
+        DisposeLooks();
         foreach (MapMarkerIcon marker in shown) marker.gameObject.SetActive(false);
         shown.Clear();
         foreach (MapMarkerIcon marker in shownEvents) marker.gameObject.SetActive(false);

@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 5722410758769270395}
   - component: {fileID: 6256953657211280733}
   - component: {fileID: 5626640472344949380}
+  - component: {fileID: 1933372412907037495}
   m_Layer: 0
   m_Name: Prefab_Spawner_Totem
   m_TagString: Untagged
@@ -94,13 +95,25 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TotemRewards
   ShowTopMostFoldoutHeaderGroup: 1
   totem: {fileID: 0}
-  rules: {fileID: 11400000, guid: 5741284a77301484a84682ac52bdb65d, type: 2}
   MaxCoinReward: 0
   MaxCollectableReward: 0
   MaxExpReward: 0
   coin: {fileID: 11400000, guid: d24630e7a3e38914ca357daa4ecf5457, type: 2}
   collectable: {fileID: 0}
   rewards: []
+--- !u!114 &1933372412907037495
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1812373360619559873}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2543e7490ac4f154e8b3ce1f96ee2677, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MapEventBoard
+  ShowTopMostFoldoutHeaderGroup: 1
 --- !u!1 &2576204421746689490
 GameObject:
   m_ObjectHideFlags: 0

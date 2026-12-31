@@ -166,6 +166,20 @@ public class WorldMapRulesTests
         Assert.AreEqual(0, describer.SecondsLeft(running, 200d), "Never below zero.");
     }
 
+    [Test]
+    public void QuestLook_WithoutAQuestHidesOnlyQuestOnlyNPCs()
+    {
+        QuestMarkerLook villager = new QuestMarkerLook(null, new NPCMapInfo(null, null, null, true));
+        QuestMarkerLook vendor = new QuestMarkerLook(null, new NPCMapInfo(null, null, null, false));
+
+        Assert.IsTrue(villager.IsHidden, "A villager is only on the map while they have a quest for you.");
+        Assert.IsFalse(vendor.IsHidden, "A vendor stays on the map with its shop icon.");
+        Assert.IsNull(vendor.Icon, "No quest: the kind's own icon is kept.");
+        Assert.AreEqual("", vendor.Note);
+        villager.Dispose();
+        vendor.Dispose();
+    }
+
     private NPCData MakeNPC(NPCClass npcClass)
     {
         NPCData data = ScriptableObject.CreateInstance<NPCData>();

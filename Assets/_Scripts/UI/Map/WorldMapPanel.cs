@@ -63,7 +63,11 @@ public class WorldMapPanel : MonoBehaviour
         MapDefinition definition = current.Definition;
         Vector2 focus = player != null && current.Covers(player.position) ? (Vector2)player.position : definition.WorldBounds.center;
         if (viewport != null) viewport.Open(definition, focus, openZoom);
-        if (markers != null) markers.Show(current);
+        if (markers != null)
+        {
+            markers.SetQuestLog(player != null ? player.GetComponent<PlayerQuest>() : null);
+            markers.Show(current);
+        }
         if (playerMarker != null) playerMarker.Follow(definition, player, markers != null ? markers.Icons : null);
         if (completionCard != null) completionCard.Show(current, markers != null ? markers.Icons : null);
     }

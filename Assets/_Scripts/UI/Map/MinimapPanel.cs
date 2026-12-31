@@ -122,7 +122,11 @@ public class MinimapPanel : MonoBehaviour
         }
         MapDefinition definition = current.Definition;
         if (view != null) view.Show(definition, player);
-        if (markers != null) markers.Show(current);
+        if (markers != null)
+        {
+            markers.SetQuestLog(player != null ? player.GetComponent<PlayerQuest>() : null);
+            markers.Show(current);
+        }
         if (playerMarker != null) playerMarker.Follow(definition, player, markers != null ? markers.Icons : null);
         currentArea = null;
         UpdateArea();

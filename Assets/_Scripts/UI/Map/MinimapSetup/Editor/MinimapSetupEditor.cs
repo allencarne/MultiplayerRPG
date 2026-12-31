@@ -54,6 +54,26 @@ public class MinimapSetupEditor : Editor
         {
             if (GUILayout.Button("Add Map Extras", GUILayout.Height(28f))) EditorApplication.delayCall += () => AddExtras(setup);
         }
+
+        EditorGUILayout.Space();
+        EditorGUILayout.HelpBox(
+            "Step 3, after Add Map Extras: paints smooth icons, makes the player a plain blue dot (no pulsing ring), adds " +
+            "green dots for other players, gives running events a smooth orange ring, and moves the minimap's buttons " +
+            "into a dark strip inside its frame. Commit first. Safe to press again.", MessageType.Info);
+        using (new EditorGUI.DisabledScope(setup.PlayerPrefab == null || setup.IconSet == null))
+        {
+            if (GUILayout.Button("Update Map Look", GUILayout.Height(28f))) EditorApplication.delayCall += () => UpdateLook(setup);
+        }
+    }
+
+    private void UpdateLook(MinimapSetup setup)
+    {
+        List<string> report = new List<string>();
+        bool isDone = new MapLookUpdater(report).Update(setup.PlayerPrefab, setup.IconSet);
+        AssetDatabase.SaveAssets();
+        string text = string.Join("\n\n", report);
+        Debug.Log($"{setup.name}: Map look {(isDone ? "updated" : "not updated")}.\n{text}", setup);
+        EditorUtility.DisplayDialog(isDone ? "Map look updated" : "Map look not updated", text, "OK");
     }
 
     private void AddExtras(MinimapSetup setup)

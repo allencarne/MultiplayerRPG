@@ -15,6 +15,14 @@ public class NPCQuestIcon : MonoBehaviour
     [SerializeField] Sprite[] icons;
     [SerializeField] Sprite[] NPCIcons;
 
+    /// <summary>The icon shown over the NPC's head for a quest state, for the map to match. Null for states with none.</summary>
+    public Sprite GetQuestStateIcon(QuestState state)
+    {
+        if (state == QuestState.Completed || state == QuestState.None) return null;
+        int index = (int)state;
+        return icons != null && index < icons.Length ? icons[index] : null;
+    }
+
     public void Initialize()
     {
         if (getPlayer?.player == null) return;

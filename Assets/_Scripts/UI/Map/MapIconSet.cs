@@ -11,6 +11,9 @@ public class MapIconSet : ScriptableObject
     [SerializeField] private List<MapIconEntry> entries = new List<MapIconEntry>();
     [SerializeField] private Sprite playerIcon;
     [SerializeField] private Color playerColor = Color.white;
+    [Tooltip("Other players on the map. Empty uses the player icon.")]
+    [SerializeField] private Sprite allyIcon;
+    [SerializeField] private Color allyColor = new Color(0.25f, 0.85f, 0.35f, 1f);
     [Tooltip("The Quests line on the completion card.")]
     [SerializeField] private Sprite questIcon;
     [Tooltip("Zoom over which markers fade in and out at the edges of their range.")]
@@ -19,6 +22,8 @@ public class MapIconSet : ScriptableObject
     public IReadOnlyList<MapIconEntry> Entries => entries;
     public Sprite PlayerIcon => playerIcon;
     public Color PlayerColor => playerColor;
+    public Sprite AllyIcon => allyIcon != null ? allyIcon : playerIcon;
+    public Color AllyColor => allyColor;
     public Sprite QuestIcon => questIcon;
     public float ZoomFade => zoomFade;
 

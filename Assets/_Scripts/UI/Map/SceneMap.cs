@@ -14,6 +14,7 @@ public class SceneMap : MonoBehaviour
     private readonly List<MapMarkerRecord> liveMarkers = new List<MapMarkerRecord>();
     private readonly Dictionary<string, IMapMarkerState> states = new Dictionary<string, IMapMarkerState>();
     private readonly List<MapEventBoard> eventBoards = new List<MapEventBoard>();
+    private readonly Dictionary<string, NPCMapInfo> npcs = new Dictionary<string, NPCMapInfo>();
     private bool hasCollected;
 
     public MapDefinition Definition => definition;
@@ -47,6 +48,13 @@ public class SceneMap : MonoBehaviour
         return !string.IsNullOrEmpty(markerId) && states.TryGetValue(markerId, out state);
     }
 
+    /// <summary>The NPC behind a marker, if it's one of the spawners' NPCs.</summary>
+    public bool TryGetNPC(string markerId, out NPCMapInfo info)
+    {
+        info = null;
+        return !string.IsNullOrEmpty(markerId) && npcs.TryGetValue(markerId, out info);
+    }
+
     // Once, as the scene loads: markers are placed objects that don't move during play.
     private void CollectLiveMarkers()
     {
@@ -66,7 +74,7 @@ public class SceneMap : MonoBehaviour
             }
             eventBoards.AddRange(root.GetComponentsInChildren<MapEventBoard>(true));
         }
-        new NPCMarkerCollector().Collect(gameObject.scene, liveMarkers);
+        new NPCMarkerCollector().Collect(gameObject.scene, liveMarkers, npcs, true);
         hasCollected = true;
     }
 

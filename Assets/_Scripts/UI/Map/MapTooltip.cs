@@ -67,6 +67,14 @@ public class MapTooltip : ThemedElement
         SetText(kind, entry.KindLabel);
         SetText(description, marker.Record.Description);
         if (state == null) return;
+        string note = marker.Note;
+        if (!string.IsNullOrEmpty(note))
+        {
+            state.gameObject.SetActive(true);
+            state.text = note;
+            state.color = doneColor; // A quest to act on stands out, like a finished statue.
+            return;
+        }
         state.gameObject.SetActive(marker.HasState);
         state.text = marker.IsCompleted ? entry.DoneText : entry.NotDoneText;
         state.color = marker.IsCompleted ? doneColor : notDoneColor;

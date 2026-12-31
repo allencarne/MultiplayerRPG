@@ -13,6 +13,8 @@ public class MapPlayerMarker : MonoBehaviour
     [SerializeField] private GameObject visual;
     [Tooltip("Takes the icon set's player icon and colour. Empty uses the visual's child named Icon.")]
     [SerializeField] private Image icon;
+    [Tooltip("Optional: other players' dots, shown on the same map.")]
+    [SerializeField] private MapAllyLayer allies;
 
     private RectTransform rect;
     private MapDefinition definition;
@@ -39,6 +41,7 @@ public class MapPlayerMarker : MonoBehaviour
             icon.sprite = icons.PlayerIcon;
             icon.color = icons.PlayerColor;
         }
+        if (allies != null) allies.Show(map, icons);
         UpdatePosition();
     }
 
