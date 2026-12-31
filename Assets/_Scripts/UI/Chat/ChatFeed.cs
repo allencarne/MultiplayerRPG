@@ -37,6 +37,8 @@ public class ChatFeed : MonoBehaviour
     [SerializeField] private Color timestampColor = new Color(0.6f, 0.6f, 0.6f, 1f);
     [SerializeField] private bool combineRepeats = true;
     [SerializeField] private bool filtersProfanity = true;
+    [Tooltip("Whether this player sees chat bubbles over other players' heads (and their own).")]
+    [SerializeField] private bool showsChatBubbles = true;
 
     private readonly ChatTextRules textRules = new ChatTextRules();
     private readonly ChatTabSaveFormat saveFormat = new ChatTabSaveFormat();
@@ -62,6 +64,9 @@ public class ChatFeed : MonoBehaviour
     }
 
     public ChatCategoryLibrary Categories => categories;
+
+    /// <summary>Whether this player wants chat bubbles shown on their screen. Set from the Chat settings tab.</summary>
+    public bool ShowsChatBubbles => showsChatBubbles;
 
     /// <summary>The name on messages this player sends, as other players see it.</summary>
     public string PlayerName
@@ -142,6 +147,8 @@ public class ChatFeed : MonoBehaviour
         filtersProfanity = profanityFilter;
         LinesChanged?.Invoke();
     }
+
+    public void SetShowsChatBubbles(bool isOn) => showsChatBubbles = isOn;
 
     /// <summary>Whether a message repeating the last one soon after is counted on it, as (x2), instead of a new line.</summary>
     public void SetCombineRepeats(bool isOn)

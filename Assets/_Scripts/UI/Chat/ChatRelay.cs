@@ -42,8 +42,9 @@ public class ChatRelay : NetworkBehaviour
 
     /// <summary>
     /// This player said something out loud (any channel but whispers), raised on each screen that got
-    /// the message, on this player's character there. The channel is passed so listeners such as the
-    /// chat bubble pick what they show. The text is cleaned and word-filtered for the viewer, not escaped.
+    /// the message and wants chat bubbles, on this player's character there. The channel is passed so
+    /// listeners such as the chat bubble pick what they show. The text is cleaned and word-filtered for
+    /// the viewer, not escaped.
     /// </summary>
     public event Action<ChatCategory, string> Spoke;
 
@@ -151,7 +152,7 @@ public class ChatRelay : NetworkBehaviour
         string message = text.ToString();
         feed.ReceivePlayerMessage(channel, playerName.ToString(), message, isOutgoing);
         // Whispers are private, so they never show over anyone's head.
-        if (channel != ChatCategory.Whisper) ReportSpeech(speakerId, channel, message);
+        if (channel != ChatCategory.Whisper && feed.ShowsChatBubbles) ReportSpeech(speakerId, channel, message);
     }
 
     // Tells the speaker's character on this screen what they said. A direct lookup by ID: no scene search.

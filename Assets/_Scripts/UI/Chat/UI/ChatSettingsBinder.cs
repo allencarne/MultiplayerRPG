@@ -26,6 +26,7 @@ public class ChatSettingsBinder : MonoBehaviour
     [SerializeField] private SettingDefinition idleFade;
     [SerializeField] private SettingDefinition idleFadeDelay;
     [SerializeField] private SettingDefinition resetSize;
+    [SerializeField] private SettingDefinition chatBubbles;
     [Tooltip("Text size per Text Size option: Small, Medium, Large.")]
     [SerializeField] private float[] textScales = { 0.85f, 1f, 1.3f };
 
@@ -57,7 +58,8 @@ public class ChatSettingsBinder : MonoBehaviour
     private bool IsChatSetting(SettingDefinition setting)
     {
         return setting != null && (setting == timestamps || setting == twentyFourHourClock || setting == channelNames || setting == profanityFilter
-            || setting == combineRepeats || setting == textSize || setting == opacity || setting == idleFade || setting == idleFadeDelay);
+            || setting == combineRepeats || setting == textSize || setting == opacity || setting == idleFade || setting == idleFadeDelay
+            || setting == chatBubbles);
     }
 
     private void HandleActionTriggered(SettingDefinition setting)
@@ -73,6 +75,7 @@ public class ChatSettingsBinder : MonoBehaviour
     {
         feed.SetLineOptions(ReadBool(timestamps, false), ReadBool(twentyFourHourClock, true), ReadBool(channelNames, true), ReadBool(profanityFilter, true));
         feed.SetCombineRepeats(ReadBool(combineRepeats, true));
+        feed.SetShowsChatBubbles(ReadBool(chatBubbles, true));
 
         float scale = TextScale();
         foreach (ChatWindow window in windows)
