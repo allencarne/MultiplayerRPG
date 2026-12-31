@@ -30,6 +30,9 @@ public class MinimapPanel : MonoBehaviour
     [SerializeField] private Button zoomInButton;
     [SerializeField] private Button zoomOutButton;
     [SerializeField] private Button worldMapButton;
+    [Tooltip("Puts the minimap back to its default size, through the Resize Handle.")]
+    [SerializeField] private Button resetSizeButton;
+    [SerializeField] private UIResizeHandle resizeHandle;
 
     [Header("Timing (seconds)")]
     [Tooltip("How often it checks which area the player is in.")]
@@ -52,6 +55,7 @@ public class MinimapPanel : MonoBehaviour
         Listen(zoomInButton, ZoomIn);
         Listen(zoomOutButton, ZoomOut);
         Listen(worldMapButton, OpenWorldMap);
+        Listen(resetSizeButton, ResetSize);
         Refresh();
     }
 
@@ -63,6 +67,7 @@ public class MinimapPanel : MonoBehaviour
         StopListening(zoomInButton, ZoomIn);
         StopListening(zoomOutButton, ZoomOut);
         StopListening(worldMapButton, OpenWorldMap);
+        StopListening(resetSizeButton, ResetSize);
     }
 
     private void Listen(Button button, UnityAction action)
@@ -88,6 +93,12 @@ public class MinimapPanel : MonoBehaviour
     private void ZoomOut()
     {
         if (view != null) view.ZoomBySteps(-1f);
+    }
+
+    private void ResetSize()
+    {
+        if (resizeHandle != null) resizeHandle.ResetSize();
+        else Debug.LogWarning($"{name}: MinimapPanel has a reset size button but no Resize Handle to reset.", this);
     }
 
     private void Update()

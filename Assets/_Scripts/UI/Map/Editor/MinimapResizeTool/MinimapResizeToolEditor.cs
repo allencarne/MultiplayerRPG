@@ -9,7 +9,7 @@ public class MinimapResizeToolEditor : Editor
     public override void OnInspectorGUI()
     {
         EditorGUILayout.HelpBox(
-            "One-time tool. Adds a corner resize grip to the desktop HUD's minimap in Prefab_Player.\n" +
+            "One-time tool. Adds a corner resize grip to the desktop HUD's minimap in Prefab_Player, then a side bar button that resets its size.\n" +
             "Commit first. Afterwards, check the grip in Play Mode, then delete this tool's folder and asset.",
             MessageType.Info);
 
@@ -20,6 +20,10 @@ public class MinimapResizeToolEditor : Editor
         if (GUILayout.Button("Add Minimap Resize Grip", GUILayout.Height(ButtonHeight)))
         {
             EditorApplication.delayCall += () => { tool.Apply(); Repaint(); };
+        }
+        if (GUILayout.Button("Add Reset Size Button", GUILayout.Height(ButtonHeight)))
+        {
+            EditorApplication.delayCall += () => { tool.AddResetButton(); Repaint(); };
         }
 
         if (!string.IsNullOrEmpty(tool.LastReport)) EditorGUILayout.HelpBox(tool.LastReport, MessageType.None);

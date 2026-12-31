@@ -21,8 +21,16 @@ public class MinimapResizeTool : ScriptableObject
     private const float MarkLength = 7f;
     private const float MarkThickness = 1f;
 
+    private const string ResetButtonName = "Reset Size Button";
+    private const string ResetIconPath = "Assets/Art/UI/Map/Smooth/Spr_UI_Map_Button_ResetSize.png";
+    private const string MatchIconPath = "Assets/Art/UI/Map/Smooth/Spr_UI_Map_Button_Locate.png";
+    private const float ButtonGap = 1f;
+    // Three buttons at the top of the side bar and two at the bottom need a 63-pixel bar, which sits
+    // 3 pixels inside the minimap on each side.
+    private const float MinHeightWithResetButton = 70f;
+
     [Tooltip("The minimap's prefab size is 162 x 92; it becomes the size double-click goes back to.")]
-    [SerializeField] private Vector2 minSize = new Vector2(110f, 64f);
+    [SerializeField] private Vector2 minSize = new Vector2(110f, MinHeightWithResetButton);
     [SerializeField] private Vector2 maxSize = new Vector2(260f, 180f);
     [SerializeField] private string saveKey = "Minimap";
 
@@ -38,19 +46,40 @@ public class MinimapResizeTool : ScriptableObject
         UIThemeSettings settings = AssetDatabase.LoadAssetAtPath<UIThemeSettings>(UIKitThemeAssetFactory.SettingsPath);
         if (EditorApplication.isPlayingOrWillChangePlaymode) report.Add("Exit Play Mode first.");
         else if (settings == null || settings.DefaultTheme == null) report.Add("No UI theme settings found. Build the UI kit first.");
-        else AddGripToPrefab(settings, report);
+        else EditPrefab(report, minimap => AddGrip(minimap, settings, report));
+        ShowReport(report);
+    }
 
+    /// <summary>Adds a reset size button under Zoom Out on the minimap's side bar. Needs the grip first.</summary>
+    public void AddResetButton()
+    {
+        List<string> report = new List<string>();
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            report.Add("Exit Play Mode first.");
+        }
+        else
+        {
+            Sprite icon = PrepareResetIcon(report);
+            if (icon != null) EditPrefab(report, minimap => AddResetButton(minimap, icon, report));
+        }
+        ShowReport(report);
+    }
+
+    private void ShowReport(List<string> report)
+    {
         lastReport = string.Join("\n", report);
         EditorUtility.DisplayDialog(DialogTitle, lastReport, "OK");
     }
 
-    private void AddGripToPrefab(UIThemeSettings settings, List<string> report)
+    // Saves the prefab only if the edit says it changed something.
+    private void EditPrefab(List<string> report, System.Func<MinimapPanel, bool> edit)
     {
         GameObject root = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
         try
         {
             MinimapPanel minimap = FindDesktopMinimap(root, report);
-            if (minimap == null || !AddGrip(minimap, settings, report)) return;
+            if (minimap == null || !edit(minimap)) return;
             bool isSaved = PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath) != null;
             report.Add(isSaved ? "Saved " + PlayerPrefabPath : "FAILED to save " + PlayerPrefabPath);
         }
@@ -58,6 +87,89 @@ public class MinimapResizeTool : ScriptableObject
         {
             PrefabUtility.UnloadPrefabContents(root);
         }
+    }
+
+    // The icon file was drawn outside Unity, so it imports as a plain texture until given the other icons' settings.
+    private Sprite PrepareResetIcon(List<string> report)
+    {
+        TextureImporter icon = AssetImporter.GetAtPath(ResetIconPath) as TextureImporter;
+        if (icon == null)
+        {
+            report.Add($"Can't find {ResetIconPath}. Nothing changed.");
+            return null;
+        }
+        TextureImporter match = AssetImporter.GetAtPath(MatchIconPath) as TextureImporter;
+        if (match != null)
+        {
+            TextureImporterSettings settings = new TextureImporterSettings();
+            match.ReadTextureSettings(settings);
+            icon.SetTextureSettings(settings);
+            icon.textureCompression = match.textureCompression;
+        }
+        else
+        {
+            report.Add($"Can't find {MatchIconPath} to copy import settings from; importing the icon as a plain sprite.");
+            icon.textureType = TextureImporterType.Sprite;
+            icon.spriteImportMode = SpriteImportMode.Single;
+        }
+        icon.SaveAndReimport();
+
+        Sprite sprite = AssetDatabase.LoadAssetAtPath<Sprite>(ResetIconPath);
+        report.Add(sprite != null ? "Imported the reset icon as a sprite, like the other minimap icons." : "The reset icon didn't import as a sprite. Nothing changed.");
+        return sprite;
+    }
+
+    // A copy of Zoom Out, so it matches the other side bar buttons exactly, with the reset icon.
+    private bool AddResetButton(MinimapPanel minimap, Sprite icon, List<string> report)
+    {
+        SerializedObject panel = new SerializedObject(minimap);
+        if (panel.FindProperty("resetSizeButton").objectReferenceValue != null)
+        {
+            report.Add($"'{minimap.name}' already has a reset size button. Nothing changed.");
+            return false;
+        }
+        UIResizeHandle handle = minimap.GetComponentInChildren<UIResizeHandle>(true);
+        Button zoomOut = panel.FindProperty("zoomOutButton").objectReferenceValue as Button;
+        if (handle == null || zoomOut == null)
+        {
+            report.Add(handle == null ? "The minimap has no resize grip yet. Press Add Minimap Resize Grip first." : "MinimapPanel has no Zoom Out button to copy. Nothing changed.");
+            return false;
+        }
+
+        Button button = CopyButton(zoomOut, icon, report);
+        writer.SetObject(panel, "resetSizeButton", button);
+        writer.SetObject(panel, "resizeHandle", handle);
+        panel.ApplyModifiedPropertiesWithoutUndo();
+        report.Add($"Added '{ResetButtonName}' under '{zoomOut.name}' and wired it to the resize grip.");
+        RaiseMinHeight(handle, report);
+        return true;
+    }
+
+    private Button CopyButton(Button zoomOut, Sprite icon, List<string> report)
+    {
+        GameObject copy = Object.Instantiate(zoomOut.gameObject, zoomOut.transform.parent);
+        copy.name = ResetButtonName;
+        copy.transform.SetSiblingIndex(zoomOut.transform.GetSiblingIndex() + 1);
+        RectTransform zoomRect = (RectTransform)zoomOut.transform;
+        ((RectTransform)copy.transform).anchoredPosition = zoomRect.anchoredPosition - new Vector2(0f, zoomRect.sizeDelta.y + ButtonGap);
+
+        Button button = copy.GetComponent<Button>();
+        button.onClick = new Button.ButtonClickedEvent(); // MinimapPanel adds its listener in code.
+        Transform iconObject = copy.transform.Find("Icon");
+        if (iconObject != null && iconObject.TryGetComponent(out Image image)) image.sprite = icon;
+        else report.Add("WARNING: the copied button has no 'Icon' image, so it shows Zoom Out's icon. Set it by hand.");
+        return button;
+    }
+
+    // The side bar needs more height with a third top button, or it overlaps the bottom ones.
+    private void RaiseMinHeight(UIResizeHandle handle, List<string> report)
+    {
+        Vector2 oldMin = handle.MinSize;
+        if (oldMin.y >= MinHeightWithResetButton) return;
+        SerializedObject fields = new SerializedObject(handle);
+        writer.SetVector2(fields, "minSize", new Vector2(oldMin.x, MinHeightWithResetButton));
+        fields.ApplyModifiedPropertiesWithoutUndo();
+        report.Add($"Raised the minimap's minimum height from {oldMin.y:0} to {MinHeightWithResetButton:0}, so the side bar's buttons don't overlap.");
     }
 
     // PlayerUI turns its HUD on for desktop and its Mobile HUD on for phones; only the desktop one gets a grip.
