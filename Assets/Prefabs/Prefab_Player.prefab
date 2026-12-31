@@ -9006,6 +9006,7 @@ GameObject:
   - component: {fileID: 3677080281274991990}
   - component: {fileID: 4915648976050511921}
   - component: {fileID: 2116921231163515019}
+  - component: {fileID: 2524606429300821592}
   m_Layer: 5
   m_Name: Tooltip Layer
   m_TagString: Untagged
@@ -9075,6 +9076,22 @@ MonoBehaviour:
   pointerOffset: {x: 8, y: 8}
   targetGap: 3
   edgePadding: 2
+--- !u!114 &2524606429300821592
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2506301737158981113}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7c52579f8c27e2448addb8e5a125b616, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DataTooltipSource
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
+  presenter: {fileID: 2116921231163515019}
+  stats: {fileID: 2477393547595159198}
+  palette: {fileID: 11400000, guid: 777ee4a6fdb615545bc166315252ca57, type: 2}
 --- !u!1 &2534866613878496484
 GameObject:
   m_ObjectHideFlags: 0
@@ -11538,6 +11555,7 @@ MonoBehaviour:
   stats: {fileID: 2477393547595159198}
   input: {fileID: 8050150357123000786}
   PlayerInventory: {fileID: 6762276146836678153}
+  tooltips: {fileID: 2524606429300821592}
   toolTipPanel: {fileID: 3773704624688677214}
   toolTip: {fileID: 1961462787038074735}
   playerImages:
