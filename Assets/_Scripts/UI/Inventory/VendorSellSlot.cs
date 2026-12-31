@@ -14,6 +14,7 @@ public class VendorSellSlot : MonoBehaviour, IDropHandler
         InventorySlot fromSlot = draggedItem.inventorySlot;
         if (fromSlot?.slotData == null) return;
 
+        draggedItem.ClaimDrop();
         vendorInfoPanel.SellAttempt(fromSlot, fromSlot.slotData.item);
     }
 }

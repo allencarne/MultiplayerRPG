@@ -9,9 +9,14 @@ public class ItemDrag : MonoBehaviour, IDragHandler, IBeginDragHandler, IEndDrag
 
     // UI
     private Transform originalParent;
+    private int originalSiblingIndex;
     private Canvas rootCanvas;
     public bool canDrag = false;
     public RectTransform itemVisual;
+
+    // Set by a window that took the drop (upgrade, vendor), so the end of the drag never also drops the
+    // item on the ground. Those windows keep the item in its bag slot, so a ground drop would really lose it.
+    private bool isDropClaimed;
 
     private void Awake()
     {
@@ -24,6 +29,8 @@ public class ItemDrag : MonoBehaviour, IDragHandler, IBeginDragHandler, IEndDrag
         // Only allow left mouse button to start dragging
         if (eventData.button != PointerEventData.InputButton.Left) return;
 
+        isDropClaimed = false;
+
         // We can only drag if this slot contains a valid item
         canDrag = inventorySlot.slotData != null && inventorySlot.slotData.item != null;
 
@@ -32,6 +39,7 @@ public class ItemDrag : MonoBehaviour, IDragHandler, IBeginDragHandler, IEndDrag
 
         // Remember where the item came from so it can be restored later
         originalParent = itemVisual.parent;
+        originalSiblingIndex = itemVisual.GetSiblingIndex();
 
         // Move the item visual to the root canvas
         // This prevents it from being clipped by its inventory slot and ensures
@@ -65,20 +73,28 @@ public class ItemDrag : MonoBehaviour, IDragHandler, IBeginDragHandler, IEndDrag
         // Reset its local position so it sits exactly where it belongs
         itemVisual.localPosition = Vector3.zero;
 
-        // Ensure it renders behind other UI elements inside the slot
-        // (such as the border or selection highlight)
-        itemVisual.SetAsFirstSibling();
+        // Back in its own place among the slot's children: above the themed Slot Frame, below the border.
+        // (First sibling would put it under the Slot Frame, hiding the item while it's still in the slot.)
+        itemVisual.SetSiblingIndex(originalSiblingIndex);
 
         // Dragging has finished
         canDrag = false;
 
         // If the item wasn't dropped onto another valid UI element,
         // treat it as being dropped into the world
+        if (isDropClaimed)
+        {
+            isDropClaimed = false;
+            return;
+        }
         if (eventData.pointerEnter == null || !IsOverBlockedUI(eventData.pointerEnter))
         {
             contextMenu._DropButton();
         }
     }
+
+    /// <summary>Called by a drop target that took this item, so the drag doesn't also drop it on the ground.</summary>
+    public void ClaimDrop() => isDropClaimed = true;
 
     bool IsOverBlockedUI(GameObject obj)
     {

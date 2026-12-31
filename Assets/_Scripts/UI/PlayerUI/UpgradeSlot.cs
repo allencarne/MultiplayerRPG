@@ -3,7 +3,7 @@ using UnityEngine.EventSystems;
 
 /// <summary>
 /// Takes equipment dropped on the upgrade window, or sent from an item's Upgrade button, and hands it
-/// to the window. The item stays in the player's bags the whole time.
+/// to the window, which takes it out of the bags while it's being upgraded.
 /// </summary>
 public class UpgradeSlot : MonoBehaviour, IDropHandler
 {
@@ -16,6 +16,7 @@ public class UpgradeSlot : MonoBehaviour, IDropHandler
     {
         ItemDrag draggedItem = eventData.pointerDrag != null ? eventData.pointerDrag.GetComponent<ItemDrag>() : null;
         if (draggedItem == null || !draggedItem.canDrag) return;
+        draggedItem.ClaimDrop();
         UpgradeAttempt(draggedItem.inventorySlot);
     }
 

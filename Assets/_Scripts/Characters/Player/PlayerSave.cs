@@ -24,6 +24,9 @@ public class PlayerSave : NetworkBehaviour
     readonly string[] oldSkillKeys = { "FirstPassive", "SecondPassive", "ThirdPassive", "Basic", "Offensive", "Mobility", "Defensive", "Utility", "Ultimate" };
     readonly SkillLoadoutSaveFormat skillSaveFormat = new SkillLoadoutSaveFormat();
 
+    // The item held in the upgrade window (see SaveUpgradeHold). Added later; saves without it have none.
+    const string UpgradeHoldKey = "UpgradeHold";
+
     [Header("Data")]
     [SerializeField] CharacterCustomizationData customizationData;
     [SerializeField] QuestList questList;
@@ -392,6 +395,29 @@ public class PlayerSave : NetworkBehaviour
         string prefix = $"Character{PlayerPrefs.GetInt("SelectedCharacter")}_";
         string key = $"{prefix}InventorySlot_{slotIndex}";
 
+        SaveItem(key, slotData, saveImmediately);
+    }
+
+    /// <summary>
+    /// The item in the upgrade window. It's out of the bags while it's there, so it's saved here on its own:
+    /// if the game closes or the connection drops before the window gives it back, the next refiner visit
+    /// recovers it. Same text as an inventory slot. Pass null to clear it.
+    /// </summary>
+    public void SaveUpgradeHold(InventorySlotData slotData, bool saveImmediately = true)
+    {
+        SaveItem($"Character{PlayerPrefs.GetInt("SelectedCharacter")}_{UpgradeHoldKey}", slotData, saveImmediately);
+    }
+
+    /// <returns>The item left in the upgrade window last time, or null.</returns>
+    public InventorySlotData LoadUpgradeHold()
+    {
+        string key = $"Character{PlayerPrefs.GetInt("SelectedCharacter")}_{UpgradeHoldKey}";
+        return PlayerPrefs.HasKey(key) ? ParseItem(PlayerPrefs.GetString(key), key) : null;
+    }
+
+    // Format: ItemName|Quantity|Rarity|Quality|value,statTypeInt,sourceInt;value,...
+    void SaveItem(string key, InventorySlotData slotData, bool saveImmediately)
+    {
         if (slotData == null || slotData.item == null || slotData.quantity <= 0)
         {
             PlayerPrefs.DeleteKey(key);
@@ -472,101 +498,79 @@ public class PlayerSave : NetworkBehaviour
             // Construct the PlayerPrefs key for this slot
             string key = $"{prefix}InventorySlot_{i}";
 
-            // Check if there's a saved item for this slot
-            if (PlayerPrefs.HasKey(key))
-            {
-                // Retrieve the saved string for this slot
-                string saved = PlayerPrefs.GetString(key);
-
-                // Split the saved string into parts: item name and quantity
-                string[] parts = saved.Split('|');
-
-                // Validate the parts and parse the quantity
-                if (parts.Length >= 2 && !string.IsNullOrWhiteSpace(parts[0]) && int.TryParse(parts[1], out int quantity))
-                {
-                    // Retrieve the item name from the saved string
-                    string itemName = parts[0];
-
-                    // Get the item template from the item database using the item name
-                    Item template = inventory.itemDatabase.GetItemByName(itemName);
-
-                    // If the template is found, create a new InventorySlotData for this slot
-                    if (template != null)
-                    {
-                        // Create a new InventorySlotData for this slot using the template and saved quantity
-                        ItemRarity rarity = template.ItemRarity;
-                        ItemQuality quality = template.ItemQuality;
-                        List<StatModifier> modifiers = new List<StatModifier>();
-
-                        // If the saved string contains rarity and quality, parse them
-                        if (parts.Length >= 4)
-                        {
-                            // parse enums by name or numeric fallback
-                            if (!Enum.TryParse(parts[2], out rarity))
-                            {
-                                if (int.TryParse(parts[2], out int rInt)) rarity = (ItemRarity)rInt;
-                            }
-                            if (!Enum.TryParse(parts[3], out quality))
-                            {
-                                if (int.TryParse(parts[3], out int qInt)) quality = (ItemQuality)qInt;
-                            }
-                        }
-
-                        // If the saved string contains modifiers, parse them
-                        if (parts.Length >= 5 && !string.IsNullOrEmpty(parts[4]))
-                        {
-                            string modsPart = parts[4];
-                            string[] modEntries = modsPart.Split(new char[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
-
-                            // Parse each modifier entry and create StatModifier instances
-                            foreach (string me in modEntries)
-                            {
-                                string[] modParts = me.Split(',');
-                                if (modParts.Length == 3 &&
-                                    float.TryParse(modParts[0], out float val) &&
-                                    int.TryParse(modParts[1], out int statInt) &&
-                                    int.TryParse(modParts[2], out int srcInt))
-                                {
-                                    StatModifier m = new StatModifier
-                                    {
-                                        value = val,
-                                        statType = (StatType)statInt,
-                                        source = (ModSource)srcInt
-                                    };
-                                    modifiers.Add(m);
-                                }
-                            }
-                        }
-
-                        inventory.items[i] = new InventorySlotData(template, quantity, rarity, quality, modifiers);
-                    }
-                    else
-                    {
-                        // If the template is not found, log a warning and clear the slot
-                        Debug.LogWarning($"Item '{itemName}' not found in ItemDatabase.");
-
-                        // Force clear the slot if the item is invalid
-                        inventory.items[i] = null;
-                    }
-                }
-                else
-                {
-                    // If the saved string is malformed, log a warning and clear the slot
-                    Debug.LogWarning($"Malformed inventory string for key: {key}");
-
-                    // Force clear the slot if the saved string is invalid
-                    inventory.items[i] = null;
-                }
-            }
-            else
-            {
-                // If there's no saved item for this slot, ensure the slot is null
-                inventory.items[i] = null;
-            }
+            // A saved item, or null for an empty, unknown or malformed slot
+            inventory.items[i] = PlayerPrefs.HasKey(key) ? ParseItem(PlayerPrefs.GetString(key), key) : null;
         }
 
         // Update the inventory UI after loading all items
         inventory.inventoryUI.UpdateUI();
+    }
+
+    // Reads one item saved by SaveItem. Null (with a warning) if it's malformed or the item no longer exists.
+    InventorySlotData ParseItem(string saved, string key)
+    {
+        // Split the saved string into parts: item name and quantity
+        string[] parts = saved.Split('|');
+
+        // Validate the parts and parse the quantity
+        if (parts.Length < 2 || string.IsNullOrWhiteSpace(parts[0]) || !int.TryParse(parts[1], out int quantity))
+        {
+            Debug.LogWarning($"Malformed inventory string for key: {key}");
+            return null;
+        }
+
+        // Get the item template from the item database using the item name
+        string itemName = parts[0];
+        Item template = inventory.itemDatabase.GetItemByName(itemName);
+        if (template == null)
+        {
+            Debug.LogWarning($"Item '{itemName}' not found in ItemDatabase.");
+            return null;
+        }
+
+        ItemRarity rarity = template.ItemRarity;
+        ItemQuality quality = template.ItemQuality;
+        List<StatModifier> modifiers = new List<StatModifier>();
+
+        // If the saved string contains rarity and quality, parse them
+        if (parts.Length >= 4)
+        {
+            // parse enums by name or numeric fallback
+            if (!Enum.TryParse(parts[2], out rarity))
+            {
+                if (int.TryParse(parts[2], out int rInt)) rarity = (ItemRarity)rInt;
+            }
+            if (!Enum.TryParse(parts[3], out quality))
+            {
+                if (int.TryParse(parts[3], out int qInt)) quality = (ItemQuality)qInt;
+            }
+        }
+
+        // If the saved string contains modifiers, parse them
+        if (parts.Length >= 5 && !string.IsNullOrEmpty(parts[4]))
+        {
+            string[] modEntries = parts[4].Split(new char[] { ';' }, StringSplitOptions.RemoveEmptyEntries);
+
+            // Parse each modifier entry and create StatModifier instances
+            foreach (string me in modEntries)
+            {
+                string[] modParts = me.Split(',');
+                if (modParts.Length == 3 &&
+                    float.TryParse(modParts[0], out float val) &&
+                    int.TryParse(modParts[1], out int statInt) &&
+                    int.TryParse(modParts[2], out int srcInt))
+                {
+                    modifiers.Add(new StatModifier
+                    {
+                        value = val,
+                        statType = (StatType)statInt,
+                        source = (ModSource)srcInt
+                    });
+                }
+            }
+        }
+
+        return new InventorySlotData(template, quantity, rarity, quality, modifiers);
     }
 
     IEnumerator SaveText()

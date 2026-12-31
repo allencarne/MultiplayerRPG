@@ -19,5 +19,9 @@ public class UpgradePanelSetupEditor : Editor
         {
             EditorApplication.delayCall += () => { setup.Run(); Repaint(); };
         }
+        if (GUILayout.Button("Add Item Controls", GUILayout.Height(28f)))
+        {
+            EditorApplication.delayCall += () => { setup.AddExtras(); Repaint(); };
+        }
     }
 }

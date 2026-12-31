@@ -7,7 +7,8 @@ using UnityEngine.UI;
 /// <summary>
 /// The upgrade window a refiner opens: who's upgrading, the chosen item with its quality steps, a row
 /// per stat to stage points on, the cost against what the player has, and Reset / Upgrade. Each staged
-/// point raises quality one step. The item stays in the player's bags and is changed in place.
+/// point raises quality one step. The item is taken out of the bags while it's in the window and saved
+/// as held, so it's given back on close, or recovered at the next refiner visit after a crash or disconnect.
 /// </summary>
 /// <remarks>
 /// Coins, materials and items live on the player's own machine today (saved in PlayerPrefs), so
@@ -58,6 +59,21 @@ public class UpgradeUI : ThemedElement
     [SerializeField] private Button resetButton;
     [SerializeField] private Button upgradeButton;
 
+    [Header("Tooltips and removing the item")]
+    [Tooltip("Shows the tooltips.")]
+    [SerializeField] private Player player;
+    [Tooltip("The item slot. Clicking it (or pressing it on a controller) takes the item out.")]
+    [SerializeField] private Button itemButton;
+    [Tooltip("On the item slot: shows the item's tooltip, and a right-click takes the item out.")]
+    [SerializeField] private UpgradeHoverTarget itemHover;
+    [Tooltip("The small X by the item, shown while an item is in.")]
+    [SerializeField] private Button removeButton;
+    [SerializeField] private UpgradeHoverTarget coinHover;
+    [Tooltip("The material icon and its have/need text.")]
+    [SerializeField] private UpgradeHoverTarget[] materialHovers = new UpgradeHoverTarget[0];
+    [Tooltip("The coin item, for the coin tooltip's icon.")]
+    [SerializeField] private Item coinItem;
+
     [Header("Prices")]
     [SerializeField] private UpgradeCostTable costTable = new UpgradeCostTable();
     [Tooltip("The material each price tier uses, lowest tier first.")]
@@ -76,7 +92,10 @@ public class UpgradeUI : ThemedElement
     private Color warningColor = new Color(0.9f, 0.3f, 0.3f);
     private Color disabledColor = new Color(0.5f, 0.5f, 0.5f);
 
+    // The held item: out of the bags while it's in the window, and saved as held (PlayerSave.SaveUpgradeHold).
     private InventorySlotData selected;
+    // The bag slot it came from, to put it back there if it's still free. -1 if recovered from the save.
+    private int heldFromSlot = -1;
     // A result or refusal kept on screen until the player does something else.
     private string notice;
     private Color noticeColor;
@@ -95,6 +114,7 @@ public class UpgradeUI : ThemedElement
         if (playerStats == null) Debug.LogError($"{name}: UpgradeUI has no PlayerStats.", this);
         if (resetButton != null) resetButton.onClick.AddListener(ResetStaged);
         if (upgradeButton != null) upgradeButton.onClick.AddListener(ApplyButton);
+        HookItemControls(true);
         Refresh();
     }
 
@@ -108,6 +128,36 @@ public class UpgradeUI : ThemedElement
         }
         if (resetButton != null) resetButton.onClick.RemoveListener(ResetStaged);
         if (upgradeButton != null) upgradeButton.onClick.RemoveListener(ApplyButton);
+        HookItemControls(false);
+    }
+
+    private void HookItemControls(bool isHooked)
+    {
+        if (itemButton != null)
+        {
+            itemButton.onClick.RemoveListener(RemoveItem);
+            if (isHooked) itemButton.onClick.AddListener(RemoveItem);
+        }
+        if (removeButton != null)
+        {
+            removeButton.onClick.RemoveListener(RemoveItem);
+            if (isHooked) removeButton.onClick.AddListener(RemoveItem);
+        }
+        HookHover(itemHover, isHooked);
+        HookHover(coinHover, isHooked);
+        foreach (UpgradeHoverTarget target in materialHovers) HookHover(target, isHooked);
+    }
+
+    private void HookHover(UpgradeHoverTarget target, bool isHooked)
+    {
+        if (target == null) return;
+        target.Hovered -= HandleHovered;
+        target.Unhovered -= HandleUnhovered;
+        target.RightClicked -= HandleRightClicked;
+        if (!isHooked) return;
+        target.Hovered += HandleHovered;
+        target.Unhovered += HandleUnhovered;
+        target.RightClicked += HandleRightClicked;
     }
 
     protected override void ApplyTheme(UITheme uiTheme)
@@ -128,33 +178,159 @@ public class UpgradeUI : ThemedElement
         if (refinerNameText != null) refinerNameText.text = data != null ? data.GetNameWithIcons() : npcName;
         if (refinerDetailText != null) refinerDetailText.text = data != null ? $"{data.GetRoleText()} - Lv {data.NPC_Level}" : string.Empty;
         if (portrait != null) portrait.Show(npc, npcName);
+        RecoverHeldItem();
     }
 
-    /// <summary>Puts an item from the bags in the window. It stays in its bag slot.</summary>
+    /// <summary>
+    /// Takes an item out of the bags and holds it in the window. It's saved as held in the same save
+    /// write that removes it from the bags, so a crash or lost connection can't lose it: the next
+    /// refiner visit recovers it.
+    /// </summary>
     public void SelectItem(InventorySlot fromSlot)
     {
         InventorySlotData data = fromSlot != null ? fromSlot.slotData : null;
-        if (data == null) return;
+        if (data == null || data == selected) return;
         if (!Rules.CanUpgrade(data.item) || data.item.ItemStatRules == null)
         {
             SetNotice("Only equipment can be upgraded.", warningColor);
             Refresh();
             return;
         }
+        if (inventory == null || inventory.Save == null)
+        {
+            Debug.LogError($"{name}: UpgradeUI has no Inventory or PlayerSave, so it can't hold an item.", this);
+            return;
+        }
+
+        InventorySlotData previous = selected;
+        int slotIndex = fromSlot.slotIndex;
         selected = data;
+        heldFromSlot = slotIndex;
         notice = null;
         ResetStagedList();
         BuildRows();
+        if (previous != null) SwapIntoBags(previous, data, slotIndex);
+        else TakeFromBags(data, slotIndex);
         Refresh();
     }
 
-    /// <summary>Empties the window. Called when it closes; the item never left the bags.</summary>
+    /// <summary>Called when the window closes: gives the item back. If the bags are full it stays held and is recovered next visit.</summary>
     public void CloseUpgradeUI()
     {
+        ReturnHeld();
         selected = null;
+        heldFromSlot = -1;
         notice = null;
         staged.Clear();
         Refresh();
+    }
+
+    /// <summary>Takes the item out of the window and puts it back in the bags.</summary>
+    public void RemoveItem()
+    {
+        if (selected == null) return;
+        if (player != null) player.HideToolTip();
+        if (ReturnHeld()) SetNotice("Put the item back in your bags.", quietColor);
+        else SetNotice("Your bags are full. Make room to take the item back.", warningColor);
+        Refresh();
+    }
+
+    // A normal quit gives the item back now rather than at the next refiner visit.
+    private void OnApplicationQuit() => ReturnHeld();
+
+    // The window is the only place the held item is: recover it if a crash or lost connection left it there.
+    private void RecoverHeldItem()
+    {
+        if (selected != null || inventory == null || inventory.Save == null) return;
+        InventorySlotData held = inventory.Save.LoadUpgradeHold();
+        if (held == null) return;
+        selected = held;
+        heldFromSlot = -1;
+        ResetStagedList();
+        BuildRows();
+        SetNotice($"Recovered your {held.item.ITEM_NAME} from your last visit.", accentColor);
+        Refresh();
+    }
+
+    private void TakeFromBags(InventorySlotData data, int slotIndex)
+    {
+        // Not flushed yet: RemoveItemBySlot's save writes both at once.
+        inventory.Save.SaveUpgradeHold(data, false);
+        inventory.RemoveItemBySlot(slotIndex);
+    }
+
+    // Another item was already held: it takes the new one's place in the bags, so there's always room.
+    private void SwapIntoBags(InventorySlotData previous, InventorySlotData data, int slotIndex)
+    {
+        inventory.items[slotIndex] = previous;
+        inventory.Save.SaveInventory(previous, slotIndex, false);
+        inventory.Save.SaveUpgradeHold(data);
+        if (inventory.inventoryUI != null) inventory.inventoryUI.UpdateUI();
+    }
+
+    /// <returns>False if the bags are full, in which case the item stays held (and saved as held).</returns>
+    private bool ReturnHeld()
+    {
+        if (selected == null) return true;
+        if (inventory == null || inventory.Save == null) return false;
+        int slot = heldFromSlot >= 0 && heldFromSlot < inventory.items.Length && inventory.items[heldFromSlot] == null
+            ? heldFromSlot
+            : Array.IndexOf(inventory.items, null);
+        if (slot < 0) return false;
+
+        // Straight back into a slot (its old one if it's free), not through AddItem, so it isn't auto-equipped.
+        InventorySlotData returned = selected;
+        inventory.items[slot] = returned;
+        inventory.Save.SaveInventory(returned, slot, false);
+        inventory.Save.SaveUpgradeHold(null);
+        selected = null;
+        heldFromSlot = -1;
+        staged.Clear();
+        if (inventory.inventoryUI != null) inventory.inventoryUI.UpdateUI();
+        return true;
+    }
+
+    private void HandleHovered(UpgradeHoverTarget target)
+    {
+        if (player == null)
+        {
+            Debug.LogWarning($"{name}: UpgradeUI has no Player, so it can't show tooltips.", this);
+            return;
+        }
+        if (target == itemHover) ShowItemTooltip();
+        else if (target == coinHover) ShowCoinTooltip();
+        else ShowMaterialTooltip();
+    }
+
+    private void HandleUnhovered(UpgradeHoverTarget target)
+    {
+        if (player != null) player.HideToolTip();
+    }
+
+    private void HandleRightClicked(UpgradeHoverTarget target)
+    {
+        if (target == itemHover) RemoveItem();
+    }
+
+    // The item as it is now: staged points aren't part of it until Upgrade is pressed.
+    private void ShowItemTooltip()
+    {
+        if (selected != null) player.ShowToolTip(selected);
+    }
+
+    private void ShowCoinTooltip()
+    {
+        int coins = playerStats != null ? Mathf.FloorToInt(playerStats.Coins) : 0;
+        int cost = selected != null ? GetCost(StagedSteps).Coins : 0;
+        string body = cost > 0 ? $"This upgrade costs {cost} coins.\nYou have {coins}." : $"You have {coins} coins.";
+        player.ShowTextToolTip("Coins", body, coinItem != null ? coinItem.Icon : null);
+    }
+
+    private void ShowMaterialTooltip()
+    {
+        if (selected == null) return;
+        Item material = GetMaterial(GetCost(StagedSteps));
+        if (material != null) player.ShowToolTip(new InventorySlotData(material, 1, material.ItemRarity, material.ItemQuality));
     }
 
     public void IncreaseStat(int index)
@@ -181,15 +357,10 @@ public class UpgradeUI : ThemedElement
         Refresh();
     }
 
-    /// <summary>The Upgrade button. Checks again, as the bags may have changed since points were staged.</summary>
+    /// <summary>The Upgrade button. Checks again, as coins and materials may have changed since points were staged.</summary>
     public void ApplyButton()
     {
-        if (selected == null || inventory == null || playerStats == null) return;
-        if (!IsInBags(selected))
-        {
-            Lose();
-            return;
-        }
+        if (selected == null || inventory == null || inventory.Save == null || playerStats == null) return;
         int steps = StagedSteps;
         UpgradeCost cost = GetCost(steps);
         Item material = GetMaterial(cost);
@@ -201,14 +372,15 @@ public class UpgradeUI : ThemedElement
             return;
         }
 
+        // The upgraded item is written first; spending the coins then saves both at once.
+        ItemQuality reached = ApplyToItem(steps);
+        inventory.Save.SaveUpgradeHold(selected, false);
         inventory.CoinSpent(cost.Coins);
         if (material != null && cost.Materials > 0) inventory.RemoveItemByID(material.ITEM_ID, cost.Materials);
-        ItemQuality reached = ApplyToItem(steps);
-        SaveItem();
         if (quest != null) quest.UpdateObjective(ObjectiveType.Complete, "Upgrade");
 
         ResetStagedList();
-        SetNotice($"Upgraded to {reached}!", accentColor);
+        SetNotice($"Upgraded to {ColoredQuality((int)reached)}!", accentColor);
         if (itemPunch != null) itemPunch.Play();
         Refresh();
     }
@@ -235,31 +407,8 @@ public class UpgradeUI : ThemedElement
         return selected.quality;
     }
 
-    // Changed in place, so it's saved in place: same slot, same save format.
-    private void SaveItem()
-    {
-        int index = Array.IndexOf(inventory.items, selected);
-        if (index < 0) return;
-        if (inventory.Save != null) inventory.Save.SaveInventory(selected, index);
-        else Debug.LogError($"{name}: Inventory has no PlayerSave, so the upgrade wasn't saved.", this);
-        if (inventory.inventoryUI != null) inventory.inventoryUI.UpdateUI();
-    }
-
-    private void Lose()
-    {
-        selected = null;
-        staged.Clear();
-        SetNotice(Rules.GetMessage(UpgradeRefusal.ItemGone, 0, string.Empty), warningColor);
-        Refresh();
-    }
-
     private void Refresh()
     {
-        if (selected != null && inventory != null && !IsInBags(selected))
-        {
-            Lose();
-            return;
-        }
         ShowCoins();
         if (selected == null) ShowEmpty();
         else ShowItem();
@@ -272,8 +421,15 @@ public class UpgradeUI : ThemedElement
         coinsText.color = accentColor;
     }
 
+    private void ShowItemControls(bool hasItem)
+    {
+        if (removeButton != null && removeButton.gameObject.activeSelf != hasItem) removeButton.gameObject.SetActive(hasItem);
+        if (itemButton != null) itemButton.interactable = hasItem;
+    }
+
     private void ShowEmpty()
     {
+        ShowItemControls(false);
         if (emptyHint != null) emptyHint.SetActive(true);
         if (itemIcon != null) itemIcon.enabled = false;
         if (itemRarity != null) itemRarity.color = Color.clear;
@@ -299,6 +455,7 @@ public class UpgradeUI : ThemedElement
         Item item = selected.item;
         Color rarityColor = item.GetRarityColor(selected.rarity);
 
+        ShowItemControls(true);
         if (emptyHint != null) emptyHint.SetActive(false);
         if (itemIcon != null)
         {
@@ -392,7 +549,7 @@ public class UpgradeUI : ThemedElement
             return;
         }
         UpgradeRefusal refusal = Rules.Check(selected.quality, steps, cost, playerStats != null ? playerStats.Coins : 0f, owned);
-        if (refusal == UpgradeRefusal.None) ShowMessage($"Ready to upgrade to {(ItemQuality)Mathf.Min((int)selected.quality + steps, Rules.MaxQuality)}.", accentColor);
+        if (refusal == UpgradeRefusal.None) ShowMessage($"Ready to upgrade to {ColoredQuality(Mathf.Min((int)selected.quality + steps, Rules.MaxQuality))}.", accentColor);
         else ShowMessage(GetMessage(refusal, cost, material), refusal == UpgradeRefusal.NothingStaged ? quietColor : warningColor);
     }
 
@@ -412,8 +569,6 @@ public class UpgradeUI : ThemedElement
     private Item GetMaterial(UpgradeCost cost) => cost.MaterialIndex >= 0 && materials != null && cost.MaterialIndex < materials.Length ? materials[cost.MaterialIndex] : null;
 
     private int GetOwned(Item material) => material != null && inventory != null ? inventory.GetItemQuantity(material.ITEM_ID) : 0;
-
-    private bool IsInBags(InventorySlotData data) => Array.IndexOf(inventory.items, data) >= 0;
 
     private void ResetStagedList()
     {
@@ -479,6 +634,9 @@ public class UpgradeUI : ThemedElement
     }
 
     private Color Faded(Color color) => new Color(color.r, color.g, color.b, 0.35f);
+
+    // The quality's name in its own colour, as in the item's detail line.
+    private string ColoredQuality(int quality) => Colored((ItemQuality)quality, selected.item.GetQualityColor((ItemQuality)quality));
 
     private string Colored(ItemQuality quality, Color color) => $"<color=#{ColorUtility.ToHtmlStringRGB(color)}>{quality}</color>";
 }

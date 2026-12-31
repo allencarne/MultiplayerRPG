@@ -19,10 +19,15 @@ public class UpgradePanelSetup : ScriptableObject
 
     public string LastReport => lastReport;
 
-    public bool Run()
+    public bool Run() => RunOnPrefab(false);
+
+    /// <summary>The second step: item tooltip and removal, and cost tooltips, on the already-built window.</summary>
+    public bool AddExtras() => RunOnPrefab(true);
+
+    private bool RunOnPrefab(bool isExtras)
     {
         StringBuilder report = new StringBuilder();
-        if (!TryLoadTheme(out UIThemeSettings settings, out UITheme theme, report) || !TryFindPrefab(out string path, report)) return Finish(report, false);
+        if (!TryLoadTheme(out UIThemeSettings settings, out UITheme theme, report) || !TryFindPrefab(out string path, report)) return Finish(report, false, isExtras);
 
         SerializedFieldWriter writer = new SerializedFieldWriter();
         UIKitElements kit = new UIKitElements(settings, theme, writer);
@@ -31,20 +36,20 @@ public class UpgradePanelSetup : ScriptableObject
         if (missingKit != null)
         {
             report.AppendLine($"FAILED: the kit prefab '{missingKit}' is missing from {UIKitElements.KitFolder}.");
-            return Finish(report, false);
+            return Finish(report, false, isExtras);
         }
 
         GameObject root = PrefabUtility.LoadPrefabContents(path);
         try
         {
-            bool isDone = Migrate(root, settings, theme, writer, kit, report);
+            bool isDone = isExtras ? AddExtras(root, settings, theme, writer, kit, report) : Migrate(root, settings, theme, writer, kit, report);
             if (isDone)
             {
                 PrefabUtility.SaveAsPrefabAsset(root, path, out bool saved);
                 if (!saved) report.AppendLine($"FAILED to save {path}.");
                 isDone = saved;
             }
-            return Finish(report, isDone);
+            return Finish(report, isDone, isExtras);
         }
         finally
         {
@@ -77,6 +82,18 @@ public class UpgradePanelSetup : ScriptableObject
         PointContextMenus(root, newSlot, writer, report);
         PointFirstSelected(root, firstSelected, writer, report);
         return true;
+    }
+
+    private bool AddExtras(GameObject root, UIThemeSettings settings, UITheme theme, SerializedFieldWriter writer, UIKitElements kit, StringBuilder report)
+    {
+        UpgradeUI panel = root.GetComponentInChildren<UpgradeUI>(true);
+        if (panel == null)
+        {
+            report.AppendLine($"FAILED: couldn't find the UpgradeUI in {root.name}.");
+            return false;
+        }
+        UpgradePanelShell shell = new UpgradePanelShell(settings, theme, writer, kit, new UIPolishFactory(settings, theme, writer));
+        return new UpgradePanelExtras(writer, kit, shell).Add(root, panel, report);
     }
 
     private Object[] ReadOldMaterials(UpgradeSlot oldSlot)
@@ -138,16 +155,19 @@ public class UpgradePanelSetup : ScriptableObject
         return false;
     }
 
-    private bool Finish(StringBuilder report, bool isDone)
+    private bool Finish(StringBuilder report, bool isDone, bool isExtras)
     {
         if (isDone)
         {
             report.AppendLine();
-            report.AppendLine("Next: open Prefab_Player and check the Upgrade Panel, then in Play Mode talk to a refiner, drag in a piece of equipment, stage points and upgrade it.");
+            report.AppendLine(isExtras
+                ? "Next: in Play Mode drag in a piece of equipment, hover it, the coin cost and the material, then click it to take it out."
+                : "Next: open Prefab_Player and check the Upgrade Panel, then press Add Item Controls.");
         }
         lastReport = report.ToString();
         EditorUtility.SetDirty(this);
-        EditorUtility.DisplayDialog(isDone ? "Upgrade panel migrated" : "Upgrade migration stopped", lastReport, "OK");
+        string title = isExtras ? "Upgrade item controls" : "Upgrade panel";
+        EditorUtility.DisplayDialog(isDone ? $"{title} added" : $"{title}: stopped", lastReport, "OK");
         return isDone;
     }
 }
