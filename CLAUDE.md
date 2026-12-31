@@ -85,6 +85,20 @@ The developer prefers not to use static members unless there is a very good reas
 - Never commit generated folders (`Library/`, `Temp/`, `Logs/`, `obj/`, `UserSettings/`, `.vs/`). Check `.gitignore` covers them.
 - Keep `.meta` files with their assets.
 
+## Trello board
+
+Tasks and bugs live on the "Multiplayer RPG" Trello board (https://trello.com/b/NJ2JmiB3/multiplayer-rpg). Design and planning live in Milanote, not Trello. Use the Trello connector when it is available; if it is not, skip these steps without comment.
+
+Lists: Ideas → Backlog → Bugs (triage) → Next Up → Doing → Testing → Done.
+
+- **Starting a task:** search for a matching card by keyword (`trelloSearch`). If one exists, read it and mention it. Do not read the whole board: Done holds hundreds of cards and the result is huge. Read one list at a time if needed.
+- **Finishing a task:** add a short comment to the card saying what changed and what was and was not tested, then move it to **Testing**. Never move a card to **Done**: the developer does that after testing in Multiplayer Play Mode.
+- **Bugs found along the way** that are out of scope: create a card in **Bugs** using the Bug template's sections, with a type, priority, and area label. Do not fix them unasked.
+- **Ask first** before archiving cards, deleting or renaming labels or lists, or changing a card's priority.
+- Do not create cards for small steps of the current task. One card per player-visible feature, bug, or tech-debt item.
+
+Labels: one type (`Bug`, `Feature`, `Tech Debt`), one priority (`P1 – Blocker`, `P2 – Soon`, `P3 – Someday`), and one or two areas (`Combat`, `NPC/AI`, `Items`, `Player`, `World`, `Quest`, `UI`, `Networking`). Add `Exploit / Authority` when the client is trusted too much, `Desync / Late Join` when players can see different states, and `Save Data` when `PlayerSave` is involved. Ideas cards get no priority.
+
 ## Ask before doing
 
 - Changing networking topology, the authority model, or saved-data formats.
