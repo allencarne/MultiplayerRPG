@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81ff695af601b6a46aa21137038a8591, type: 3}
+  m_Name: Setting_Chat_CombineRepeats
+  m_EditorClassIdentifier: Assembly-CSharp::SettingDefinition
+  key: Chat.CombineRepeats
+  label: Combine repeats
+  description: Show the same game message again as one line with a count, such as
+    (x3).
+  kind: 1
+  minValue: 0
+  maxValue: 1
+  step: 0.05
+  defaultValue: 1
+  valueFormat: '{0:0%}'
+  defaultOn: 1
+  options: []
+  defaultChoice: 0
+  bindingText: 
+  actionText: Reset

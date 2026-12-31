@@ -125,6 +125,7 @@ MonoBehaviour:
   content: {fileID: 6468209676516607377}
   rowTemplate: {fileID: 229928902157658198}
   maxRows: 100
+  baseTextSize: 6
   newMessagesButton: {fileID: 3692059628783111989}
   newMessagesLabel: {fileID: 6518431856006913453}
 --- !u!1 &689597059469923709
@@ -141,6 +142,7 @@ GameObject:
   - component: {fileID: 2636747874761696101}
   - component: {fileID: 2160014536972789492}
   - component: {fileID: 7610892803685609523}
+  - component: {fileID: 4230628863134494534}
   m_Layer: 5
   m_Name: Prefab_UI_ChatWindow
   m_TagString: Untagged
@@ -225,7 +227,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ThemedImage
   themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   role: 0
-  alpha: 0.75
+  alpha: 1
 --- !u!114 &2160014536972789492
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -244,6 +246,8 @@ MonoBehaviour:
   input: {fileID: 221906475804346978}
   channelMenu: {fileID: 5255964934573950767}
   tabEditor: {fileID: 7214291294696890887}
+  resizeHandle: {fileID: 1711542103752838059}
+  sizePresets: {fileID: 0}
 --- !u!114 &7610892803685609523
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -257,6 +261,29 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChatTypingGuard
   playerInput: {fileID: 0}
+--- !u!114 &4230628863134494534
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 689597059469923709}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1992de2648cabdb4c9940dbcb97bb412, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ChatIdleFade
+  background: {fileID: 3038889889495204069}
+  controls:
+  - {fileID: 9138255841298525641}
+  - {fileID: 7833411053173227606}
+  - {fileID: 8537672744704885187}
+  inputFields:
+  - {fileID: 8894284387391809397}
+  keepAwakeWhileOpen:
+  - {fileID: 1271002563935217476}
+  - {fileID: 6141012075203964905}
+  canFade: 1
 --- !u!1 &740196273999734680
 GameObject:
   m_ObjectHideFlags: 0
@@ -381,6 +408,7 @@ GameObject:
   - component: {fileID: 85058860258926326}
   - component: {fileID: 6575904533021743597}
   - component: {fileID: 8610437273466439459}
+  - component: {fileID: 9138255841298525641}
   m_Layer: 5
   m_Name: Tab Bar
   m_TagString: Untagged
@@ -467,6 +495,18 @@ MonoBehaviour:
   openColor: {r: 1, g: 0.93, b: 0.74, a: 1}
   closedColor: {r: 0.86, g: 0.8, b: 0.7, a: 1}
   unreadColor: {r: 1, g: 0.7607843, b: 0.2784314, a: 1}
+--- !u!225 &9138255841298525641
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1235277420560942162}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &1254515297275541866
 GameObject:
   m_ObjectHideFlags: 0
@@ -477,6 +517,7 @@ GameObject:
   m_Component:
   - component: {fileID: 6404743262884760498}
   - component: {fileID: 221906475804346978}
+  - component: {fileID: 7833411053173227606}
   m_Layer: 5
   m_Name: Input Row
   m_TagString: Untagged
@@ -520,6 +561,19 @@ MonoBehaviour:
   field: {fileID: 8894284387391809397}
   channelButton: {fileID: 4029348081626326169}
   channelLabel: {fileID: 6818965696768210433}
+  sendButton: {fileID: 0}
+--- !u!225 &7833411053173227606
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1254515297275541866}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1 &1899382200544294812
 GameObject:
   m_ObjectHideFlags: 0
@@ -978,6 +1032,7 @@ GameObject:
   - component: {fileID: 7947567121044551682}
   - component: {fileID: 3432058081332121326}
   - component: {fileID: 1711542103752838059}
+  - component: {fileID: 8537672744704885187}
   m_Layer: 5
   m_Name: Resize Grip
   m_TagString: Untagged
@@ -1063,6 +1118,18 @@ MonoBehaviour:
   mark: {fileID: 8669686172001707581}
   idleAlpha: 0.4
   activeAlpha: 1
+--- !u!225 &8537672744704885187
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8481736789520099132}
+  m_Enabled: 1
+  m_Alpha: 1
+  m_Interactable: 1
+  m_BlocksRaycasts: 1
+  m_IgnoreParentGroups: 0
 --- !u!1001 &209500223801372228
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2643,6 +2710,10 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 3337147467581329248, guid: 54eddcae8051c81448d7f679b4a35618, type: 3}
       propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4683879359985802147, guid: 54eddcae8051c81448d7f679b4a35618, type: 3}
+      propertyPath: applySize
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4683879359985802147, guid: 54eddcae8051c81448d7f679b4a35618, type: 3}
