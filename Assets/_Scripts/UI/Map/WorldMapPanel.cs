@@ -1,4 +1,3 @@
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -31,7 +30,6 @@ public class WorldMapPanel : MonoBehaviour
     [SerializeField] private Button zoomInButton;
     [SerializeField] private Button zoomOutButton;
     [SerializeField] private Button centerButton;
-    [SerializeField] private TMP_Text controlsHint;
 
     [Header("Opening")]
     [Tooltip("The zoom the map opens at, in UI pixels per world unit. The map fits at about 1.4.")]
@@ -46,10 +44,6 @@ public class WorldMapPanel : MonoBehaviour
         AddListener(zoomInButton, () => viewport.ZoomBySteps(1f));
         AddListener(zoomOutButton, () => viewport.ZoomBySteps(-1f));
         AddListener(centerButton, CenterOnPlayer);
-        if (controlsHint != null)
-        {
-            controlsHint.text = Application.isMobilePlatform ? "Drag to move    Pinch to zoom" : "Drag to move    Scroll to zoom";
-        }
     }
 
     private void OnEnable()
