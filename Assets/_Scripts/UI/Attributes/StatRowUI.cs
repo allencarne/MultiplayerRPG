@@ -31,8 +31,7 @@ public class StatRowUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandle
 
     [Header("Panel")]
     [SerializeField] private AttributePoints attributePoints;
-    [SerializeField] private StatTooltip tooltip;
-    [Tooltip("The new tooltip, placed beside this row so it never covers the -/+ buttons. While empty, the old Stat Tooltip above is used.")]
+    [Tooltip("The shared tooltip, placed beside this row so it never covers the -/+ buttons.")]
     [SerializeField] private TooltipPresenter presenter;
 
     private const float ValueGap = 2f;
@@ -168,16 +167,9 @@ public class StatRowUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandle
     // Called on hover and on every refresh, so the numbers stay current while the tooltip shows.
     private void UpdateTooltip()
     {
-        if (presenter != null)
-        {
-            if (isHovered || isSelected) presenter.Show(this, (RectTransform)transform, TooltipAnchor.Target);
-            else presenter.Hide(this);
-            return;
-        }
-
-        if (tooltip == null) return;
-        if (isHovered || isSelected) tooltip.Show(this, definition, breakdown, GetPendingPoints(), (RectTransform)transform);
-        else tooltip.Hide(this);
+        if (presenter == null) return;
+        if (isHovered || isSelected) presenter.Show(this, (RectTransform)transform, TooltipAnchor.Target);
+        else presenter.Hide(this);
     }
 
     /// <summary>What the stat does, where its value comes from, and what a point adds.</summary>
@@ -206,6 +198,7 @@ public class StatRowUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandle
         bool hasParts = definition != null && icon != null && nameText != null && valueText != null
             && allocationGroup != null && minusButton != null && plusButton != null && pendingText != null;
         if (!hasParts) Debug.LogError($"{name}: StatRowUI is missing its definition or one of its parts.", this);
+        if (presenter == null) Debug.LogWarning($"{name}: StatRowUI has no TooltipPresenter, so it shows no tooltip.", this);
         return hasParts;
     }
 }

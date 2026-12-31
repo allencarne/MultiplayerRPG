@@ -7,7 +7,7 @@ using UnityEngine;
 /// </summary>
 public class ItemTooltipBuilder
 {
-    // The coin sprite in the default TMP sprite asset, as the old tooltip used.
+    // The coin sprite in the default TMP sprite asset, as the vendor and upgrade windows use.
     private const string CoinSprite = "<sprite index=0>";
     private const string Separator = " - ";
 

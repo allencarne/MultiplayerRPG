@@ -19,7 +19,6 @@ public class MapMarkerIcon : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
     [Tooltip("Optional: pops in when the map opens.")]
     [SerializeField] private UIAppear appear;
 
-    private MapTooltip tooltip;
     private TooltipPresenter presenter;
     private IMapMarkerState state;
     private IMapMarkerLook look;
@@ -32,15 +31,13 @@ public class MapMarkerIcon : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
     public string Note => look != null ? look.Note : "";
 
     /// <param name="normalized">Its place on the picture: (0,0) bottom-left, (1,1) top-right.</param>
-    /// <param name="mapTooltip">The old map tooltip, used only while there's no presenter.</param>
-    /// <param name="tooltipPresenter">The shared tooltip. Optional while maps move over to it.</param>
+    /// <param name="tooltipPresenter">The shared tooltip. Empty shows no tooltip.</param>
     /// <param name="markerLook">Optional: changes the icon for this player, such as an NPC's quest state.</param>
     public void Bind(MapMarkerRecord record, MapIconEntry entry, Vector2 normalized, IMapMarkerState markerState,
-        MapTooltip mapTooltip, TooltipPresenter tooltipPresenter, IMapMarkerLook markerLook = null)
+        TooltipPresenter tooltipPresenter, IMapMarkerLook markerLook = null)
     {
         Record = record;
         Entry = entry;
-        tooltip = mapTooltip;
         presenter = tooltipPresenter;
         Watch(markerState);
         WatchLook(markerLook);
@@ -72,7 +69,6 @@ public class MapMarkerIcon : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
     {
         if (hoverPunch != null) hoverPunch.Play();
         if (presenter != null) presenter.Show(this, (RectTransform)transform, TooltipAnchor.Pointer);
-        else if (tooltip != null) tooltip.Show(this);
     }
 
     public void OnPointerExit(PointerEventData eventData) => HideTooltip();
@@ -83,7 +79,6 @@ public class MapMarkerIcon : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
     public void RefreshTooltip()
     {
         if (presenter != null) presenter.Refresh(this);
-        else if (tooltip != null) tooltip.Refresh(this);
     }
 
     /// <summary>Its name, what it is, its description, and whether the player has finished it.</summary>
@@ -115,7 +110,6 @@ public class MapMarkerIcon : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
     private void HideTooltip()
     {
         if (presenter != null) presenter.Hide(this);
-        else if (tooltip != null) tooltip.Hide(this);
     }
 
     private void OnDestroy()

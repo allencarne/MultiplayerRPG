@@ -12,10 +12,8 @@ public class Player : NetworkBehaviour
     public Inventory PlayerInventory;
 
     [Header("ToolTip")]
-    [Tooltip("The new tooltip, on PlayerUI/Tooltip Layer. While empty, the old ToolTip below is used.")]
+    [Tooltip("The shared tooltip's source on PlayerUI/Tooltip Layer, for items, skills and plain text.")]
     [SerializeField] private DataTooltipSource tooltips;
-    [SerializeField] GameObject toolTipPanel;
-    [SerializeField] ToolTip toolTip;
 
     [Header("UI")]
     public Image[] playerImages;
@@ -31,6 +29,8 @@ public class Player : NetworkBehaviour
     public bool IsInteracting = false;
     public bool CanSellItems = false;
     public bool CanUpgradeItems = false;
+
+    private bool hasWarnedNoTooltips;
 
     public override void OnNetworkSpawn()
     {
@@ -94,55 +94,35 @@ public class Player : NetworkBehaviour
         }
     }
 
-    /// <param name="hints">Optional: what clicking the item does here. Only the new tooltip shows them.</param>
+    /// <param name="hints">Optional: what clicking the item does here, shown at the bottom.</param>
     public void ShowToolTip(InventorySlotData data, TooltipActionSet hints = default)
     {
-        if (tooltips != null)
-        {
-            tooltips.ShowItem(data, hints);
-            return;
-        }
-
-        toolTipPanel.SetActive(true);
-        toolTipPanel.transform.SetAsLastSibling();
-        toolTip.GetData(data);
-        toolTip.UpdateToolTip();
+        if (HasTooltips()) tooltips.ShowItem(data, hints);
     }
 
-    /// <param name="hints">Optional: what clicking the skill does here. Only the new tooltip shows them.</param>
+    /// <param name="hints">Optional: what clicking the skill does here, shown at the bottom.</param>
     public void ShowSkillToolTip(SkillData skill, TooltipActionSet hints = default)
     {
-        if (skill == null) return;
-        if (tooltips != null)
-        {
-            tooltips.ShowSkill(skill, hints);
-            return;
-        }
-
-        toolTipPanel.SetActive(true);
-        toolTipPanel.transform.SetAsLastSibling();
-        toolTip.GetData(skill);
-        toolTip.UpdateToolTip();
+        if (skill != null && HasTooltips()) tooltips.ShowSkill(skill, hints);
     }
 
     /// <summary>A tooltip with just a title, text and optional icon, for things that aren't items or skills.</summary>
     public void ShowTextToolTip(string title, string body, Sprite icon)
     {
-        if (tooltips != null)
-        {
-            tooltips.ShowText(title, body, icon);
-            return;
-        }
-
-        toolTipPanel.SetActive(true);
-        toolTipPanel.transform.SetAsLastSibling();
-        toolTip.GetData(title, body, icon);
-        toolTip.UpdateToolTip();
+        if (HasTooltips()) tooltips.ShowText(title, body, icon);
     }
 
     public void HideToolTip()
     {
         if (tooltips != null) tooltips.Hide();
-        else toolTipPanel.SetActive(false);
+    }
+
+    // Warns once rather than on every hover.
+    private bool HasTooltips()
+    {
+        if (tooltips != null) return true;
+        if (!hasWarnedNoTooltips) Debug.LogWarning($"{name}: Player has no DataTooltipSource, so no tooltips show.", this);
+        hasWarnedNoTooltips = true;
+        return false;
     }
 }
