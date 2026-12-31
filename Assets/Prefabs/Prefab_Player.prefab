@@ -708,6 +708,7 @@ MonoBehaviour:
   viewport: {fileID: 1274488283982960677}
   icons: {fileID: 11400000, guid: 59ef5fcf0f7813c4097311a33a4c4c76, type: 2}
   tooltip: {fileID: 7339937159345480680}
+  presenter: {fileID: 2116921231163515019}
   iconTemplate: {fileID: 6466413698812967267}
   nameTemplate: {fileID: 7589026410585359137}
   eventTemplate: {fileID: 5786050130385843605}
@@ -1430,6 +1431,7 @@ GameObject:
   - component: {fileID: 488864229568431295}
   - component: {fileID: 4807995769046273626}
   - component: {fileID: 7210411690535618817}
+  - component: {fileID: 8459010567877782506}
   m_Layer: 5
   m_Name: Settings
   m_TagString: BlockInputUI
@@ -1583,6 +1585,22 @@ MonoBehaviour:
   labelText: {fileID: 4379014601291803240}
   interactAction: {fileID: -3984356664057595163, guid: f36af2b903c723a49acbb25b0649b21c, type: 3}
   playerInput: {fileID: 2155053313424514762}
+  tooltipTrigger: {fileID: 8459010567877782506}
+--- !u!114 &8459010567877782506
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 422791439006266085}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b71e7ffbebecb04d8b82267cc2b8f66, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TooltipTrigger
+  presenter: {fileID: 2116921231163515019}
+  source: {fileID: 7210411690535618817}
+  alwaysBesideTarget: 0
 --- !u!1 &466719616662483637
 GameObject:
   m_ObjectHideFlags: 0
@@ -6257,6 +6275,7 @@ MonoBehaviour:
   viewport: {fileID: 8752350500942485536}
   icons: {fileID: 11400000, guid: 59ef5fcf0f7813c4097311a33a4c4c76, type: 2}
   tooltip: {fileID: 0}
+  presenter: {fileID: 2116921231163515019}
   iconTemplate: {fileID: 871481242248165437}
   nameTemplate: {fileID: 5752412447611054899}
   eventTemplate: {fileID: 7101148713436670997}
@@ -9995,6 +10014,7 @@ GameObject:
   - component: {fileID: 1772931735878094978}
   - component: {fileID: 4814776976302587522}
   - component: {fileID: 8065204687378259384}
+  - component: {fileID: 5932483770232827864}
   m_Layer: 5
   m_Name: Map
   m_TagString: BlockInputUI
@@ -10148,6 +10168,22 @@ MonoBehaviour:
   labelText: {fileID: 5499401467922729574}
   interactAction: {fileID: 2677324245341815111, guid: f36af2b903c723a49acbb25b0649b21c, type: 3}
   playerInput: {fileID: 2155053313424514762}
+  tooltipTrigger: {fileID: 5932483770232827864}
+--- !u!114 &5932483770232827864
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2779728736443011882}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b71e7ffbebecb04d8b82267cc2b8f66, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TooltipTrigger
+  presenter: {fileID: 2116921231163515019}
+  source: {fileID: 8065204687378259384}
+  alwaysBesideTarget: 0
 --- !u!1 &2788786988683864769
 GameObject:
   m_ObjectHideFlags: 0
@@ -15163,6 +15199,7 @@ GameObject:
   - component: {fileID: 3749706785657491183}
   - component: {fileID: 3337448220278015905}
   - component: {fileID: 5661403790478575239}
+  - component: {fileID: 5096202702306495876}
   m_Layer: 5
   m_Name: Attributes
   m_TagString: BlockInputUI
@@ -15316,6 +15353,22 @@ MonoBehaviour:
   labelText: {fileID: 7940707220632997191}
   interactAction: {fileID: 4571177618579810560, guid: f36af2b903c723a49acbb25b0649b21c, type: 3}
   playerInput: {fileID: 2155053313424514762}
+  tooltipTrigger: {fileID: 5096202702306495876}
+--- !u!114 &5096202702306495876
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3775980395716232011}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b71e7ffbebecb04d8b82267cc2b8f66, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TooltipTrigger
+  presenter: {fileID: 2116921231163515019}
+  source: {fileID: 5661403790478575239}
+  alwaysBesideTarget: 0
 --- !u!1 &3778347087147015405
 GameObject:
   m_ObjectHideFlags: 0
@@ -20843,6 +20896,7 @@ GameObject:
   - component: {fileID: 8007180113173016705}
   - component: {fileID: 8004185036418333097}
   - component: {fileID: 8733427124260965798}
+  - component: {fileID: 2878815443345586534}
   m_Layer: 5
   m_Name: Skills
   m_TagString: BlockInputUI
@@ -20996,6 +21050,22 @@ MonoBehaviour:
   labelText: {fileID: 7288165051227378615}
   interactAction: {fileID: 7464666302559655818, guid: f36af2b903c723a49acbb25b0649b21c, type: 3}
   playerInput: {fileID: 2155053313424514762}
+  tooltipTrigger: {fileID: 2878815443345586534}
+--- !u!114 &2878815443345586534
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5334866209640609482}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b71e7ffbebecb04d8b82267cc2b8f66, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TooltipTrigger
+  presenter: {fileID: 2116921231163515019}
+  source: {fileID: 8733427124260965798}
+  alwaysBesideTarget: 0
 --- !u!1 &5350706568866049933
 GameObject:
   m_ObjectHideFlags: 0
@@ -24680,6 +24750,7 @@ GameObject:
   - component: {fileID: 6169225065120377138}
   - component: {fileID: 605587238129277361}
   - component: {fileID: 3745622639982747414}
+  - component: {fileID: 2444476350915761560}
   m_Layer: 5
   m_Name: Social
   m_TagString: BlockInputUI
@@ -24821,6 +24892,22 @@ MonoBehaviour:
   labelText: {fileID: 658522858642541766}
   interactAction: {fileID: -2276359265416044056, guid: f36af2b903c723a49acbb25b0649b21c, type: 3}
   playerInput: {fileID: 2155053313424514762}
+  tooltipTrigger: {fileID: 2444476350915761560}
+--- !u!114 &2444476350915761560
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6578271182130253820}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b71e7ffbebecb04d8b82267cc2b8f66, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TooltipTrigger
+  presenter: {fileID: 2116921231163515019}
+  source: {fileID: 3745622639982747414}
+  alwaysBesideTarget: 0
 --- !u!1 &6616766428392423808
 GameObject:
   m_ObjectHideFlags: 0
@@ -29508,6 +29595,7 @@ GameObject:
   - component: {fileID: 2906063901439811643}
   - component: {fileID: 4502719915704872983}
   - component: {fileID: 4180888318559607749}
+  - component: {fileID: 5315938752275324201}
   m_Layer: 5
   m_Name: Inventory
   m_TagString: BlockInputUI
@@ -29661,6 +29749,22 @@ MonoBehaviour:
   labelText: {fileID: 3765705482049308088}
   interactAction: {fileID: -1347027842715292150, guid: f36af2b903c723a49acbb25b0649b21c, type: 3}
   playerInput: {fileID: 2155053313424514762}
+  tooltipTrigger: {fileID: 5315938752275324201}
+--- !u!114 &5315938752275324201
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7968731705346244373}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b71e7ffbebecb04d8b82267cc2b8f66, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TooltipTrigger
+  presenter: {fileID: 2116921231163515019}
+  source: {fileID: 4180888318559607749}
+  alwaysBesideTarget: 0
 --- !u!1 &7973985595819690874
 GameObject:
   m_ObjectHideFlags: 0
@@ -30190,6 +30294,7 @@ GameObject:
   - component: {fileID: 6287550300061419074}
   - component: {fileID: 6371880399982590994}
   - component: {fileID: 7009033221329782405}
+  - component: {fileID: 3385123537583806170}
   m_Layer: 5
   m_Name: Quest Log
   m_TagString: BlockInputUI
@@ -30343,6 +30448,22 @@ MonoBehaviour:
   labelText: {fileID: 1183305710412526148}
   interactAction: {fileID: 7652282667245853369, guid: f36af2b903c723a49acbb25b0649b21c, type: 3}
   playerInput: {fileID: 2155053313424514762}
+  tooltipTrigger: {fileID: 3385123537583806170}
+--- !u!114 &3385123537583806170
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8220518708332449587}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1b71e7ffbebecb04d8b82267cc2b8f66, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TooltipTrigger
+  presenter: {fileID: 2116921231163515019}
+  source: {fileID: 7009033221329782405}
+  alwaysBesideTarget: 0
 --- !u!1 &8239867083238919142
 GameObject:
   m_ObjectHideFlags: 0
@@ -37387,6 +37508,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1319158235293109785}
     m_Modifications:
+    - target: {fileID: 1964930900419512816, guid: 4067ff292748949498fbeb50bf5dc7d1, type: 3}
+      propertyPath: presenter
+      value: 
+      objectReference: {fileID: 2116921231163515019}
     - target: {fileID: 4258397364278137839, guid: 4067ff292748949498fbeb50bf5dc7d1, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
@@ -39682,6 +39807,10 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1535370963925589102, guid: cd3132b962ec88041ba05d178509c570, type: 3}
+      propertyPath: presenter
+      value: 
+      objectReference: {fileID: 2116921231163515019}
+    - target: {fileID: 1535370963925589102, guid: cd3132b962ec88041ba05d178509c570, type: 3}
       propertyPath: attributePoints
       value: 
       objectReference: {fileID: 5950257301322909682}
@@ -39698,17 +39827,33 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 3299133459724338860}
     - target: {fileID: 2367172714645036133, guid: cd3132b962ec88041ba05d178509c570, type: 3}
+      propertyPath: presenter
+      value: 
+      objectReference: {fileID: 2116921231163515019}
+    - target: {fileID: 2367172714645036133, guid: cd3132b962ec88041ba05d178509c570, type: 3}
       propertyPath: attributePoints
       value: 
       objectReference: {fileID: 5950257301322909682}
+    - target: {fileID: 3071309931475139887, guid: cd3132b962ec88041ba05d178509c570, type: 3}
+      propertyPath: presenter
+      value: 
+      objectReference: {fileID: 2116921231163515019}
     - target: {fileID: 3071309931475139887, guid: cd3132b962ec88041ba05d178509c570, type: 3}
       propertyPath: attributePoints
       value: 
       objectReference: {fileID: 5950257301322909682}
     - target: {fileID: 4239398652197067195, guid: cd3132b962ec88041ba05d178509c570, type: 3}
+      propertyPath: presenter
+      value: 
+      objectReference: {fileID: 2116921231163515019}
+    - target: {fileID: 4239398652197067195, guid: cd3132b962ec88041ba05d178509c570, type: 3}
       propertyPath: attributePoints
       value: 
       objectReference: {fileID: 5950257301322909682}
+    - target: {fileID: 4512418223133849556, guid: cd3132b962ec88041ba05d178509c570, type: 3}
+      propertyPath: presenter
+      value: 
+      objectReference: {fileID: 2116921231163515019}
     - target: {fileID: 4512418223133849556, guid: cd3132b962ec88041ba05d178509c570, type: 3}
       propertyPath: attributePoints
       value: 
@@ -39718,29 +39863,57 @@ PrefabInstance:
       value: Attribute Panel
       objectReference: {fileID: 0}
     - target: {fileID: 5123672449687922712, guid: cd3132b962ec88041ba05d178509c570, type: 3}
+      propertyPath: presenter
+      value: 
+      objectReference: {fileID: 2116921231163515019}
+    - target: {fileID: 5123672449687922712, guid: cd3132b962ec88041ba05d178509c570, type: 3}
       propertyPath: attributePoints
       value: 
       objectReference: {fileID: 5950257301322909682}
+    - target: {fileID: 5302491527233972637, guid: cd3132b962ec88041ba05d178509c570, type: 3}
+      propertyPath: presenter
+      value: 
+      objectReference: {fileID: 2116921231163515019}
     - target: {fileID: 5302491527233972637, guid: cd3132b962ec88041ba05d178509c570, type: 3}
       propertyPath: attributePoints
       value: 
       objectReference: {fileID: 5950257301322909682}
     - target: {fileID: 5811334291367993704, guid: cd3132b962ec88041ba05d178509c570, type: 3}
+      propertyPath: presenter
+      value: 
+      objectReference: {fileID: 2116921231163515019}
+    - target: {fileID: 5811334291367993704, guid: cd3132b962ec88041ba05d178509c570, type: 3}
       propertyPath: attributePoints
       value: 
       objectReference: {fileID: 5950257301322909682}
+    - target: {fileID: 5979775841231760503, guid: cd3132b962ec88041ba05d178509c570, type: 3}
+      propertyPath: presenter
+      value: 
+      objectReference: {fileID: 2116921231163515019}
     - target: {fileID: 5979775841231760503, guid: cd3132b962ec88041ba05d178509c570, type: 3}
       propertyPath: attributePoints
       value: 
       objectReference: {fileID: 5950257301322909682}
     - target: {fileID: 6220680854249386332, guid: cd3132b962ec88041ba05d178509c570, type: 3}
+      propertyPath: presenter
+      value: 
+      objectReference: {fileID: 2116921231163515019}
+    - target: {fileID: 6220680854249386332, guid: cd3132b962ec88041ba05d178509c570, type: 3}
       propertyPath: attributePoints
       value: 
       objectReference: {fileID: 5950257301322909682}
     - target: {fileID: 7044849073976909982, guid: cd3132b962ec88041ba05d178509c570, type: 3}
+      propertyPath: presenter
+      value: 
+      objectReference: {fileID: 2116921231163515019}
+    - target: {fileID: 7044849073976909982, guid: cd3132b962ec88041ba05d178509c570, type: 3}
       propertyPath: attributePoints
       value: 
       objectReference: {fileID: 5950257301322909682}
+    - target: {fileID: 7115716717675920801, guid: cd3132b962ec88041ba05d178509c570, type: 3}
+      propertyPath: presenter
+      value: 
+      objectReference: {fileID: 2116921231163515019}
     - target: {fileID: 7115716717675920801, guid: cd3132b962ec88041ba05d178509c570, type: 3}
       propertyPath: attributePoints
       value: 
@@ -39750,13 +39923,25 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 2846862907457918475}
     - target: {fileID: 8198900647422060690, guid: cd3132b962ec88041ba05d178509c570, type: 3}
+      propertyPath: presenter
+      value: 
+      objectReference: {fileID: 2116921231163515019}
+    - target: {fileID: 8198900647422060690, guid: cd3132b962ec88041ba05d178509c570, type: 3}
       propertyPath: attributePoints
       value: 
       objectReference: {fileID: 5950257301322909682}
     - target: {fileID: 8889335309078818979, guid: cd3132b962ec88041ba05d178509c570, type: 3}
+      propertyPath: presenter
+      value: 
+      objectReference: {fileID: 2116921231163515019}
+    - target: {fileID: 8889335309078818979, guid: cd3132b962ec88041ba05d178509c570, type: 3}
       propertyPath: attributePoints
       value: 
       objectReference: {fileID: 5950257301322909682}
+    - target: {fileID: 9141877851326683104, guid: cd3132b962ec88041ba05d178509c570, type: 3}
+      propertyPath: presenter
+      value: 
+      objectReference: {fileID: 2116921231163515019}
     - target: {fileID: 9141877851326683104, guid: cd3132b962ec88041ba05d178509c570, type: 3}
       propertyPath: attributePoints
       value: 
