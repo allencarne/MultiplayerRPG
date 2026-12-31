@@ -138,7 +138,7 @@ public class NPC : NetworkBehaviour, IInteractable
 
         if (Data.npcClass == NPCClass.Refiner)
         {
-            player.OpenUpgradeUI();
+            player.OpenUpgradeUI(this);
             return;
         }
 

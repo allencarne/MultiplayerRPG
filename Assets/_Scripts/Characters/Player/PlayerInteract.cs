@@ -184,11 +184,16 @@ public class PlayerInteract : NetworkBehaviour
         }
     }
 
-    public void OpenUpgradeUI()
+    public void OpenUpgradeUI(NPC npc)
     {
         player.CanUpgradeItems = true;
         interactText.enabled = false;
+
+        // Open first: the refiner's live portrait can only start on an active panel. _UpgradeUI toggles,
+        // so if it closed an already-open window there's nothing to fill.
         playerUI._UpgradeUI();
+        if (!upgradePanel.activeSelf) return;
+        upgradeInfoPanel.ShowRefiner(npc);
     }
 
     public void CloseUI()

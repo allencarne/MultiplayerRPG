@@ -1,398 +1,484 @@
 using System;
-using System.Text;
+using System.Collections.Generic;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
-public class UpgradeUI : MonoBehaviour
+/// <summary>
+/// The upgrade window a refiner opens: who's upgrading, the chosen item with its quality steps, a row
+/// per stat to stage points on, the cost against what the player has, and Reset / Upgrade. Each staged
+/// point raises quality one step. The item stays in the player's bags and is changed in place.
+/// </summary>
+/// <remarks>
+/// Coins, materials and items live on the player's own machine today (saved in PlayerPrefs), so
+/// upgrading does too. Moving them to the server is a separate change.
+/// </remarks>
+public class UpgradeUI : ThemedElement
 {
-    // References
-    [SerializeField] UpgradeSlot slot;
+    private const string CoinIcon = "<sprite index=0>";
+
     [SerializeField] PlayerStats playerStats;
     [SerializeField] Inventory inventory;
     [SerializeField] PlayerQuest quest;
 
-    // Slot
-    [SerializeField] Image image_background;
-    [SerializeField] Image image_icon;
-    [SerializeField] Image image_QualityBorder;
+    [Header("Refiner")]
+    [SerializeField] private TMP_Text refinerNameText;
+    [Tooltip("The refiner's role and level, under their name.")]
+    [SerializeField] private TMP_Text refinerDetailText;
+    [SerializeField] private NPCPortraitUI portrait;
+    [Tooltip("The player's coins, on the right of the header.")]
+    [SerializeField] private TMP_Text coinsText;
 
-    // Currency
-    [SerializeField] Image image_coinIcon;
-    [SerializeField] Image image_collectableIcon;
+    [Header("Item")]
+    [Tooltip("Tinted by the item's rarity, behind the icon.")]
+    [SerializeField] private Image itemRarity;
+    [SerializeField] private Image itemIcon;
+    [Tooltip("Tinted by the quality the item will have.")]
+    [SerializeField] private Image itemQuality;
+    [Tooltip("'Drag equipment here', shown while the slot is empty.")]
+    [SerializeField] private GameObject emptyHint;
+    [SerializeField] private TMP_Text itemNameText;
+    [Tooltip("Rarity and quality, with the quality it will reach.")]
+    [SerializeField] private TMP_Text itemDetailText;
+    [Tooltip("One per quality, lowest first.")]
+    [SerializeField] private Image[] qualitySteps = new Image[0];
+    [Tooltip("Punches the item when an upgrade lands.")]
+    [SerializeField] private UIPunch itemPunch;
 
-    // Text
-    [SerializeField] TextMeshProUGUI text_name;
-    [SerializeField] TextMeshProUGUI text_description;
-    [SerializeField] TextMeshProUGUI text_available;
-    [SerializeField] TextMeshProUGUI text_coinCost;
-    [SerializeField] TextMeshProUGUI text_collectableCost;
-    [SerializeField] TextMeshProUGUI[] text_statLines;
+    [Header("Stats")]
+    [Tooltip("The first stat row. More are copied from it, so it stays in the list.")]
+    [SerializeField] private UpgradeStatRowUI rowTemplate;
 
-    // Buttons
-    [SerializeField] Button[] button_statPlus;
-    [SerializeField] Button[] button_statMinus;
-    [SerializeField] Button button_apply;
+    [Header("Cost")]
+    [SerializeField] private GameObject costGroup;
+    [SerializeField] private TMP_Text coinCostText;
+    [SerializeField] private Image materialIcon;
+    [SerializeField] private TMP_Text materialCostText;
+    [SerializeField] private TMP_Text messageText;
+    [SerializeField] private Button resetButton;
+    [SerializeField] private Button upgradeButton;
 
-    // Stat
-    int[] statToAdd = new int[4];
-    [HideInInspector] public int pendingCoinTotal;
-    [HideInInspector] public int pendingCollectableTotal;
+    [Header("Prices")]
+    [SerializeField] private UpgradeCostTable costTable = new UpgradeCostTable();
+    [Tooltip("The material each price tier uses, lowest tier first.")]
+    [SerializeField] private Item[] materials = new Item[0];
 
-    public void AssignIconUI(InventorySlotData slotData)
+    [Header("Look")]
+    [SerializeField] private Color gainColor = new Color(0.5f, 0.84f, 0.5f);
+
+    private readonly List<UpgradeStatRowUI> rows = new List<UpgradeStatRowUI>();
+    private readonly List<int> staged = new List<int>();
+    private UpgradeRules rules;
+
+    private Color textColor = Color.white;
+    private Color quietColor = new Color(0.86f, 0.8f, 0.7f);
+    private Color accentColor = new Color(1f, 0.93f, 0.74f);
+    private Color warningColor = new Color(0.9f, 0.3f, 0.3f);
+    private Color disabledColor = new Color(0.5f, 0.5f, 0.5f);
+
+    private InventorySlotData selected;
+    // A result or refusal kept on screen until the player does something else.
+    private string notice;
+    private Color noticeColor;
+
+    private UpgradeRules Rules => rules ??= new UpgradeRules(costTable);
+
+    protected override void OnEnable()
     {
-        image_icon.sprite = slotData.item.Icon;
-        image_background.color = slotData.item.GetRarityColor(slotData.rarity);
-    }
-
-    public void AssignNameUI(InventorySlotData slotData)
-    {
-        text_name.text = FormatNameWithRarity(slotData, slotData.item.name);
-    }
-
-    public void AssignStatsUI(InventorySlotData slotData)
-    {
-        for (int i = 0; i < text_statLines.Length; i++)
+        base.OnEnable();
+        if (inventory != null)
         {
-            if (i < slotData.modifiers.Count)
-            {
-                StatModifier modifier = slotData.modifiers[i];
-                text_statLines[i].transform.parent.gameObject.SetActive(true);
-                text_statLines[i].text = FormatStatLine(modifier.statType, modifier.modType, modifier.value);
-            }
+            inventory.OnInventoryChanged.AddListener(Refresh);
+            inventory.OnCoinsChanged.AddListener(Refresh);
         }
+        else Debug.LogError($"{name}: UpgradeUI has no Inventory.", this);
+        if (playerStats == null) Debug.LogError($"{name}: UpgradeUI has no PlayerStats.", this);
+        if (resetButton != null) resetButton.onClick.AddListener(ResetStaged);
+        if (upgradeButton != null) upgradeButton.onClick.AddListener(ApplyButton);
+        Refresh();
     }
 
-    public void AssignDataUI(InventorySlotData slotData)
+    protected override void OnDisable()
     {
-        text_description.text = FormatDescription(slotData, slotData.quality);
-    }
-
-    public void AssignButtonsUI(InventorySlotData slotData)
-    {
-        // Hide Minus buttons - so we cannot decrease points before adding them
-        for (int i = 0; i < button_statMinus.Length; i++)
+        base.OnDisable();
+        if (inventory != null)
         {
-            button_statMinus[i].gameObject.SetActive(false);
+            inventory.OnInventoryChanged.RemoveListener(Refresh);
+            inventory.OnCoinsChanged.RemoveListener(Refresh);
         }
+        if (resetButton != null) resetButton.onClick.RemoveListener(ResetStaged);
+        if (upgradeButton != null) upgradeButton.onClick.RemoveListener(ApplyButton);
+    }
 
-        // Hide Apply Button
-        button_apply.gameObject.SetActive(false);
+    protected override void ApplyTheme(UITheme uiTheme)
+    {
+        textColor = uiTheme.GetTextColor(UITextColorRole.Primary);
+        quietColor = uiTheme.GetTextColor(UITextColorRole.Secondary);
+        accentColor = uiTheme.GetTextColor(UITextColorRole.Accent);
+        warningColor = uiTheme.GetTextColor(UITextColorRole.Warning);
+        disabledColor = uiTheme.GetTextColor(UITextColorRole.Disabled);
+        Refresh();
+    }
 
-        // Hide Plus Buttons - Enable as needed
-        for (int i = 0; i < button_statPlus.Length; i++)
+    /// <summary>Shows who's upgrading, like the dialogue and quest windows.</summary>
+    public void ShowRefiner(NPC npc)
+    {
+        NPCData data = npc != null ? npc.Data : null;
+        string npcName = data != null ? data.NPCName : string.Empty;
+        if (refinerNameText != null) refinerNameText.text = data != null ? data.GetNameWithIcons() : npcName;
+        if (refinerDetailText != null) refinerDetailText.text = data != null ? $"{data.GetRoleText()} - Lv {data.NPC_Level}" : string.Empty;
+        if (portrait != null) portrait.Show(npc, npcName);
+    }
+
+    /// <summary>Puts an item from the bags in the window. It stays in its bag slot.</summary>
+    public void SelectItem(InventorySlot fromSlot)
+    {
+        InventorySlotData data = fromSlot != null ? fromSlot.slotData : null;
+        if (data == null) return;
+        if (!Rules.CanUpgrade(data.item) || data.item.ItemStatRules == null)
         {
-            if (i < slot.upgradeSlotData.modifiers.Count)
-            {
-                button_statPlus[i].gameObject.SetActive(true);
-            }
-        }
-    }
-
-    bool HasEnoughCoins()
-    {
-        return playerStats.Coins >= pendingCoinTotal;
-    }
-
-    bool HasEnoughCollectables()
-    {
-        int collectableAmount = inventory.GetItemQuantity(slot.currentCollectable.ITEM_ID);
-        return collectableAmount >= pendingCollectableTotal;
-    }
-
-    int GetTotalStagedSteps()
-    {
-        int total = 0;
-
-        // Loop through every stat to add
-        for (int i = 0; i < statToAdd.Length; i++)
-        {
-            // add to the total
-            total += statToAdd[i];
-        }
-
-        // return the total stats to add
-        return total;
-    }
-
-    public void RefreshUpgradeButtons()
-    {
-        // Nothing to refresh if no item has been dropped
-        if (slot.upgradeSlotData == null) return;
-
-        // Cast Item as Equipment
-        Equipment equipment = (Equipment)slot.upgradeSlotData.item;
-
-        // Figure out how many upgrades have been staged
-        int stagedSteps = GetTotalStagedSteps();
-
-        // Determine what quality the item WOULD become if applied.
-        int simulatedQuality = Mathf.Min((int)slot.upgradeSlotData.quality + stagedSteps,Enum.GetNames(typeof(ItemQuality)).Length - 1);
-
-        // Update the description to reflect the simulated quality
-        text_description.text = FormatDescription(slot.upgradeSlotData, (ItemQuality)simulatedQuality);
-
-        // Calculate the TOTAL pending cost
-        CalculatePendingCosts();
-
-        if (stagedSteps == 0)
-        {
-            image_coinIcon.gameObject.SetActive(false);
-            image_collectableIcon.gameObject.SetActive(false);
-
-            text_coinCost.text = "";
-            text_collectableCost.text = "";
-
-            button_apply.gameObject.SetActive(false);
-
-            // Check if we reached max quality
-            bool reachedMaxQuality = simulatedQuality >= Enum.GetNames(typeof(ItemQuality)).Length - 1;
-
-            // Show Plus buttons for every stat line.
-            for (int i = 0; i < button_statPlus.Length; i++)
-            {
-                // hasModifier checks if the current index has a corresponding modifier in the upgradeSlotData. If it does, the plus button can be shown based on max quality.
-                bool hasModifier = i < slot.upgradeSlotData.modifiers.Count;
-
-                // Show the plus button if there is a modifier and we haven't reached max quality.
-                button_statPlus[i].gameObject.SetActive(hasModifier && !reachedMaxQuality);
-
-                // No staged upgrades means NO minus buttons.
-                button_statMinus[i].gameObject.SetActive(false);
-            }
-
+            SetNotice("Only equipment can be upgraded.", warningColor);
+            Refresh();
             return;
         }
-
-        // Show the accumulated cost.
-        image_coinIcon.gameObject.SetActive(true);
-        image_collectableIcon.gameObject.SetActive(true);
-        text_coinCost.text = $"Coins: {pendingCoinTotal}";
-        text_collectableCost.text = $"{slot.currentCollectable.name}: {pendingCollectableTotal}";
-
-        // Determine affordability.
-        bool canAfford = HasEnoughCoins() && HasEnoughCollectables();
-        text_coinCost.color = HasEnoughCoins() ? Color.white : Color.red;
-        text_collectableCost.color = HasEnoughCollectables() ? Color.white : Color.red;
-
-        // Only visible if the player can afford
-        button_apply.gameObject.SetActive(canAfford);
-
-        // Check if we reached max quality
-        bool maxQualityReached = simulatedQuality >= Enum.GetNames(typeof(ItemQuality)).Length - 1;
-
-        // Handle Plus Buttons
-        for (int i = 0; i < button_statPlus.Length; i++)
-        {
-            // hasModifier checks if the current index has a corresponding modifier in the upgradeSlotData. If it does, the plus button can be shown based on affordability and max quality.
-            bool hasModifier = i < slot.upgradeSlotData.modifiers.Count;
-
-            // show/hide the plus button based on affordability and max quality
-            button_statPlus[i].gameObject.SetActive(hasModifier && canAfford && !maxQualityReached);
-        }
-
-        // Handle Minus Buttons
-        for (int i = 0; i < button_statMinus.Length; i++)
-        {
-            button_statMinus[i].gameObject.SetActive(statToAdd[i] > 0);
-        }
+        selected = data;
+        notice = null;
+        ResetStagedList();
+        BuildRows();
+        Refresh();
     }
 
-    void CalculatePendingCosts()
+    /// <summary>Empties the window. Called when it closes; the item never left the bags.</summary>
+    public void CloseUpgradeUI()
     {
-        // Reset the totals before recalculating.
-        pendingCoinTotal = 0;
-        pendingCollectableTotal = 0;
-
-        Equipment equipment = (Equipment)slot.upgradeSlotData.item;
-
-        // Start from the item's CURRENT quality.
-        ItemQuality quality = slot.upgradeSlotData.quality;
-
-        // How many upgrades has the player staged?
-        int stagedSteps = GetTotalStagedSteps();
-
-        // Calculate the price of EVERY staged upgrade.
-        for (int i = 0; i < stagedSteps; i++)
-        {
-            slot.CalculateCost(equipment.LevelRequirement, quality);
-
-            pendingCoinTotal += slot.coinCost;
-            pendingCollectableTotal += slot.collectableCost;
-
-            // Move to the next quality so the following loop calculates
-            // the next upgrade's price.
-            quality++;
-        }
-
-        // The collectable used is based on the FINAL staged quality.
-        slot.CalculateCost(equipment.LevelRequirement, quality);
-    }
-
-    string FormatDescription(InventorySlotData slotData, ItemQuality quality)
-    {
-        StringBuilder sb = new();
-        sb.AppendLine(FormatNameWithRarity(slotData, slotData.rarity.ToString()));
-        sb.AppendLine(FormatNameWithQuality(slotData, quality));
-        return sb.ToString();
-    }
-
-    string FormatNameWithRarity(InventorySlotData slotData, string name)
-    {
-        // Get Rarity Color
-        Color color = slotData.item.GetRarityColor(slotData.rarity);
-
-        // Convert the Color to a hex string
-        string colorHex = ColorUtility.ToHtmlStringRGB(color);
-
-        // Format the name with the appropriate color using rich text
-        return $"<color=#{colorHex}><b>{name}</b></color>";
-    }
-
-    string FormatNameWithQuality(InventorySlotData slotData, ItemQuality quality)
-    {
-        // Get Quality Color
-        Color color = slotData.item.GetQualityColor(quality);
-
-        // Set Quality Border
-        image_QualityBorder.enabled = true;
-        image_QualityBorder.color = color;
-
-        // Convert the Color to a hex string
-        string hex = ColorUtility.ToHtmlStringRGB(color);
-
-        // Format the name with the appropriate color using rich text
-        return $"<color=#{hex}><b>{quality}</b></color>";
+        selected = null;
+        notice = null;
+        staged.Clear();
+        Refresh();
     }
 
     public void IncreaseStat(int index)
     {
-        int simulatedQuality = (int)slot.upgradeSlotData.quality + GetTotalStagedSteps();
-        if (simulatedQuality >= Enum.GetNames(typeof(ItemQuality)).Length - 1) return;
-
-        // Increase stat by 1
-        statToAdd[index] += 1;
-
-        // modifier is the current stat modifier for the given index in the upgradeSlotData.
-        StatModifier modifier = slot.upgradeSlotData.modifiers[index];
-
-        // Preview the value using the same budget rule the roller uses
-        float previewValue = slot.upgradeSlotData.item.ItemStatRules.AddBudget(modifier.statType, modifier.modType, modifier.value, statToAdd[index]);
-
-        // Update the stat line text to reflect the new preview value
-        text_statLines[index].text = FormatStatLine(modifier.statType, modifier.modType, previewValue);
-
-        // Button
-        button_statMinus[index].gameObject.SetActive(true);
-
-        RefreshUpgradeButtons();
+        if (selected == null || index < 0 || index >= staged.Count) return;
+        if (StagedSteps >= Rules.GetStepsLeft(selected.quality)) return;
+        staged[index]++;
+        notice = null;
+        Refresh();
     }
 
     public void DecreaseStat(int index)
     {
-        // Decrease stat by 1
-        statToAdd[index] -= 1;
-
-        // modifier is the current stat modifier for the given index in the upgradeSlotData.
-        StatModifier modifier = slot.upgradeSlotData.modifiers[index];
-
-        // Preview the value using the same budget rule the roller uses
-        float previewValue = slot.upgradeSlotData.item.ItemStatRules.AddBudget(modifier.statType, modifier.modType, modifier.value, statToAdd[index]);
-
-        //  Update the stat line text to reflect the new preview value
-        text_statLines[index].text = FormatStatLine(modifier.statType, modifier.modType, previewValue);
-
-        // Button
-        if (statToAdd[index] <= 0)
-        {
-            button_statMinus[index].gameObject.SetActive(false);
-        }
-
-        RefreshUpgradeButtons();
+        if (selected == null || index < 0 || index >= staged.Count || staged[index] <= 0) return;
+        staged[index]--;
+        notice = null;
+        Refresh();
     }
 
+    public void ResetStaged()
+    {
+        ResetStagedList();
+        notice = null;
+        Refresh();
+    }
+
+    /// <summary>The Upgrade button. Checks again, as the bags may have changed since points were staged.</summary>
     public void ApplyButton()
     {
-        // Spend Resources
-        inventory.CoinSpent(pendingCoinTotal);
-        inventory.RemoveItemByID(slot.currentCollectable.ITEM_ID, pendingCollectableTotal);
-
-        // Increase Quality
-        slot.upgradeSlotData.quality = (ItemQuality)((int)slot.upgradeSlotData.quality + GetTotalStagedSteps());
-
-        // Apply Stat Points
-        for (int i = 0; i < statToAdd.Length; i++)
+        if (selected == null || inventory == null || playerStats == null) return;
+        if (!IsInBags(selected))
         {
-            if (i < slot.upgradeSlotData.modifiers.Count)
+            Lose();
+            return;
+        }
+        int steps = StagedSteps;
+        UpgradeCost cost = GetCost(steps);
+        Item material = GetMaterial(cost);
+        UpgradeRefusal refusal = Rules.Check(selected.quality, steps, cost, playerStats.Coins, GetOwned(material));
+        if (refusal != UpgradeRefusal.None || (cost.Materials > 0 && material == null))
+        {
+            SetNotice(GetMessage(refusal, cost, material), warningColor);
+            Refresh();
+            return;
+        }
+
+        inventory.CoinSpent(cost.Coins);
+        if (material != null && cost.Materials > 0) inventory.RemoveItemByID(material.ITEM_ID, cost.Materials);
+        ItemQuality reached = ApplyToItem(steps);
+        SaveItem();
+        if (quest != null) quest.UpdateObjective(ObjectiveType.Complete, "Upgrade");
+
+        ResetStagedList();
+        SetNotice($"Upgraded to {reached}!", accentColor);
+        if (itemPunch != null) itemPunch.Play();
+        Refresh();
+    }
+
+    private int StagedSteps
+    {
+        get
+        {
+            int total = 0;
+            for (int i = 0; i < staged.Count; i++) total += staged[i];
+            return total;
+        }
+    }
+
+    private ItemQuality ApplyToItem(int steps)
+    {
+        selected.quality = (ItemQuality)Mathf.Min((int)selected.quality + steps, Rules.MaxQuality);
+        for (int i = 0; i < staged.Count && i < selected.modifiers.Count; i++)
+        {
+            StatModifier modifier = selected.modifiers[i];
+            modifier.value = selected.item.ItemStatRules.AddBudget(modifier.statType, modifier.modType, modifier.value, staged[i]);
+            selected.modifiers[i] = modifier;
+        }
+        return selected.quality;
+    }
+
+    // Changed in place, so it's saved in place: same slot, same save format.
+    private void SaveItem()
+    {
+        int index = Array.IndexOf(inventory.items, selected);
+        if (index < 0) return;
+        if (inventory.Save != null) inventory.Save.SaveInventory(selected, index);
+        else Debug.LogError($"{name}: Inventory has no PlayerSave, so the upgrade wasn't saved.", this);
+        if (inventory.inventoryUI != null) inventory.inventoryUI.UpdateUI();
+    }
+
+    private void Lose()
+    {
+        selected = null;
+        staged.Clear();
+        SetNotice(Rules.GetMessage(UpgradeRefusal.ItemGone, 0, string.Empty), warningColor);
+        Refresh();
+    }
+
+    private void Refresh()
+    {
+        if (selected != null && inventory != null && !IsInBags(selected))
+        {
+            Lose();
+            return;
+        }
+        ShowCoins();
+        if (selected == null) ShowEmpty();
+        else ShowItem();
+    }
+
+    private void ShowCoins()
+    {
+        if (coinsText == null || playerStats == null) return;
+        coinsText.text = $"{Mathf.FloorToInt(playerStats.Coins)} {CoinIcon}";
+        coinsText.color = accentColor;
+    }
+
+    private void ShowEmpty()
+    {
+        if (emptyHint != null) emptyHint.SetActive(true);
+        if (itemIcon != null) itemIcon.enabled = false;
+        if (itemRarity != null) itemRarity.color = Color.clear;
+        if (itemQuality != null) itemQuality.color = Faded(disabledColor);
+        if (itemNameText != null)
+        {
+            itemNameText.text = "No item";
+            itemNameText.color = quietColor;
+        }
+        if (itemDetailText != null) itemDetailText.text = string.Empty;
+        ShowSteps(-1, -1);
+        HideRowsFrom(0);
+        if (costGroup != null) costGroup.SetActive(false);
+        if (resetButton != null) resetButton.interactable = false;
+        ShowMessage(notice ?? Rules.GetMessage(UpgradeRefusal.NoItem, 0, string.Empty), notice != null ? noticeColor : quietColor);
+    }
+
+    private void ShowItem()
+    {
+        int steps = StagedSteps;
+        int current = (int)selected.quality;
+        int target = Mathf.Min(current + steps, Rules.MaxQuality);
+        Item item = selected.item;
+        Color rarityColor = item.GetRarityColor(selected.rarity);
+
+        if (emptyHint != null) emptyHint.SetActive(false);
+        if (itemIcon != null)
+        {
+            itemIcon.sprite = item.Icon;
+            itemIcon.enabled = item.Icon != null;
+        }
+        if (itemRarity != null) itemRarity.color = new Color(rarityColor.r, rarityColor.g, rarityColor.b, 0.45f);
+        if (itemQuality != null) itemQuality.color = item.GetQualityColor((ItemQuality)target);
+        if (itemNameText != null)
+        {
+            itemNameText.text = item.ITEM_NAME;
+            itemNameText.color = rarityColor;
+        }
+        if (itemDetailText != null) itemDetailText.text = DescribeQuality(item, current, target);
+        ShowSteps(current, target);
+        ShowRows();
+        ShowCost(steps);
+    }
+
+    private string DescribeQuality(Item item, int current, int target)
+    {
+        string now = Colored((ItemQuality)current, item.GetQualityColor((ItemQuality)current));
+        string text = $"{selected.rarity} - {now}";
+        return target > current ? $"{text} > {Colored((ItemQuality)target, item.GetQualityColor((ItemQuality)target))}" : text;
+    }
+
+    private void ShowSteps(int current, int target)
+    {
+        for (int i = 0; i < qualitySteps.Length; i++)
+        {
+            Image step = qualitySteps[i];
+            if (step == null) continue;
+            if (i <= current) step.color = selected.item.GetQualityColor((ItemQuality)i);
+            else if (i <= target) step.color = Faded(selected.item.GetQualityColor((ItemQuality)i));
+            else step.color = Faded(disabledColor);
+        }
+    }
+
+    private void ShowRows()
+    {
+        bool canAddMore = StagedSteps < Rules.GetStepsLeft(selected.quality);
+        int count = Mathf.Min(selected.modifiers.Count, staged.Count);
+        for (int i = 0; i < count; i++)
+        {
+            UpgradeStatRowUI row = GetRow(i);
+            if (row == null) return;
+            StatModifier modifier = selected.modifiers[i];
+            string preview = string.Empty;
+            if (staged[i] > 0)
             {
-                // modifier is the current stat modifier for the given index in the upgradeSlotData.
-                StatModifier modifier = slot.upgradeSlotData.modifiers[i];
+                float value = selected.item.ItemStatRules.AddBudget(modifier.statType, modifier.modType, modifier.value, staged[i]);
+                preview = $"> {Rules.FormatValue(modifier.modType, value)}";
+            }
+            row.Show(modifier.statType.ToString(), Rules.FormatValue(modifier.modType, modifier.value), preview, gainColor);
+            row.SetButtons(canAddMore, staged[i] > 0);
+        }
+        HideRowsFrom(count);
+    }
 
-                // Apply the staged stat points to the modifier's value using the same budget rule the roller uses
-                modifier.value = slot.upgradeSlotData.item.ItemStatRules.AddBudget(modifier.statType, modifier.modType, modifier.value, statToAdd[i]);
-
-                // Update the modifier in the upgradeSlotData with the new value
-                slot.upgradeSlotData.modifiers[i] = modifier;
+    private void ShowCost(int steps)
+    {
+        UpgradeCost cost = GetCost(steps);
+        Item material = GetMaterial(cost);
+        int owned = GetOwned(material);
+        bool isStaged = steps > 0;
+        if (costGroup != null) costGroup.SetActive(isStaged);
+        if (resetButton != null) resetButton.interactable = isStaged;
+        if (isStaged)
+        {
+            bool hasCoins = playerStats != null && playerStats.Coins >= cost.Coins;
+            if (coinCostText != null)
+            {
+                coinCostText.text = $"{cost.Coins} {CoinIcon}";
+                coinCostText.color = hasCoins ? textColor : warningColor;
+            }
+            if (materialIcon != null)
+            {
+                materialIcon.sprite = material != null ? material.Icon : null;
+                materialIcon.enabled = materialIcon.sprite != null;
+            }
+            if (materialCostText != null)
+            {
+                materialCostText.text = $"{owned}/{cost.Materials}";
+                materialCostText.color = owned >= cost.Materials ? textColor : warningColor;
             }
         }
 
-        // Clear Staged Stats
-        ResetUpgradeState();
-
-        // Update UI
-        slot.UpdateUI();
-
-        // Notify Quest System that the Equipment has been upgraded
-        quest.UpdateObjective(ObjectiveType.Complete, "Upgrade");
-    }
-
-    public void ResetUpgradeState()
-    {
-        Array.Clear(statToAdd, 0, statToAdd.Length);
-        pendingCoinTotal = 0;
-        pendingCollectableTotal = 0;
-    }
-
-    public void CloseUpgradeUI()
-    {
-        slot.ReturnItemAndClear();
-
-        image_icon.sprite = null;
-        text_name.text = "Drop Equuipment to Upgrade";
-        text_name.color = Color.grey;
-        image_background.color = Color.white;
-        text_description.text = "";
-        text_available.text = "";
-
-        image_coinIcon.gameObject.SetActive(false);
-        image_collectableIcon.gameObject.SetActive(false);
-
-        text_coinCost.text = "";
-        text_coinCost.color = Color.white;
-
-        text_collectableCost.text = "";
-        text_collectableCost.color = Color.white;
-
-        image_QualityBorder.enabled = false;
-
-        ResetUpgradeState();
-
-        foreach (TextMeshProUGUI statLine in text_statLines)
+        if (notice != null)
         {
-            statLine.text = "";
-            statLine.transform.parent.gameObject.SetActive(false);
+            ShowMessage(notice, noticeColor);
+            return;
         }
-
-        slot.ClearSlot();
+        UpgradeRefusal refusal = Rules.Check(selected.quality, steps, cost, playerStats != null ? playerStats.Coins : 0f, owned);
+        if (refusal == UpgradeRefusal.None) ShowMessage($"Ready to upgrade to {(ItemQuality)Mathf.Min((int)selected.quality + steps, Rules.MaxQuality)}.", accentColor);
+        else ShowMessage(GetMessage(refusal, cost, material), refusal == UpgradeRefusal.NothingStaged ? quietColor : warningColor);
     }
 
-    string FormatStatLine(StatType stat, ModType modType, float value)
+    private string GetMessage(UpgradeRefusal refusal, UpgradeCost cost, Item material)
     {
-        if (modType == ModType.Percent)
-        {
-            return $"{stat}: {(value * 100f):0.##}%";
-        }
-
-        return $"{stat}: {value:0.##}";
+        if (refusal == UpgradeRefusal.None) return "No upgrade material is set for this item's tier.";
+        int missing = Mathf.Max(0, cost.Materials - GetOwned(material));
+        return Rules.GetMessage(refusal, missing, material != null ? material.ITEM_NAME : "material");
     }
+
+    private UpgradeCost GetCost(int steps)
+    {
+        int level = selected.item is Equipment equipment ? equipment.LevelRequirement : 0;
+        return Rules.GetCost(level, selected.quality, steps, materials != null ? materials.Length : 0);
+    }
+
+    private Item GetMaterial(UpgradeCost cost) => cost.MaterialIndex >= 0 && materials != null && cost.MaterialIndex < materials.Length ? materials[cost.MaterialIndex] : null;
+
+    private int GetOwned(Item material) => material != null && inventory != null ? inventory.GetItemQuantity(material.ITEM_ID) : 0;
+
+    private bool IsInBags(InventorySlotData data) => Array.IndexOf(inventory.items, data) >= 0;
+
+    private void ResetStagedList()
+    {
+        staged.Clear();
+        int count = selected != null && selected.modifiers != null ? selected.modifiers.Count : 0;
+        for (int i = 0; i < count; i++) staged.Add(0);
+    }
+
+    // Rows only change when a new item is chosen; their text updates on every Refresh.
+    private void BuildRows()
+    {
+        for (int i = 0; i < staged.Count; i++) GetRow(i);
+        HideRowsFrom(staged.Count);
+    }
+
+    private UpgradeStatRowUI GetRow(int index)
+    {
+        if (rows.Count == 0)
+        {
+            if (rowTemplate == null)
+            {
+                Debug.LogError($"{name}: UpgradeUI has no stat row template.", this);
+                return null;
+            }
+            AddRow(rowTemplate);
+        }
+        while (rows.Count <= index) AddRow(Instantiate(rowTemplate, rowTemplate.transform.parent));
+        UpgradeStatRowUI row = rows[index];
+        if (!row.gameObject.activeSelf) row.gameObject.SetActive(true);
+        return row;
+    }
+
+    private void AddRow(UpgradeStatRowUI row)
+    {
+        row.Index = rows.Count;
+        row.PlusPressed += HandlePlus;
+        row.MinusPressed += HandleMinus;
+        rows.Add(row);
+    }
+
+    private void HideRowsFrom(int first)
+    {
+        for (int i = first; i < rows.Count; i++)
+        {
+            if (rows[i].gameObject.activeSelf) rows[i].gameObject.SetActive(false);
+        }
+    }
+
+    private void HandlePlus(UpgradeStatRowUI row) => IncreaseStat(row.Index);
+    private void HandleMinus(UpgradeStatRowUI row) => DecreaseStat(row.Index);
+
+    private void SetNotice(string message, Color color)
+    {
+        notice = message;
+        noticeColor = color;
+    }
+
+    private void ShowMessage(string message, Color color)
+    {
+        if (messageText == null) return;
+        messageText.text = message;
+        messageText.color = color;
+    }
+
+    private Color Faded(Color color) => new Color(color.r, color.g, color.b, 0.35f);
+
+    private string Colored(ItemQuality quality, Color color) => $"<color=#{ColorUtility.ToHtmlStringRGB(color)}>{quality}</color>";
 }
