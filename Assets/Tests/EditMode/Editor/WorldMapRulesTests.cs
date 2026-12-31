@@ -109,6 +109,72 @@ public class WorldMapRulesTests
     }
 
     [Test]
+    public void NPCRules_MarkShopsUpgradesAndQuestGiversOnly()
+    {
+        NPCMapRules rules = new NPCMapRules();
+        Item item = ScriptableObject.CreateInstance<Item>();
+        Quest quest = ScriptableObject.CreateInstance<Quest>();
+        NPCData vendor = MakeNPC(NPCClass.Vendor);
+        vendor.VendorItems = new[] { item };
+        NPCData refiner = MakeNPC(NPCClass.Refiner);
+        NPCData questGiver = MakeNPC(NPCClass.Quest);
+        questGiver.Quests = new System.Collections.Generic.List<Quest> { quest };
+        NPCData guard = MakeNPC(NPCClass.Guard);
+        NPCData emptyShop = MakeNPC(NPCClass.Vendor);
+        try
+        {
+            Assert.IsTrue(rules.TryGetKind(vendor, out MapMarkerKind kind));
+            Assert.AreEqual(MapMarkerKind.Vendor, kind);
+            Assert.IsTrue(rules.TryGetKind(refiner, out kind));
+            Assert.AreEqual(MapMarkerKind.Upgrades, kind);
+            Assert.IsTrue(rules.TryGetKind(questGiver, out kind));
+            Assert.AreEqual(MapMarkerKind.QuestGiver, kind);
+            Assert.IsFalse(rules.TryGetKind(guard, out _), "Guards would only clutter the map.");
+            Assert.IsFalse(rules.TryGetKind(emptyShop, out _), "A vendor with nothing to sell isn't a shop.");
+            Assert.IsFalse(rules.TryGetKind(null, out _));
+        }
+        finally
+        {
+            foreach (Object asset in new Object[] { item, quest, vendor, refiner, questGiver, guard, emptyShop }) Object.DestroyImmediate(asset);
+        }
+    }
+
+    [Test]
+    public void EventDescriber_IdleTotemInvitesAStart()
+    {
+        MapEventSummary idle = new MapEventSummary { Id = 7, Position = new Vector2(3f, 4f) };
+        MapMarkerRecord record = new MapEventDescriber().Describe(idle, 100d);
+
+        Assert.AreEqual(MapMarkerKind.Totem, record.Kind);
+        Assert.AreEqual("event:7", record.Id);
+        Assert.AreEqual(new Vector2(3f, 4f), record.Position);
+        StringAssert.Contains("start", record.Description);
+    }
+
+    [Test]
+    public void EventDescriber_RunningEventShowsProgressAndTimeLeft()
+    {
+        MapEventSummary running = new MapEventSummary { Id = 7, Name = "Crab Swarm", Progress = 2, Goal = 5, EndsAt = 175d };
+        MapEventDescriber describer = new MapEventDescriber();
+        MapMarkerRecord record = describer.Describe(running, 100d);
+
+        Assert.AreEqual(MapMarkerKind.Event, record.Kind);
+        Assert.AreEqual("Crab Swarm", record.DisplayName);
+        Assert.AreNotEqual("event:7", record.Id, "A new Id once running, so the marker pops when the event starts.");
+        StringAssert.Contains("2/5", record.Description);
+        StringAssert.Contains("1:15", record.Description);
+        Assert.AreEqual(0, describer.SecondsLeft(running, 200d), "Never below zero.");
+    }
+
+    private NPCData MakeNPC(NPCClass npcClass)
+    {
+        NPCData data = ScriptableObject.CreateInstance<NPCData>();
+        data.npcClass = npcClass;
+        data.NPCName = npcClass.ToString();
+        return data;
+    }
+
+    [Test]
     public void AreaLocator_PicksTheNearestArea()
     {
         MapMarkerRecord[] markers =

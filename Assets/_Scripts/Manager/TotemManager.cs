@@ -20,6 +20,9 @@ public class TotemManager : NetworkBehaviour
     [HideInInspector] public int currentTotems;
     bool isSpawning = false;
 
+    /// <summary>Server only: raised once a totem is spawned and set up, so the map can list it.</summary>
+    public event System.Action<Totem> TotemSpawned;
+
     public override void OnNetworkSpawn()
     {
         InvokeRepeating("CheckIfWeCanSpawn", 0, 10);
@@ -65,6 +68,8 @@ public class TotemManager : NetworkBehaviour
 
         // Remove from list
         SpawnPoints.RemoveAt(Randomnumber);
+
+        TotemSpawned?.Invoke(totem.GetComponent<Totem>());
     }
 
     public void TotemEventCompleted(Transform transform)

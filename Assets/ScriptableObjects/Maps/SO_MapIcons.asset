@@ -77,18 +77,18 @@ MonoBehaviour:
     doneText:
     notDoneText:
     showsName: 0
-    shownZoom: {x: 2.6, y: 0}
+    shownZoom: {x: 2, y: 0}
     completionLabel:
   - kind: 6
-    icon: {fileID: 21300000, guid: 20acc790ebdc0d14087cae4e0569791c, type: 3}
+    icon: {fileID: 8349990779231602203, guid: becb4d0a0a2e3084e934246d9dc4d6ff, type: 3}
     completedIcon: {fileID: 0}
     iconColor: {r: 1, g: 1, b: 1, a: 1}
     completedColor: {r: 1, g: 1, b: 1, a: 1}
-    kindLabel: Merchant
+    kindLabel: Vendor
     doneText:
     notDoneText:
     showsName: 0
-    shownZoom: {x: 3, y: 0}
+    shownZoom: {x: 2, y: 0}
     completionLabel:
   - kind: 7
     icon: {fileID: 21300000, guid: dc798ac6e9d79a04eb96bec43fb7bccb, type: 3}
@@ -101,7 +101,28 @@ MonoBehaviour:
     showsName: 0
     shownZoom: {x: 0, y: 0}
     completionLabel:
-  playerIcon: {fileID: -2413806693520163455, guid: ebe73ca9363db456bacf42c025bb4847, type: 3}
+  - kind: 8
+    icon: {fileID: -3819416202305704085, guid: becb4d0a0a2e3084e934246d9dc4d6ff, type: 3}
+    completedIcon: {fileID: 0}
+    iconColor: {r: 1, g: 1, b: 1, a: 1}
+    completedColor: {r: 1, g: 1, b: 1, a: 1}
+    kindLabel: Upgrades
+    doneText:
+    notDoneText:
+    showsName: 0
+    shownZoom: {x: 2, y: 0}
+    completionLabel:
+  - kind: 9
+    icon: {fileID: 21300000, guid: dc798ac6e9d79a04eb96bec43fb7bccb, type: 3}
+    completedIcon: {fileID: 0}
+    iconColor: {r: 0.7, g: 0.7, b: 0.7, a: 0.85}
+    completedColor: {r: 1, g: 1, b: 1, a: 1}
+    kindLabel: Event Totem
+    doneText:
+    notDoneText:
+    showsName: 0
+    shownZoom: {x: 0, y: 0}
+    completionLabel:  playerIcon: {fileID: -2413806693520163455, guid: ebe73ca9363db456bacf42c025bb4847, type: 3}
   playerColor: {r: 0, g: 0.34919024, b: 1, a: 1}
   questIcon: {fileID: 201009139, guid: 87949c34e01ab924cb1803edc574ad04, type: 3}
   zoomFade: 0.6

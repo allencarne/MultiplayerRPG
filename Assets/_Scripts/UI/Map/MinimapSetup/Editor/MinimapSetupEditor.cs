@@ -8,6 +8,7 @@ public class MinimapSetupEditor : Editor
 {
     private const string PlayerPrefabPath = "Assets/Prefabs/Prefab_Player.prefab";
     private const string IconSetPath = "Assets/ScriptableObjects/Maps/SO_MapIcons.asset";
+    private const string TotemSpawnerPath = "Assets/Prefabs/Spawner/Prefab_Spawner_Totem.prefab";
     private readonly string[] markedPrefabPaths =
     {
         "Assets/Prefabs/World Objects/Prefab_Env_Statue_Pray.prefab",
@@ -25,6 +26,7 @@ public class MinimapSetupEditor : Editor
         }
         setup.FillBlanks(AssetDatabase.LoadAssetAtPath<GameObject>(PlayerPrefabPath), FindOnly<UIThemeSettings>(),
             AssetDatabase.LoadAssetAtPath<MapIconSet>(IconSetPath), marked.ToArray());
+        setup.FillTotemSpawner(AssetDatabase.LoadAssetAtPath<GameObject>(TotemSpawnerPath));
         EditorUtility.SetDirty(setup);
     }
 
@@ -42,6 +44,27 @@ public class MinimapSetupEditor : Editor
         {
             if (GUILayout.Button("Build Minimaps", GUILayout.Height(28f))) EditorApplication.delayCall += () => Build(setup);
         }
+
+        EditorGUILayout.Space();
+        EditorGUILayout.HelpBox(
+            "Step 2, after Build Minimaps: adds each minimap's side bar (Me, +, -, Map), a pulsing marker for events on " +
+            "every map, and the event list to the totem spawner prefab. Commit first. Safe to press again: it skips what's done.",
+            MessageType.Info);
+        using (new EditorGUI.DisabledScope(setup.PlayerPrefab == null || setup.ThemeSettings == null))
+        {
+            if (GUILayout.Button("Add Map Extras", GUILayout.Height(28f))) EditorApplication.delayCall += () => AddExtras(setup);
+        }
+    }
+
+    private void AddExtras(MinimapSetup setup)
+    {
+        List<string> report = new List<string>();
+        bool isBuilt = new MapExtrasBuilder(setup.ThemeSettings, report).Build(setup.PlayerPrefab, setup.TotemSpawnerPrefab);
+        AssetDatabase.SaveAssets();
+        if (isBuilt) report.Add("Now select the scene's SceneMap and press Bake Map, so the map has the NPC vendors too.");
+        string text = string.Join("\n\n", report);
+        Debug.Log($"{setup.name}: Map extras {(isBuilt ? "added" : "stopped")}.\n{text}", setup);
+        EditorUtility.DisplayDialog(isBuilt ? "Map extras added" : "Map extras not added", text, "OK");
     }
 
     private void Build(MinimapSetup setup)

@@ -1,15 +1,18 @@
 using System.Collections.Generic;
+using Unity.Netcode;
 using UnityEngine;
 
 /// <summary>
-/// Puts the scene's markers on the world map, one group per kind, and fades each group in or out by
-/// zoom: area names when zoomed out, chests and shops when zoomed in. Icons are reused between opens.
+/// Puts the scene's markers on a map, one group per kind, and fades each group in or out by zoom:
+/// area names when zoomed out, chests and shops when zoomed in. Also shows the totems and events the
+/// server lists, updating as they start, progress and end. Icons are reused between opens.
 /// </summary>
 public class MapMarkerLayer : MonoBehaviour
 {
     // Markers ripple in from the middle of the opening.
     private const float EntranceStart = 0.15f;
     private const float EntranceSpread = 0.35f;
+    private const float EventTextInterval = 1f;
 
     [Tooltip("The world map's viewport or a minimap's view.")]
     [SerializeField] private MapView viewport;
@@ -19,14 +22,25 @@ public class MapMarkerLayer : MonoBehaviour
     [SerializeField] private MapMarkerIcon iconTemplate;
     [Tooltip("Copied for every name-only marker, such as area names. Kept turned off.")]
     [SerializeField] private MapMarkerIcon nameTemplate;
+    [Tooltip("Optional: copied for totems and events, such as an icon with a pulsing ring. Empty uses the icon template.")]
+    [SerializeField] private MapMarkerIcon eventTemplate;
     [Tooltip("Kinds this layer never shows, such as area names on a minimap that names the area itself.")]
     [SerializeField] private MapMarkerKind[] hiddenKinds = new MapMarkerKind[0];
 
     private readonly MapViewMath math = new MapViewMath();
+    private readonly MapEventDescriber describer = new MapEventDescriber();
     private readonly List<MapMarkerIcon> iconPool = new List<MapMarkerIcon>();
     private readonly List<MapMarkerIcon> namePool = new List<MapMarkerIcon>();
+    private readonly List<MapMarkerIcon> eventPool = new List<MapMarkerIcon>();
     private readonly Dictionary<MapMarkerKind, CanvasGroup> groups = new Dictionary<MapMarkerKind, CanvasGroup>();
     private readonly List<MapMarkerIcon> shown = new List<MapMarkerIcon>();
+    private readonly List<MapMarkerIcon> shownEvents = new List<MapMarkerIcon>();
+    private readonly List<MapEventBoard> boards = new List<MapEventBoard>();
+    private HashSet<string> knownEvents = new HashSet<string>();
+    private HashSet<string> nextKnownEvents = new HashSet<string>();
+    private MapDefinition definition;
+    private bool hasRunningEvents;
+    private float eventTextTimer;
 
     public MapIconSet Icons => icons;
     public IReadOnlyList<MapMarkerIcon> Shown => shown;
@@ -39,6 +53,7 @@ public class MapMarkerLayer : MonoBehaviour
     private void OnDisable()
     {
         if (viewport != null) viewport.ViewChanged -= UpdateFades;
+        WatchBoards(null);
     }
 
     /// <summary>Shows a scene's markers, with statues and chests marked done where the player finished them.</summary>
@@ -50,7 +65,7 @@ public class MapMarkerLayer : MonoBehaviour
             return;
         }
         HideAll();
-        MapDefinition definition = sceneMap.Definition;
+        definition = sceneMap.Definition;
         IReadOnlyList<MapMarkerRecord> markers = sceneMap.Markers;
         int iconCount = 0;
         int nameCount = 0;
@@ -66,14 +81,83 @@ public class MapMarkerLayer : MonoBehaviour
             shown.Add(marker);
         }
         PlayEntrances(definition);
+        knownEvents.Clear();
+        WatchBoards(sceneMap.EventBoards);
+        ShowEvents(true);
         UpdateFades();
     }
 
-    // Each marker pops in a moment after the ones nearer the map's middle, like ripples spreading out.
-    private void PlayEntrances(MapDefinition definition)
+    private void Update()
     {
-        Vector2 middle = definition.WorldBounds.center;
-        float farthest = definition.WorldBounds.size.magnitude * 0.5f;
+        if (!hasRunningEvents) return;
+        eventTextTimer -= Time.unscaledDeltaTime;
+        if (eventTextTimer > 0f) return;
+        ShowEvents(false); // Once a second, so the time left in a hovered event's tooltip counts down.
+    }
+
+    private void WatchBoards(IReadOnlyList<MapEventBoard> sceneBoards)
+    {
+        foreach (MapEventBoard board in boards) if (board != null) board.Changed -= HandleEventsChanged;
+        boards.Clear();
+        if (sceneBoards == null) return;
+        foreach (MapEventBoard board in sceneBoards)
+        {
+            if (board == null) continue;
+            boards.Add(board);
+            board.Changed += HandleEventsChanged;
+        }
+    }
+
+    private void HandleEventsChanged() => ShowEvents(true);
+
+    /// <param name="isChange">False for the once-a-second text refresh, which doesn't pop new markers in.</param>
+    private void ShowEvents(bool isChange)
+    {
+        eventTextTimer = EventTextInterval;
+        hasRunningEvents = false;
+        if (definition == null) return;
+        double serverNow = NetworkManager.Singleton != null ? NetworkManager.Singleton.ServerTime.Time : 0d;
+        int count = 0;
+        nextKnownEvents.Clear();
+        foreach (MapEventBoard board in boards)
+        {
+            for (int i = 0; i < board.Count; i++)
+            {
+                MapEventSummary summary = board.Get(i);
+                MapMarkerRecord record = describer.Describe(summary, serverNow);
+                if (IsHidden(record.Kind) || !icons.TryGet(record.Kind, out MapIconEntry entry)) continue;
+                hasRunningEvents |= summary.IsRunning;
+                MapMarkerIcon marker = Take(eventPool, eventTemplate != null ? eventTemplate : iconTemplate, count);
+                PlaceEvent(marker, record, entry, isChange && !knownEvents.Contains(record.Id));
+                if (count < shownEvents.Count) shownEvents[count] = marker;
+                else shownEvents.Add(marker);
+                count++;
+            }
+        }
+        for (int i = shownEvents.Count - 1; i >= count; i--)
+        {
+            shownEvents[i].gameObject.SetActive(false);
+            shownEvents.RemoveAt(i);
+        }
+        (knownEvents, nextKnownEvents) = (nextKnownEvents, knownEvents);
+        if (isChange) UpdateFades();
+    }
+
+    private void PlaceEvent(MapMarkerIcon marker, MapMarkerRecord record, MapIconEntry entry, bool popsIn)
+    {
+        nextKnownEvents.Add(record.Id);
+        marker.transform.SetParent(GetGroup(record.Kind), false);
+        marker.Bind(record, entry, definition.WorldToNormalized(record.Position), null, tooltip);
+        if (!marker.gameObject.activeSelf) marker.gameObject.SetActive(true);
+        if (popsIn) marker.PlayEntrance(0f); // A totem appearing pops in.
+        if (tooltip != null) tooltip.Refresh(marker);
+    }
+
+    // Each marker pops in a moment after the ones nearer the map's middle, like ripples spreading out.
+    private void PlayEntrances(MapDefinition map)
+    {
+        Vector2 middle = map.WorldBounds.center;
+        float farthest = map.WorldBounds.size.magnitude * 0.5f;
         foreach (MapMarkerIcon marker in shown)
         {
             float distance = Vector2.Distance(marker.Record.Position, middle) / Mathf.Max(farthest, 1f);
@@ -89,7 +173,8 @@ public class MapMarkerLayer : MonoBehaviour
             if (!icons.TryGet(group.Key, out MapIconEntry entry)) continue;
             float alpha = math.Visibility(viewport.Zoom, entry.ShownZoom, icons.ZoomFade);
             group.Value.alpha = alpha;
-            group.Value.blocksRaycasts = alpha > 0.5f; // Faded-out markers mustn't pop tooltips.
+            // Faded-out markers mustn't pop tooltips, and area names lie over icons without blocking them.
+            group.Value.blocksRaycasts = alpha > 0.5f && !entry.IsNameOnly;
         }
     }
 
@@ -109,15 +194,31 @@ public class MapMarkerLayer : MonoBehaviour
         return created;
     }
 
-    // Groups are made in the order kinds are listed, so area names sit under the icons.
     private Transform GetGroup(MapMarkerKind kind)
     {
         if (groups.TryGetValue(kind, out CanvasGroup existing)) return existing.transform;
-        for (MapMarkerKind earlier = 0; earlier < kind; earlier++)
+        CanvasGroup created = CreateGroup(kind);
+        OrderGroups();
+        return created.transform;
+    }
+
+    // Bottom to top: icons, then totems, then running events, then area names over everything.
+    private void OrderGroups()
+    {
+        for (int layer = 0; layer <= 3; layer++)
         {
-            if (!groups.ContainsKey(earlier)) CreateGroup(earlier);
+            for (MapMarkerKind kind = 0; kind <= MapMarkerKind.Totem; kind++)
+            {
+                if (groups.TryGetValue(kind, out CanvasGroup group) && GetStackLayer(kind) == layer) group.transform.SetAsLastSibling();
+            }
         }
-        return CreateGroup(kind).transform;
+    }
+
+    private int GetStackLayer(MapMarkerKind kind)
+    {
+        if (icons.TryGet(kind, out MapIconEntry entry) && entry.IsNameOnly) return 3;
+        if (kind == MapMarkerKind.Event) return 2;
+        return kind == MapMarkerKind.Totem ? 1 : 0;
     }
 
     private CanvasGroup CreateGroup(MapMarkerKind kind)
@@ -139,5 +240,7 @@ public class MapMarkerLayer : MonoBehaviour
     {
         foreach (MapMarkerIcon marker in shown) marker.gameObject.SetActive(false);
         shown.Clear();
+        foreach (MapMarkerIcon marker in shownEvents) marker.gameObject.SetActive(false);
+        shownEvents.Clear();
     }
 }

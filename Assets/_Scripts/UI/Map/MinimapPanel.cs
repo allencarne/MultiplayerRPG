@@ -1,6 +1,8 @@
 using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 /// <summary>
 /// A HUD minimap: the baked map around the player with the area's markers, the name of the area the
@@ -23,6 +25,12 @@ public class MinimapPanel : MonoBehaviour
     [Tooltip("Optional: nudges the area name when it changes.")]
     [SerializeField] private UIPunch areaPunch;
 
+    [Header("Side bar (optional)")]
+    [SerializeField] private Button centerButton;
+    [SerializeField] private Button zoomInButton;
+    [SerializeField] private Button zoomOutButton;
+    [SerializeField] private Button worldMapButton;
+
     [Header("Timing (seconds)")]
     [Tooltip("How often it checks which area the player is in.")]
     [SerializeField, Min(0.05f)] private float areaCheckInterval = 0.5f;
@@ -40,6 +48,10 @@ public class MinimapPanel : MonoBehaviour
     {
         SceneManager.sceneLoaded += HandleSceneLoaded;
         if (view != null) view.Clicked += OpenWorldMap;
+        Listen(centerButton, Recenter);
+        Listen(zoomInButton, ZoomIn);
+        Listen(zoomOutButton, ZoomOut);
+        Listen(worldMapButton, OpenWorldMap);
         Refresh();
     }
 
@@ -47,6 +59,35 @@ public class MinimapPanel : MonoBehaviour
     {
         SceneManager.sceneLoaded -= HandleSceneLoaded;
         if (view != null) view.Clicked -= OpenWorldMap;
+        StopListening(centerButton, Recenter);
+        StopListening(zoomInButton, ZoomIn);
+        StopListening(zoomOutButton, ZoomOut);
+        StopListening(worldMapButton, OpenWorldMap);
+    }
+
+    private void Listen(Button button, UnityAction action)
+    {
+        if (button != null) button.onClick.AddListener(action);
+    }
+
+    private void StopListening(Button button, UnityAction action)
+    {
+        if (button != null) button.onClick.RemoveListener(action);
+    }
+
+    private void Recenter()
+    {
+        if (view != null) view.Recenter();
+    }
+
+    private void ZoomIn()
+    {
+        if (view != null) view.ZoomBySteps(1f);
+    }
+
+    private void ZoomOut()
+    {
+        if (view != null) view.ZoomBySteps(-1f);
     }
 
     private void Update()

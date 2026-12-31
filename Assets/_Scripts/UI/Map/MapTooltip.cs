@@ -52,6 +52,14 @@ public class MapTooltip : ThemedElement
         card.gameObject.SetActive(false);
     }
 
+    /// <summary>Re-reads a marker whose text changed while shown, such as an event's time left.</summary>
+    public void Refresh(MapMarkerIcon marker)
+    {
+        if (current != marker || card == null || !card.gameObject.activeSelf) return;
+        Fill(marker);
+        LayoutRebuilder.ForceRebuildLayoutImmediate(card);
+    }
+
     private void Fill(MapMarkerIcon marker)
     {
         MapIconEntry entry = marker.Entry;

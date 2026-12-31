@@ -260,6 +260,7 @@ public class MapBaker
                 records.Add(marker.ToRecord());
             }
         }
+        new NPCMarkerCollector().Collect(scene, records);
         if (renamed > 0)
         {
             EditorSceneManager.MarkSceneDirty(scene);
@@ -281,7 +282,7 @@ public class MapBaker
     {
         if (markers.Count == 0)
         {
-            report.AppendLine("No map markers in the scene yet. Add MapMarker to statues, NPCs and so on, or import the old area names.");
+            report.AppendLine("No map markers in the scene yet. Add MapMarker to statues, landmarks and so on (NPC vendors are found from the NPC spawners).");
             return;
         }
         StringBuilder counts = new StringBuilder();

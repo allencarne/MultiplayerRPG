@@ -13,9 +13,13 @@ public class SceneMap : MonoBehaviour
 
     private readonly List<MapMarkerRecord> liveMarkers = new List<MapMarkerRecord>();
     private readonly Dictionary<string, IMapMarkerState> states = new Dictionary<string, IMapMarkerState>();
+    private readonly List<MapEventBoard> eventBoards = new List<MapEventBoard>();
     private bool hasCollected;
 
     public MapDefinition Definition => definition;
+
+    /// <summary>The scene's totem spawners' event lists: what's running anywhere on the map, for everyone.</summary>
+    public IReadOnlyList<MapEventBoard> EventBoards => eventBoards;
 
     /// <summary>The scene's markers as they are now; the baked ones if the scene's haven't been gathered.</summary>
     public IReadOnlyList<MapMarkerRecord> Markers => hasCollected ? liveMarkers : definition.Markers;
@@ -60,7 +64,9 @@ public class SceneMap : MonoBehaviour
                 }
                 states.Add(marker.Id, state);
             }
+            eventBoards.AddRange(root.GetComponentsInChildren<MapEventBoard>(true));
         }
+        new NPCMarkerCollector().Collect(gameObject.scene, liveMarkers);
         hasCollected = true;
     }
 
