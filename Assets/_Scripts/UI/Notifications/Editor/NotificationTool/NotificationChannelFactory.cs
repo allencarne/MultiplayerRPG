@@ -10,7 +10,7 @@ public class NotificationChannelFactory
     private const string ParentFolder = "Assets/ScriptableObjects/UI";
     private const string FolderName = "Notifications";
     private const string Folder = ParentFolder + "/" + FolderName;
-    private const float ReminderSeconds = 30f;
+    private const float ReminderSeconds = 10f;
 
     private readonly SerializedFieldWriter writer;
     private readonly List<string> report;
@@ -31,7 +31,7 @@ public class NotificationChannelFactory
         // Attribute points and talents stay until spent; gear upgrades clear once the bags are opened.
         Attributes = GetOrCreate("SO_Notification_Attributes", "{0} attribute point to spend", "{0} attribute points to spend", false, ReminderSeconds);
         Skills = GetOrCreate("SO_Notification_Skills", "New skill or talent ready", "{0} skills and talents ready", false, ReminderSeconds);
-        Inventory = GetOrCreate("SO_Notification_Inventory", "Gear upgrade in your bags", "{0} gear upgrades in your bags", true, 0f);
+        Inventory = GetOrCreate("SO_Notification_Inventory", "Gear upgrade in your bags", "{0} gear upgrades in your bags", true, ReminderSeconds);
         AssetDatabase.SaveAssets();
     }
 

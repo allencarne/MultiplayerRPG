@@ -24,7 +24,22 @@ public class NotificationBadge : MonoBehaviour, ITooltipSource
     [Tooltip("Optional. Bounces the badge on news and reminders.")]
     [SerializeField] private UIPunch pipPunch;
     [SerializeField, Min(0f)] private float newsPunchScale = 1.6f;
-    [SerializeField, Min(0f)] private float reminderPunchScale = 0.8f;
+
+    [Header("Placement")]
+    [Tooltip("Optional. Kept on this button's top-right corner. Lets the badge live in a layer over the whole " +
+             "menu bar, so the next button along can't draw over it.")]
+    [SerializeField] private RectTransform pipAnchor;
+    [Tooltip("How far in from the button's top-right corner the badge's centre sits.")]
+    [SerializeField, Min(0f)] private float cornerInset = 2f;
+
+    [Header("Reminder")]
+    [SerializeField, Min(0f)] private float reminderPunchScale = 1.4f;
+    [Tooltip("Quick bounces in one reminder; two reads as a wiggle rather than a twitch.")]
+    [SerializeField, Min(1)] private int reminderBounces = 2;
+    [Tooltip("Time between those bounces. Off the punch's own rhythm, so the second doesn't pile onto the first.")]
+    [SerializeField, Min(0.05f)] private float bounceSeconds = 0.28f;
+    [Tooltip("The first bounce flashes this colour, if the UIPunch has a Flash Target.")]
+    [SerializeField] private Color reminderFlashColor = Color.white;
 
     [Header("Menu button")]
     [Tooltip("The button that opens this channel's panel. Empty uses the one on this object.")]
@@ -39,6 +54,8 @@ public class NotificationBadge : MonoBehaviour, ITooltipSource
     private readonly NotificationText text = new NotificationText();
     private ITooltipSource innerSource;
     private float reminderTimer;
+    private int bouncesLeft;
+    private float bounceTimer;
 
     public NotificationChannel Channel => channel;
     public RectTransform Rect => (RectTransform)transform;
@@ -63,6 +80,9 @@ public class NotificationBadge : MonoBehaviour, ITooltipSource
 
     private void OnDisable()
     {
+        // A badge in the menu bar's layer isn't under this button, so it doesn't hide with it on its own.
+        // When the whole HUD turns off the badge is already hidden, and changing it mid-deactivation errors.
+        if (pipAnchor != null && pip != null && pip.activeInHierarchy) pip.SetActive(false);
         if (center == null) return;
         center.Changed -= HandleChanged;
         center.Announced -= HandleAnnounced;
@@ -89,7 +109,7 @@ public class NotificationBadge : MonoBehaviour, ITooltipSource
     private void HandleAnnounced(NotificationChannel announced)
     {
         if (announced != channel) return;
-        reminderTimer = 0f;
+        ResetReminder();
         if (pipPunch != null) pipPunch.Play(newsPunchScale);
     }
 
@@ -100,14 +120,35 @@ public class NotificationBadge : MonoBehaviour, ITooltipSource
         if (isShown && label != null) label.text = text.BadgeLabel(center.GetCount(channel), channel.ShowsCount);
         if (isShown) ShowPip();
         else HidePip(isAnimated);
-        reminderTimer = 0f;
+        ResetReminder();
         if (tooltipTrigger != null) tooltipTrigger.Refresh();
+    }
+
+    private void ResetReminder()
+    {
+        reminderTimer = 0f;
+        bouncesLeft = 0;
     }
 
     private void ShowPip()
     {
+        FollowButton();
         if (!pip.activeSelf) pip.SetActive(true); // UIAppear plays its entrance on enable.
         else if (pipAppear != null && pipAppear.IsHiding) pipAppear.Play();
+    }
+
+    // Only moves when the button did, so a still menu bar doesn't rebuild its canvas every frame.
+    private void FollowButton()
+    {
+        if (pipAnchor == null) return;
+        Rect bounds = Rect.rect;
+        Vector3 corner = Rect.TransformPoint(new Vector3(bounds.xMax - cornerInset, bounds.yMax - cornerInset, 0f));
+        if (pipAnchor.position != corner) pipAnchor.position = corner;
+    }
+
+    private void LateUpdate()
+    {
+        if (pip != null && pip.activeSelf) FollowButton();
     }
 
     private void HidePip(bool isAnimated)
@@ -117,14 +158,29 @@ public class NotificationBadge : MonoBehaviour, ITooltipSource
         else pip.SetActive(false);
     }
 
-    // A gentle bounce now and then while something still waits, for channels that ask for one.
+    // A flash and a quick double bounce now and then while something still waits, for channels that ask for one.
     private void Update()
     {
-        if (channel == null || channel.ReminderSeconds <= 0f || pipPunch == null || !pip.activeSelf) return;
-        reminderTimer += Time.unscaledDeltaTime;
+        if (channel == null || pipPunch == null || pip == null || !pip.activeSelf) return;
+        float deltaTime = Time.unscaledDeltaTime;
+        StepBounces(deltaTime);
+        if (channel.ReminderSeconds <= 0f) return;
+        reminderTimer += deltaTime;
         if (reminderTimer < channel.ReminderSeconds) return;
         reminderTimer = 0f;
-        pipPunch.Play(reminderPunchScale);
+        bouncesLeft = reminderBounces;
+        bounceTimer = 0f;
+    }
+
+    private void StepBounces(float deltaTime)
+    {
+        if (bouncesLeft <= 0) return;
+        bounceTimer -= deltaTime;
+        if (bounceTimer > 0f) return;
+        if (bouncesLeft == reminderBounces) pipPunch.Flash(reminderFlashColor, reminderPunchScale);
+        else pipPunch.Play(reminderPunchScale);
+        bouncesLeft--;
+        bounceTimer = bounceSeconds;
     }
 
     public bool FillTooltip(TooltipContent content)

@@ -21,6 +21,7 @@ public class NotificationHudBuilder
     private readonly UIThemeSettings settings;
     private readonly NotificationChannelFactory channels;
     private readonly List<string> report;
+    private readonly NotificationBadgeLayer badgeLayer;
     private UIMotionProfile motion;
 
     public NotificationHudBuilder(UIKitElements kit, SerializedFieldWriter writer, UIThemeSettings settings,
@@ -31,6 +32,7 @@ public class NotificationHudBuilder
         this.settings = settings;
         this.channels = channels;
         this.report = report;
+        badgeLayer = new NotificationBadgeLayer(kit, writer);
     }
 
     public void Run()
@@ -61,8 +63,8 @@ public class NotificationHudBuilder
         }
         if (playerUI.GetComponent<NotificationCenter>() != null)
         {
-            report.Add("Skipped: PlayerUI already has a NotificationCenter, so the notifications are built.");
-            return false;
+            report.Add("PlayerUI already has its notifications, so only the badges were brought up to date.");
+            return new NotificationBadgeUpgrade(kit, writer, badgeLayer, report).Run(playerUI);
         }
 
         NotificationCenter center = playerUI.gameObject.AddComponent<NotificationCenter>();
@@ -128,18 +130,24 @@ public class NotificationHudBuilder
             report.Add($"WARNING: {menuBar.name}/{iconName} wasn't found, so it has no badge.");
             return;
         }
-        GameObject holder = kit.Empty("Notification Badge", icon);
-        kit.Place(holder.transform, Vector2.one, new Vector2(0.5f, 0.5f), new Vector2(-layout.BadgeInset, -layout.BadgeInset), Vector2.zero);
+        RectTransform anchor = badgeLayer.AddAnchor(badgeLayer.GetOrCreate(menuBar), (RectTransform)icon, layout.BadgeInset);
+        GameObject holder = kit.Empty("Notification Badge", anchor);
+        kit.Place(holder.transform, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.zero);
         CanvasGroup group = holder.AddComponent<CanvasGroup>();
         group.blocksRaycasts = false;
         group.interactable = false;
         UIAppear appear = AddAppear(holder, UIEntranceRole.Pop, UISlideFrom.None);
         GameObject pip = BuildPip(holder.transform, layout, out TMP_Text label);
         UIPunch punch = AddPunch(pip);
+        badgeLayer.Tighten(pip.transform, layout.BadgePadding);
         holder.SetActive(false);
 
         NotificationBadge badge = icon.gameObject.AddComponent<NotificationBadge>();
         WireBadge(badge, center, channel, holder, label, appear, punch);
+        SerializedObject placement = new SerializedObject(badge);
+        writer.SetObject(placement, "pipAnchor", anchor);
+        writer.SetFloat(placement, "cornerInset", layout.BadgeInset);
+        placement.ApplyModifiedPropertiesWithoutUndo();
         badges.Add(badge);
     }
 

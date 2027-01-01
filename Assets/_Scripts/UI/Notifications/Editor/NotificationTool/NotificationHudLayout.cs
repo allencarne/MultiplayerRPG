@@ -26,7 +26,7 @@ public class NotificationHudLayout
         HudName = isMobile ? "___HUD_M" : "___HUD";
         MenuBarName = isMobile ? "Menu Bar Mobile" : "Menu Bar";
         BadgeHeight = isMobile ? 13f : 8f;
-        BadgePadding = isMobile ? 3 : 2;
+        BadgePadding = isMobile ? 2 : 1;
         BadgeInset = isMobile ? 4f : 2f;
         BadgeTextKit = isMobile ? UIKitPrefabFactory.TextName : UIKitPrefabFactory.TextSmallName;
         BadgeTextRole = isMobile ? UITextStyleRole.Body : UITextStyleRole.Small;

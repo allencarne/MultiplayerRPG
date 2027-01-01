@@ -10,7 +10,7 @@ public class NotificationToolEditor : Editor
 
     public override void OnInspectorGUI()
     {
-        EditorGUILayout.HelpBox("Commit first. Press the button, then check the badges and callouts in Play Mode (F5 gains enough EXP to level up). Afterwards delete this asset and the NotificationTool folder.", MessageType.Info);
+        EditorGUILayout.HelpBox("Commit first. Press the button, then check the badges and callouts in Play Mode (F5 gains enough EXP to level up). If the notifications are already built, the button only brings the badges up to date. Afterwards delete this asset and the NotificationTool folder.", MessageType.Info);
         if (GUILayout.Button("Build the notifications")) EditorApplication.delayCall += Run;
     }
 
