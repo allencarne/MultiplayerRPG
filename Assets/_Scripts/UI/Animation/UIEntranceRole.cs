@@ -14,5 +14,7 @@ public enum UIEntranceRole
     /// <summary>A small mark or icon: grows from nothing with a little overshoot.</summary>
     Pop,
     /// <summary>Just fades in.</summary>
-    Fade
+    Fade,
+    /// <summary>A line in a feed such as the loot log: slides in at once, fades out slowly when it expires.</summary>
+    Feed
 }

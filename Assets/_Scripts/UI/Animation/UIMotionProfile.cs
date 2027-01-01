@@ -61,6 +61,8 @@ public class UIMotionProfile : ScriptableObject
     [SerializeField] private Entrance row = new Entrance { Duration = 0.3f, HideDuration = 0.18f, SlideDistance = 12f, FromScale = 1f, Fades = true, Overshoots = true, SiblingStagger = 0.04f };
     [SerializeField] private Entrance pop = new Entrance { Duration = 0.25f, FromScale = 0f, Overshoots = true };
     [SerializeField] private Entrance fade = new Entrance { Duration = 0.3f, HideDuration = 0.15f, FromScale = 1f, Fades = true };
+    [Tooltip("Feed lines such as the loot log: no cascade delay, so a new line shows at once, and a slow exit, so expiring lines fade rather than blink out.")]
+    [SerializeField] private Entrance feed = new Entrance { Duration = 0.3f, HideDuration = 0.5f, SlideDistance = 12f, FromScale = 1f, Fades = true, Overshoots = true };
 
     [Header("Cascades (UIStaggerChildren)")]
     [SerializeField] private Cascade slots = new Cascade { StartDelay = 0.1f, Interval = 0.03f, Duration = 0.25f, FromScale = 0f };
@@ -92,6 +94,7 @@ public class UIMotionProfile : ScriptableObject
         UIEntranceRole.Row => row,
         UIEntranceRole.Pop => pop,
         UIEntranceRole.Fade => fade,
+        UIEntranceRole.Feed => feed,
         _ => default,
     };
 
