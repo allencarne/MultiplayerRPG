@@ -95,7 +95,7 @@ Lists: Ideas → Backlog → Bugs (triage) → Next Up → Doing → Testing →
 
 - **Starting a task:** search for a matching card by keyword (`trelloSearch`). If one exists, read it, mention it, and move it to **Doing**. Do not read the whole board: Done holds hundreds of cards and the result is huge. Read one list at a time if needed.
 - **Finishing a task:** post one comment, add or update the Testing checklist (below), then move the card to **Testing**. Never move a card to **Done**: the developer does that after testing in Multiplayer Play Mode.
-- **Bugs found along the way** that are out of scope: create a card in **Bugs** using the Bug template's sections, with a type, priority, and area label. Do not fix them unasked.
+- **Bugs found along the way** that are out of scope: create a card in **Bugs** using the Bug template's sections, with labels as below. Do not fix them unasked.
 
 **Keep it short.** The card is a quick status note, not a report. Details belong in the commit and the chat.
 
@@ -114,9 +114,11 @@ Lists: Ideas → Backlog → Bugs (triage) → Next Up → Doing → Testing →
 - If a card already lists its scope as a checklist (or as a bullet list in the description), tick or strike the items finished in this task rather than restating them in a comment.
 - Do not create checklists for Claude's own internal steps.
 
-**Ask first** before archiving cards, deleting or renaming labels or lists, or changing a card's priority. Do not create cards for small steps of the current task: one card per player-visible feature, bug, or tech-debt item.
+**Ask first** before archiving cards, and before deleting or renaming labels or lists. Do not create cards for small steps of the current task: one card per player-visible feature, bug, or tech-debt item.
 
-Labels: one type (`Bug`, `Feature`, `Tech Debt`), one priority (`P1 – Blocker`, `P2 – Soon`, `P3 – Someday`), and one or two areas (`Combat`, `NPC/AI`, `Items`, `Player`, `World`, `Quest`, `UI`, `Networking`). Add `Exploit / Authority` when the client is trusted too much, `Desync / Late Join` when players can see different states, and `Save Data` when `PlayerSave` is involved. Ideas cards get no priority.
+Labels: one type (`Bug`, `Feature/System`, `Tech Debt/Optimization`) plus any areas that apply (`UI`, `Art/Animation`, `Networking`, `World`, `Audio`). Add `Exploit / Authority` when the client is trusted too much, and `Save` when `PlayerSave` is involved.
+
+Covers: every card has a full cover in the color of its main label, meaning the one the card is mostly about. The connector cannot set covers, so when Claude creates a card, it ends its message with one line naming the card and the cover color to set, for example "Cover: Networking (yellow)".
 
 ## Ask before doing
 
