@@ -15,6 +15,10 @@ public class SkillSlotBuilder
     public const string TextPrefab = "Prefab_UI_Kit_Text";
     public const string SmallTextPrefab = "Prefab_UI_Kit_Text_Small";
     private const string OverlayName = "Slot Overlay";
+    private const string KeyName = "Key";
+    private const string KeyCapName = "Key Cap";
+    private const string GlyphName = "Glyph";
+    private const string QuantityName = "Txt_Quantity";
     private const string BuiltInSprite = "UI/Skin/UISprite.psd";
 
     private readonly UIKitElements elements;
@@ -196,14 +200,42 @@ public class SkillSlotBuilder
 
     private void DecorateDesktopConsumable(Transform slot, ConsumableSlotType type, InputSchemeSource scheme)
     {
-        Image frame = slot.GetComponent<Image>();
-        elements.ThemeImage(slot.gameObject, UIImageRole.Slot, frame != null && frame.raycastTarget);
         BuildKeyLabel(slot, FindAction(type.ToString()), scheme);
+    }
+
+    /// <summary>
+    /// Smaller slot with its own circle frame back (an earlier build gave it the square theme frame), parts
+    /// shrunk to fit. Safe to run again.
+    /// </summary>
+    public void StyleDesktopConsumable(Transform slot)
+    {
+        RestoreCircleFrame(slot);
+        RectTransform rect = (RectTransform)slot;
+        rect.sizeDelta = new Vector2(settings.ConsumablePixels, settings.ConsumablePixels);
+        elements.Record(rect);
+        foreach (Transform child in slot)
+        {
+            if (child.name == KeyName || child.name == QuantityName) continue;
+            elements.Stretch(child, 1f, 1f, 1f, 1f);
+        }
+        StyleKeyLabel(slot);
+    }
+
+    private void RestoreCircleFrame(Transform slot)
+    {
+        if (slot.TryGetComponent(out ThemedImage themed)) Object.DestroyImmediate(themed, true);
+        if (!slot.TryGetComponent(out Image frame)) return;
+        Sprite circle = AssetDatabase.LoadAssetAtPath<Sprite>(settings.ConsumableFrameSprite);
+        if (circle == null) report.Add($"{slot.name}: no sprite at {settings.ConsumableFrameSprite}, so its frame wasn't restored.");
+        else frame.sprite = circle;
+        frame.type = Image.Type.Simple;
+        frame.color = settings.ConsumableFrameColor;
+        elements.Record(frame);
     }
 
     // ---- Key labels ----
 
-    // Key (InputKeyLabel, always on) > Key Cap (hidden when nothing is bound) > Glyph.
+    // Key (InputKeyLabel, always on) > Key Cap (hidden when nothing is bound) > Glyph. StyleKeyLabel sizes it.
     private void BuildKeyLabel(Transform slot, InputActionReference action, InputSchemeSource scheme)
     {
         if (action == null || scheme == null || glyphs == null)
@@ -212,12 +244,10 @@ public class SkillSlotBuilder
             return;
         }
 
-        GameObject key = elements.Empty("Key", slot);
-        elements.Place(key.transform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0.5f), new Vector2(0f, settings.KeyCapLift), settings.KeyCapSize);
+        GameObject key = elements.Empty(KeyName, slot);
         key.transform.SetAsLastSibling();
-        GameObject cap = elements.Empty("Key Cap", key.transform);
-        elements.Stretch(cap.transform, 0f, 0f, 0f, 0f);
-        elements.ThemeImage(cap, UIImageRole.PanelInset, false);
+        GameObject cap = elements.Empty(KeyCapName, key.transform);
+        cap.AddComponent<Image>();
         TMP_Text glyph = CreateGlyph(cap.transform, action);
 
         InputKeyLabel label = key.AddComponent<InputKeyLabel>();
@@ -232,16 +262,61 @@ public class SkillSlotBuilder
 
     private TMP_Text CreateGlyph(Transform cap, InputActionReference action)
     {
-        TMP_Text glyph = elements.Text(SmallTextPrefab, cap, "Glyph", string.Empty, UITextStyleRole.Small, UITextColorRole.Primary,
+        TMP_Text glyph = elements.Text(SmallTextPrefab, cap, GlyphName, string.Empty, UITextStyleRole.Small, UITextColorRole.Primary,
             TextAlignmentOptions.Center);
-        elements.Stretch(glyph, 0f, 0f, 0f, 0f);
-        SetThemedTextFlag(glyph, "applySize", false);
-        glyph.fontSize = settings.GlyphFontSize;
         glyphs.PrepareLabel(glyph);
         // Shows the keyboard key in the Editor; the label follows the real device in play.
         glyph.text = glyphs.Describe(action.action, "Keyboard");
-        elements.Record(glyph);
         return glyph;
+    }
+
+    /// <summary>
+    /// A small square, fully inside the slot's top-left corner, flat black behind a white glyph that
+    /// shrinks to fit. Safe to run again on a label an earlier build made.
+    /// </summary>
+    public void StyleKeyLabel(Transform slot)
+    {
+        Transform key = slot.Find(KeyName);
+        if (key == null) return;
+        float size = settings.KeyLabelPixels;
+        float inset = settings.KeyLabelInset;
+        elements.Place(key, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(inset, -inset), new Vector2(size, size));
+        key.SetAsLastSibling();
+
+        Transform cap = key.Find(KeyCapName);
+        if (cap == null) return;
+        elements.Stretch(cap, 0f, 0f, 0f, 0f);
+        StyleKeyBackground(cap);
+        Transform glyph = cap.Find(GlyphName);
+        if (glyph != null && glyph.TryGetComponent(out TMP_Text text)) StyleGlyph(text);
+    }
+
+    // Flat colour, no sprite: an earlier build gave it the theme's inset panel, which the theme would keep repainting.
+    private void StyleKeyBackground(Transform cap)
+    {
+        if (cap.TryGetComponent(out ThemedImage themed)) Object.DestroyImmediate(themed, true);
+        if (!cap.TryGetComponent(out Image background)) background = cap.gameObject.AddComponent<Image>();
+        background.sprite = null;
+        background.type = Image.Type.Simple;
+        background.color = settings.KeyLabelBackground;
+        background.raycastTarget = false;
+        elements.Record(background);
+    }
+
+    // Auto-size shrinks the whole glyph evenly, so a key sprite keeps its shape instead of squashing.
+    private void StyleGlyph(TMP_Text glyph)
+    {
+        elements.Stretch(glyph, 0f, 0f, 0f, 0f);
+        SetThemedTextFlag(glyph, "applySize", false);
+        SetThemedTextFlag(glyph, "applyColor", false);
+        glyph.color = Color.white;
+        glyph.margin = Vector4.zero;
+        glyph.alignment = TextAlignmentOptions.Center;
+        glyph.enableAutoSizing = true;
+        glyph.fontSizeMin = 1f;
+        glyph.fontSizeMax = settings.GlyphMaxFontSize;
+        glyph.fontSize = settings.GlyphMaxFontSize;
+        elements.Record(glyph);
     }
 
     // ---- Helpers ----

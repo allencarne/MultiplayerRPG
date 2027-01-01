@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
+using Object = UnityEngine.Object;
 
 /// <summary>
 /// Part of the one-time Skill Bar Tool: finds both skill bars in the loaded Prefab_Player, has each slot
@@ -18,13 +20,15 @@ public class SkillBarBuilder
     private readonly SkillSlotBuilder slots;
     private readonly SerializedFieldWriter writer;
     private readonly Color? boostedColor;
+    private readonly float spacing;
     private readonly List<string> report;
 
-    public SkillBarBuilder(SkillSlotBuilder slots, SerializedFieldWriter writer, Color? boostedColor, List<string> report)
+    public SkillBarBuilder(SkillSlotBuilder slots, SerializedFieldWriter writer, Color? boostedColor, float spacing, List<string> report)
     {
         this.slots = slots;
         this.writer = writer;
         this.boostedColor = boostedColor;
+        this.spacing = spacing;
         this.report = report;
     }
 
@@ -70,7 +74,32 @@ public class SkillBarBuilder
         Transform legacy = GetLegacy(bar);
         List<SkillSlotView> skillViews = BuildSkillSlots(bar, isDesktop, scheme, legacy);
         List<ConsumableSlotView> consumableViews = BuildConsumableSlots(bar, isDesktop, scheme);
+        if (isDesktop) StyleDesktopBar(bar, skillViews, consumableViews);
         Wire(barUi, playerRoot, scheme, skillViews, consumableViews);
+    }
+
+    // Runs on every Build, so a bar built earlier picks up newer looks too.
+    private void StyleDesktopBar(Transform bar, List<SkillSlotView> skillViews, List<ConsumableSlotView> consumableViews)
+    {
+        UseRowLayout(bar);
+        foreach (SkillSlotView view in skillViews) slots.StyleKeyLabel(view.transform);
+        foreach (ConsumableSlotView view in consumableViews) slots.StyleDesktopConsumable(view.transform);
+        report.Add("Styled the desktop bar: smaller round potion and food, square key labels inside each slot.");
+    }
+
+    // A grid forces every cell to one size; a row lets potion and food be smaller than the skills.
+    private void UseRowLayout(Transform bar)
+    {
+        if (bar.TryGetComponent(out GridLayoutGroup grid)) Object.DestroyImmediate(grid, true);
+        if (!bar.TryGetComponent(out HorizontalLayoutGroup row)) row = bar.gameObject.AddComponent<HorizontalLayoutGroup>();
+        row.spacing = spacing;
+        row.childAlignment = TextAnchor.MiddleCenter;
+        row.childControlWidth = false;
+        row.childControlHeight = false;
+        row.childForceExpandWidth = false;
+        row.childForceExpandHeight = false;
+        row.childScaleWidth = false;
+        row.childScaleHeight = false;
     }
 
     private List<SkillSlotView> BuildSkillSlots(Transform bar, bool isDesktop, InputSchemeSource scheme, Transform legacy)

@@ -43,7 +43,8 @@ public class SkillBarTool : ScriptableObject
         }
         if (!EditorUtility.DisplayDialog(DialogTitle,
             "This edits Prefab_Player: both skill bars get new parts, and the old Black overlays move to a disabled " +
-            "Legacy child. Commit first so you can undo it.", "Build", "Cancel")) return;
+            "Legacy child. On a bar built before, it only restyles the desktop bar. Commit first so you can undo it.",
+            "Build", "Cancel")) return;
 
         List<string> report = new List<string>();
         InputGlyphSet glyphs = LoadOrCreateGlyphSet(report);
@@ -61,7 +62,7 @@ public class SkillBarTool : ScriptableObject
         UIPolishFactory polish = new UIPolishFactory(themeSettings, themeSettings.DefaultTheme, writer);
         SkillSlotBuilder slots = new SkillSlotBuilder(elements, polish, writer, glyphs, LoadActions(), settings, report);
         Color? boosted = richTextTheme != null ? richTextTheme.Recharge : (Color?)null;
-        SkillBarBuilder bars = new SkillBarBuilder(slots, writer, boosted, report);
+        SkillBarBuilder bars = new SkillBarBuilder(slots, writer, boosted, settings.SlotSpacing, report);
 
         string path = AssetDatabase.GetAssetPath(playerPrefab);
         GameObject root = PrefabUtility.LoadPrefabContents(path);
