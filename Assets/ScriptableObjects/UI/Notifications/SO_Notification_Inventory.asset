@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e55b09fba7b7b904eb6786d1c18b5719, type: 3}
+  m_Name: SO_Notification_Inventory
+  m_EditorClassIdentifier: Assembly-CSharp::NotificationChannel
+  singularMessage: Gear upgrade in your bags
+  pluralMessage: '{0} gear upgrades in your bags'
+  showsCount: 1
+  clearsWhenViewed: 1
+  announces: 1
+  reminderSeconds: 0
+  sound: {fileID: 0}

@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e55b09fba7b7b904eb6786d1c18b5719, type: 3}
+  m_Name: SO_Notification_Skills
+  m_EditorClassIdentifier: Assembly-CSharp::NotificationChannel
+  singularMessage: New skill or talent ready
+  pluralMessage: '{0} skills and talents ready'
+  showsCount: 1
+  clearsWhenViewed: 0
+  announces: 1
+  reminderSeconds: 30
+  sound: {fileID: 0}
