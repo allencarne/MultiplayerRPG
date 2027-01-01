@@ -53,7 +53,7 @@ public class PlayerInputHandler : MonoBehaviour
 
     [HideInInspector] public Camera cameraInstance;
     public event UnityAction<Vector2> ZoomPerformed;
-    private List<RaycastResult> raycastResults = new List<RaycastResult>();
+    private readonly UIPointerBlocker uiBlocker = new UIPointerBlocker();
 
     public Vector2 MobileAimInput { get; private set; }
     public bool IsMobileAiming { get; private set; }
@@ -114,7 +114,7 @@ public class PlayerInputHandler : MonoBehaviour
 
     public void OnBasicAbility(InputAction.CallbackContext context)
     {
-        if (IsPointerOverBlockingUI())
+        if (IsClickOnBlockingUI(context))
         {
             BasicAbilityInput = false;
             return;
@@ -132,7 +132,7 @@ public class PlayerInputHandler : MonoBehaviour
     {
         if (context.started)
         {
-            if (IsPointerOverBlockingUI())
+            if (IsClickOnBlockingUI(context))
             {
                 IsOffensiveHeld = false;
                 IsOffensiveReleased = false;
@@ -144,7 +144,7 @@ public class PlayerInputHandler : MonoBehaviour
         }
         else if (context.canceled)
         {
-            if (IsPointerOverBlockingUI())
+            if (IsClickOnBlockingUI(context))
             {
                 IsOffensiveHeld = false;
                 IsOffensiveReleased = false;
@@ -440,26 +440,11 @@ public class PlayerInputHandler : MonoBehaviour
         }
     }
 
-    private bool IsPointerOverBlockingUI()
+    // Only a mouse click can land on the UI: a gamepad trigger attacks even if the idle cursor rests on the HUD,
+    // and phones attack through their own on-screen sticks.
+    private bool IsClickOnBlockingUI(InputAction.CallbackContext context)
     {
-        if (EventSystem.current == null)
-            return false;
-
-        PointerEventData eventData = new PointerEventData(EventSystem.current)
-        {
-            position = Mouse.current.position.ReadValue()
-        };
-
-        raycastResults.Clear();
-        EventSystem.current.RaycastAll(eventData, raycastResults);
-
-        foreach (RaycastResult result in raycastResults)
-        {
-            if (result.gameObject.CompareTag("BlockInputUI"))
-                return true;
-        }
-
-        return false;
+        return context.control != null && context.control.device is Mouse mouse && uiBlocker.IsBlocking(mouse.position.ReadValue());
     }
 
     public void CancelOffensiveInput()

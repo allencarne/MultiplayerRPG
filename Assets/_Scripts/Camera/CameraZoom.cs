@@ -1,11 +1,9 @@
 using UnityEngine;
-using System.Collections;
-using System.Collections.Generic;
-using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 
 public class CameraZoom : MonoBehaviour
 {
-    private List<RaycastResult> raycastResults = new List<RaycastResult>();
+    private readonly UIPointerBlocker uiBlocker = new UIPointerBlocker();
     public PlayerInputHandler inputHandler;
     private Camera mainCamera;
 
@@ -33,7 +31,7 @@ public class CameraZoom : MonoBehaviour
 
     private void HandleZoom(Vector2 zoomInput)
     {
-        if (IsPointerOverScrollView()) return;
+        if (IsPointerOverBlockingUI()) return;
 
         // Use the y-axis (vertical scroll) to determine zoom direction
         float zoomDirection = zoomInput.y;
@@ -48,27 +46,9 @@ public class CameraZoom : MonoBehaviour
         }
     }
 
-    private bool IsPointerOverScrollView()
+    // Scrolling over the chat, a list or any other UI scrolls that instead of zooming.
+    private bool IsPointerOverBlockingUI()
     {
-        if (EventSystem.current == null)
-            return false;
-
-        PointerEventData eventData = new PointerEventData(EventSystem.current)
-        {
-            position = Input.mousePosition
-        };
-
-        raycastResults.Clear();
-        EventSystem.current.RaycastAll(eventData, raycastResults);
-
-        foreach (RaycastResult result in raycastResults)
-        {
-            if (result.gameObject.CompareTag("BlockInputUI"))
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return Mouse.current != null && uiBlocker.IsBlocking(Mouse.current.position.ReadValue());
     }
 }
