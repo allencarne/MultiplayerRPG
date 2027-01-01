@@ -61,6 +61,9 @@ public class SkillCooldowns
         return remaining[(int)type] / Math.Max(rechargeRate, MinimumRate);
     }
 
+    /// <summary>The cooldown's full length in base seconds, as it was started.</summary>
+    public float DurationOf(ActiveSkillData.SkillType type) => duration[(int)type];
+
     /// <summary>How much is left, from 1 (just started) to 0 (ready). Drives the cooldown sweep.</summary>
     public float FractionLeft(ActiveSkillData.SkillType type)
     {

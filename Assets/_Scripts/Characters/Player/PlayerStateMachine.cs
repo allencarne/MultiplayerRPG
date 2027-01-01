@@ -12,8 +12,6 @@ public class PlayerStateMachine : StateMachine
     [HideInInspector] public ActiveSkill CurrentSkill;
     [Tooltip("The player's class and picked skills and talents.")]
     [SerializeField] PlayerSkillLoadout loadout;
-    [Tooltip("Temporary: the old skill bars, told when a cooldown starts. Goes when the bar reads Cooldowns itself.")]
-    public SkillBarUI[] coolDownTracker;
     // One per talent node; null where the talent is locked or not picked. Server only.
     PassiveSkill[] talentPassives = new PassiveSkill[0];
 
@@ -64,25 +62,7 @@ public class PlayerStateMachine : StateMachine
     public override void OnNetworkSpawn()
     {
         if (!IsOwner) return;
-        Cooldowns.Started += TellOldSkillBars;
         SetState(new PlayerSpawnState(this));
-    }
-
-    public override void OnNetworkDespawn()
-    {
-        Cooldowns.Started -= TellOldSkillBars;
-        base.OnNetworkDespawn();
-    }
-
-    // Temporary bridge so the current skill bar keeps showing cooldowns until it reads Cooldowns itself.
-    void TellOldSkillBars(ActiveSkillData.SkillType type)
-    {
-        if (coolDownTracker == null) return;
-        float seconds = Cooldowns.SecondsLeft(type, Stats.TotalCDR);
-        foreach (SkillBarUI bar in coolDownTracker)
-        {
-            if (bar != null && bar.gameObject.activeInHierarchy) bar.SkillCoolDown(type, seconds);
-        }
     }
 
     public void SetState(PlayerState newState)

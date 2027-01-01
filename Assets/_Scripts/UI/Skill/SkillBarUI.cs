@@ -1,347 +1,238 @@
 using System;
-using System.Collections;
-using System.Collections.Generic;
-using TMPro;
 using UnityEngine;
-using UnityEngine.UI;
+using UnityEngine.InputSystem;
 
+/// <summary>
+/// The skill bar: six skill slots and the potion and food slots. Each frame it reads the player's
+/// level, mana, status effects and live cooldowns, works out what every slot should show, and hands
+/// that to the slot views. It holds no timers of its own, so it can't drift from the real cooldowns.
+/// </summary>
+/// <remarks>
+/// Local only: reads values the owning client already has, sends nothing over the network.
+/// </remarks>
 public class SkillBarUI : MonoBehaviour
 {
-    [SerializeField] PlayerStats stats;
-    [SerializeField] Player player;
+    [Header("Player")]
+    [SerializeField] private PlayerStats stats;
+    [Tooltip("Owns the skill cooldowns and status effects the bar shows.")]
+    [SerializeField] private PlayerStateMachine stateMachine;
     [Tooltip("The player's class and equipped skills. The bar follows it.")]
-    [SerializeField] PlayerSkillLoadout loadout;
+    [SerializeField] private PlayerSkillLoadout loadout;
+    [SerializeField] private ConsumableSlots consumableSlots;
+    [Tooltip("Optional. Lets a slot shake when its key is pressed while it can't be used.")]
+    [SerializeField] private InputSchemeSource inputScheme;
 
-    [Header("Potion")]
-    [SerializeField] Image img_Potion_Icon;
-    [SerializeField] Image img_Potion_Background;
-    [SerializeField] Image img_Potion_Quality;
-    [SerializeField] Image img_Potion_Tint;
-    public TextMeshProUGUI txt_Potion_Amount;
-    public TextMeshProUGUI txt_Potion_Cooldown;
+    [Header("Slots")]
+    [SerializeField] private SkillSlotView[] skillViews = new SkillSlotView[0];
+    [SerializeField] private ConsumableSlotView[] consumableViews = new ConsumableSlotView[0];
+    [SerializeField] private SkillSlotStyle style = new SkillSlotStyle();
 
-    [Header("Food")]
-    [SerializeField] Image img_Food_Icon;
-    [SerializeField] Image img_Food_Background;
-    [SerializeField] Image img_Food_Quality;
-    [SerializeField] Image img_Food_Tint;
-    public TextMeshProUGUI txt_Food_Amount;
-    public TextMeshProUGUI txt_Food_Cooldown;
+    private readonly SkillSlotRules rules = new SkillSlotRules();
+    private readonly CooldownTrendRules trendRules = new CooldownTrendRules();
+    private SkillSlotView[] viewByType;
+    private SkillSlotDisplay[] shownDisplay;
+    private InputAction[] pressActions;
+    private Action<InputAction.CallbackContext>[] pressHandlers;
+    private bool isSetUp;
 
-    [Header("Basic")]
-    [SerializeField] Image icon_Basic;
-    [SerializeField] Image icon_Basic_Lock;
-    [SerializeField] Image icon_Basic_Tint;
-    [SerializeField] TextMeshProUGUI text_Basic;
+    private SkillCooldowns Cooldowns => stateMachine != null ? stateMachine.Cooldowns : null;
 
-    [Header("Offensive")]
-    [SerializeField] Image icon_Offensive;
-    [SerializeField] Image icon_Offensive_Lock;
-    [SerializeField] Image icon_Offensive_Tint;
-    [SerializeField] TextMeshProUGUI text_Offensive;
-
-    [Header("Mobility")]
-    [SerializeField] Image icon_Mobility;
-    [SerializeField] Image icon_Mobility_Lock;
-    [SerializeField] Image icon_Mobility_Tint;
-    [SerializeField] TextMeshProUGUI text_Mobility;
-
-    [Header("Defensive")]
-    [SerializeField] Image icon_Defensive;
-    [SerializeField] Image icon_Defensive_Lock;
-    [SerializeField] Image icon_Defensive_Tint;
-    [SerializeField] TextMeshProUGUI text_Defensive;
-
-    [Header("Utility")]
-    [SerializeField] Image icon_Utility;
-    [SerializeField] Image icon_Utility_Lock;
-    [SerializeField] Image icon_Utility_Tint;
-    [SerializeField] TextMeshProUGUI text_Utility;
-
-    [Header("Ultimate")]
-    [SerializeField] Image icon_Ultimate;
-    [SerializeField] Image icon_Ultimate_Lock;
-    [SerializeField] Image icon_Ultimate_Tint;
-    [SerializeField] TextMeshProUGUI text_Ultimate;
-
-    [Header("Tint Colors")]
-    Color cooldownTint = new Color(0.0f, 0.0f, 0.0f, 0.55f);
-    Color manaTint = new Color(0.15f, 0.45f, 1f, 0.55f);
-
-    [Header("Consumables")]
-    [SerializeField] ConsumableSlots consumableSlots;
-
-    class ConsumableBarSlot
+    private void Awake()
     {
-        public Image Icon;
-        public Image Background;
-        public Image Quality;
-        public Image Tint;
-        public TextMeshProUGUI Amount;
-        public TextMeshProUGUI Cooldown;
-        public Coroutine Routine;
+        isSetUp = HasReferences();
+        if (!isSetUp) return;
+        IndexViews();
+        CreatePressHandlers();
     }
-
-    Dictionary<ConsumableSlotType, ConsumableBarSlot> consumableBar;
-
-    class SkillBarSlot
-    {
-        public Image Icon;
-        public Image Lock;
-        public Image Tint;
-        public TextMeshProUGUI Text;
-        public ActiveSkillData.SkillType Type;
-        public Coroutine CooldownRoutine;
-    }
-
-    Dictionary<ActiveSkillData.SkillType, SkillBarSlot> slots;
 
     private void OnEnable()
     {
-        stats.PlayerLevel.OnValueChanged += OnLevelChanged;
-        stats.net_CurrentMana.OnValueChanged += OnManaChanged;
-
-        consumableSlots.OnSlotsChanged.AddListener(RefreshConsumables);
-        consumableSlots.OnConsumed += OnConsumableUsed;
-        if (loadout != null) loadout.LoadoutChanged += RefreshSkills;
-
-        RefreshConsumables();
-        RefreshSkills();
-
-        // If a cooldown is still running from before this was enabled, pick it back up
-        foreach (ConsumableSlotType type in consumableBar.Keys)
-        {
-            if (consumableSlots.CooldownRemaining(type) > 0f) StartConsumableCooldown(type);
-        }
+        if (!isSetUp) return;
+        Cooldowns.Started += HandleCooldownStarted;
+        Cooldowns.Finished += HandleCooldownFinished;
+        consumableSlots.OnSlotsChanged.AddListener(ShowConsumables);
+        consumableSlots.OnConsumed += HandleConsumed;
+        if (inputScheme != null) inputScheme.Changed += SubscribePresses;
+        SubscribePresses();
+        ShowConsumables();
     }
 
     private void OnDisable()
     {
-        stats.PlayerLevel.OnValueChanged -= OnLevelChanged;
-        stats.net_CurrentMana.OnValueChanged -= OnManaChanged;
-
-        consumableSlots.OnSlotsChanged.RemoveListener(RefreshConsumables);
-        consumableSlots.OnConsumed -= OnConsumableUsed;
-        if (loadout != null) loadout.LoadoutChanged -= RefreshSkills;
-
-        // Unity stops coroutines on disable, so clear the stale handles
-        foreach (ConsumableBarSlot bar in consumableBar.Values) bar.Routine = null;
+        if (!isSetUp) return;
+        Cooldowns.Started -= HandleCooldownStarted;
+        Cooldowns.Finished -= HandleCooldownFinished;
+        consumableSlots.OnSlotsChanged.RemoveListener(ShowConsumables);
+        consumableSlots.OnConsumed -= HandleConsumed;
+        if (inputScheme != null) inputScheme.Changed -= SubscribePresses;
+        UnsubscribePresses();
     }
 
-    private void Awake()
+    // LateUpdate, so the bar shows this frame's cooldown tick and any skill cast this frame.
+    private void LateUpdate()
     {
-        consumableBar = new Dictionary<ConsumableSlotType, ConsumableBarSlot>
+        if (!isSetUp) return;
+        RenderSkills();
+        RenderConsumableCooldowns();
+    }
+
+    private bool HasReferences()
+    {
+        if (stats != null && stateMachine != null && loadout != null && consumableSlots != null) return true;
+        Debug.LogError($"{name}: SkillBarUI needs its PlayerStats, PlayerStateMachine, PlayerSkillLoadout and ConsumableSlots.", this);
+        return false;
+    }
+
+    private void IndexViews()
+    {
+        int count = Enum.GetValues(typeof(ActiveSkillData.SkillType)).Length;
+        viewByType = new SkillSlotView[count];
+        shownDisplay = new SkillSlotDisplay[skillViews.Length];
+        foreach (SkillSlotView view in skillViews)
         {
-            [ConsumableSlotType.Potion] = new ConsumableBarSlot { Icon = img_Potion_Icon, Background = img_Potion_Background, Quality = img_Potion_Quality, Tint = img_Potion_Tint, Amount = txt_Potion_Amount, Cooldown = txt_Potion_Cooldown },
-            [ConsumableSlotType.Food] = new ConsumableBarSlot { Icon = img_Food_Icon, Background = img_Food_Background, Quality = img_Food_Quality, Tint = img_Food_Tint, Amount = txt_Food_Amount, Cooldown = txt_Food_Cooldown },
-        };
-
-        slots = new Dictionary<ActiveSkillData.SkillType, SkillBarSlot>
+            if (view == null) continue;
+            viewByType[(int)view.SlotType] = view;
+            view.Setup(style);
+        }
+        foreach (ConsumableSlotView view in consumableViews)
         {
-            [ActiveSkillData.SkillType.Basic] = new SkillBarSlot { Icon = icon_Basic, Lock = icon_Basic_Lock, Tint = icon_Basic_Tint, Text = text_Basic, Type = ActiveSkillData.SkillType.Basic },
-            [ActiveSkillData.SkillType.Offensive] = new SkillBarSlot { Icon = icon_Offensive, Lock = icon_Offensive_Lock, Tint = icon_Offensive_Tint, Text = text_Offensive, Type = ActiveSkillData.SkillType.Offensive },
-            [ActiveSkillData.SkillType.Mobility] = new SkillBarSlot { Icon = icon_Mobility, Lock = icon_Mobility_Lock, Tint = icon_Mobility_Tint, Text = text_Mobility, Type = ActiveSkillData.SkillType.Mobility },
-            [ActiveSkillData.SkillType.Defensive] = new SkillBarSlot { Icon = icon_Defensive, Lock = icon_Defensive_Lock, Tint = icon_Defensive_Tint, Text = text_Defensive, Type = ActiveSkillData.SkillType.Defensive },
-            [ActiveSkillData.SkillType.Utility] = new SkillBarSlot { Icon = icon_Utility, Lock = icon_Utility_Lock, Tint = icon_Utility_Tint, Text = text_Utility, Type = ActiveSkillData.SkillType.Utility },
-            [ActiveSkillData.SkillType.Ultimate] = new SkillBarSlot { Icon = icon_Ultimate, Lock = icon_Ultimate_Lock, Tint = icon_Ultimate_Tint, Text = text_Ultimate, Type = ActiveSkillData.SkillType.Ultimate },
-        };
-
-        if (loadout == null) Debug.LogError($"{name}: SkillBarUI has no PlayerSkillLoadout, so it can't show skills.", this);
-    }
-
-    void RefreshSkills()
-    {
-        RefreshIcons();
-        RefreshLocks();
-        RefreshTints();
-    }
-
-    ActiveSkillData GetSkill(SkillBarSlot slot) => loadout != null ? loadout.GetEquippedSkill(slot.Type) : null;
-
-    int GetUnlockLevel(SkillBarSlot slot)
-    {
-        if (loadout == null || loadout.CurrentClass == null) return int.MaxValue;
-        return loadout.CurrentClass.Layout.GetFirstSkillUnlockLevel((int)slot.Type);
-    }
-
-    public void RefreshIcons()
-    {
-        if (slots == null) return;
-
-        foreach (SkillBarSlot slot in slots.Values)
-        {
-            ActiveSkillData data = GetSkill(slot);
-            if (data == null || data.Icon == null) continue;
-            slot.Icon.sprite = data.Icon;
-            slot.Icon.color = Color.white;
+            if (view != null) view.Setup(style);
         }
     }
 
-    void RefreshLocks()
+    // ---- Skills ----
+
+    private void RenderSkills()
     {
-        foreach (SkillBarSlot slot in slots.Values)
+        float rate = stats.TotalCDR;
+        CooldownTrend trend = trendRules.Compare(rate, stats.GetTotalFrom(StatType.Recharge, ModSource.Equipment));
+        for (int i = 0; i < skillViews.Length; i++)
         {
-            if (slot.Lock == null) continue;
-            slot.Lock.gameObject.SetActive(stats.PlayerLevel.Value < GetUnlockLevel(slot));
+            if (skillViews[i] == null) continue;
+            shownDisplay[i] = BuildDisplay(skillViews[i].SlotType, rate, trend);
+            skillViews[i].Render(shownDisplay[i]);
         }
     }
 
-    public void SkillCoolDown(ActiveSkillData.SkillType type, float coolDown)
+    private SkillSlotDisplay BuildDisplay(ActiveSkillData.SkillType type, float rate, CooldownTrend trend)
     {
-        if (slots == null || !slots.TryGetValue(type, out SkillBarSlot slot)) return;
-
-        if (slot.CooldownRoutine != null) StopCoroutine(slot.CooldownRoutine);
-        slot.CooldownRoutine = StartCoroutine(TrackCooldown(slot, coolDown));
-        UpdateTintForSlot(slot);
+        ActiveSkillData skill = loadout.GetEquippedSkill(type);
+        float secondsLeft = Cooldowns.SecondsLeft(type, rate);
+        int unlockLevel = GetUnlockLevel(type);
+        SkillSlotState state = rules.Evaluate(BuildFacts(type, skill, unlockLevel, secondsLeft));
+        bool showsCooldown = rules.ShowsCooldown(state, secondsLeft) && !IsShortCooldown(type);
+        return new SkillSlotDisplay(state, skill != null ? skill.Icon : null, showsCooldown, secondsLeft,
+            Cooldowns.FractionLeft(type), trend, unlockLevel);
     }
 
-    IEnumerator TrackCooldown(SkillBarSlot slot, float coolDown)
+    private SkillSlotFacts BuildFacts(ActiveSkillData.SkillType type, ActiveSkillData skill, int unlockLevel, float secondsLeft)
     {
-        if (slot.Tint != null)
-        {
-            slot.Tint.enabled = true;
-            slot.Tint.color = cooldownTint;
-        }
-
-        float timeRemaining = coolDown;
-        while (timeRemaining > 0f)
-        {
-            if (slot.Text != null) slot.Text.text = timeRemaining.ToString("F1");
-            yield return null;
-            timeRemaining -= Time.deltaTime;
-        }
-
-        if (slot.Text != null) slot.Text.text = "";
-        slot.CooldownRoutine = null;
-
-        // cooldown finished — re-evaluate tint (may become mana tint if mana still insufficient)
-        UpdateTintForSlot(slot);
+        StatusEffectController effects = stateMachine.StatusEffects;
+        bool canCast = effects == null || effects.CanCast;
+        bool canAttack = effects == null || effects.CanAttack;
+        return new SkillSlotFacts(skill != null, stats.PlayerLevel.Value, unlockLevel, type == ActiveSkillData.SkillType.Basic,
+            stats.isDead, canCast, canAttack, skill != null ? skill.ManaCost : 0f, stats.net_CurrentMana.Value, secondsLeft);
     }
 
-    void RefreshTints()
+    private int GetUnlockLevel(ActiveSkillData.SkillType type)
     {
-        if (slots == null) return;
-        foreach (SkillBarSlot slot in slots.Values)
-        {
-            UpdateTintForSlot(slot);
-        }
+        if (loadout.CurrentClass == null) return int.MaxValue;
+        return loadout.CurrentClass.Layout.GetFirstSkillUnlockLevel((int)type);
     }
 
-    void UpdateTintForSlot(SkillBarSlot slot)
+    // A basic attack's cooldown is its attack speed: a sweep, flash or bounce every swing would only flicker.
+    private bool IsShortCooldown(ActiveSkillData.SkillType type) => Cooldowns.DurationOf(type) < style.HideCooldownsUnderSeconds;
+
+    private void HandleCooldownStarted(ActiveSkillData.SkillType type)
     {
-        if (slot == null || slot.Tint == null) return;
-
-        ActiveSkillData data = GetSkill(slot);
-
-        // No skill equipped (the slot is empty or still locked)
-        if (data == null)
-        {
-            slot.Tint.enabled = false;
-
-            if (slot.Text != null)
-                slot.Text.text = "";
-
-            return;
-        }
-
-        // Check mana
-        float manaCost = data.ManaCost;
-        bool lacksMana = manaCost > 0f && stats.net_CurrentMana.Value < manaCost;
-
-        // Mana takes priority over cooldown color
-        if (lacksMana)
-        {
-            slot.Tint.enabled = true;
-            slot.Tint.color = manaTint;
-            return;
-        }
-
-        // Has enough mana, so show cooldown if active
-        if (slot.CooldownRoutine != null)
-        {
-            slot.Tint.enabled = true;
-            slot.Tint.color = cooldownTint;
-            return;
-        }
-
-        // Skill is available
-        slot.Tint.enabled = false;
-
-        if (slot.Text != null)
-            slot.Text.text = "";
+        SkillSlotView view = viewByType[(int)type];
+        if (view != null && !IsShortCooldown(type)) view.PlayCast();
     }
 
-    void OnLevelChanged(int oldValue, int newValue) => RefreshLocks();
-    void OnManaChanged(float oldValue, float newValue) => RefreshTints();
-
-    void OnConsumableUsed(ConsumableSlotType type, float cooldown) => StartConsumableCooldown(type);
-
-    void RefreshConsumables()
+    private void HandleCooldownFinished(ActiveSkillData.SkillType type)
     {
-        foreach (KeyValuePair<ConsumableSlotType, ConsumableBarSlot> pair in consumableBar)
+        SkillSlotView view = viewByType[(int)type];
+        if (view != null && !IsShortCooldown(type)) view.PlayReady();
+    }
+
+    // ---- Key presses on a slot that can't be used ----
+
+    private void CreatePressHandlers()
+    {
+        pressActions = new InputAction[skillViews.Length];
+        pressHandlers = new Action<InputAction.CallbackContext>[skillViews.Length];
+        for (int i = 0; i < skillViews.Length; i++)
         {
-            ConsumableBarSlot bar = pair.Value;
-            InventorySlotData data = consumableSlots.GetSlot(pair.Key);
-            bool has = data != null && data.item != null;
-
-            bar.Icon.enabled = has;
-            bar.Background.enabled = has;
-            bar.Quality.enabled = has;
-
-            if (has)
-            {
-                bar.Icon.sprite = data.item.Icon;
-                bar.Background.color = data.item.GetRarityColor(data.rarity);
-                bar.Quality.color = data.item.GetQualityColor(data.quality);
-                bar.Amount.text = data.quantity > 1 ? data.quantity.ToString() : "";
-            }
-            else
-            {
-                bar.Icon.sprite = null;
-                bar.Amount.text = "";
-            }
-
-            UpdateConsumableTint(pair.Key, bar);
+            int slot = i;
+            pressHandlers[i] = context => HandlePress(slot);
         }
     }
 
-    void StartConsumableCooldown(ConsumableSlotType type)
+    // Re-run when the scheme changes: PlayerInput may only have cloned its actions after this enabled.
+    private void SubscribePresses()
     {
-        ConsumableBarSlot bar = consumableBar[type];
-
-        if (bar.Routine != null) StopCoroutine(bar.Routine);
-        bar.Routine = StartCoroutine(TrackConsumableCooldown(type, bar));
-    }
-
-    IEnumerator TrackConsumableCooldown(ConsumableSlotType type, ConsumableBarSlot bar)
-    {
-        UpdateConsumableTint(type, bar);
-
-        // Read the remaining time from ConsumableSlots so the two can never drift apart
-        float remaining = consumableSlots.CooldownRemaining(type);
-        while (remaining > 0f)
+        UnsubscribePresses();
+        for (int i = 0; i < skillViews.Length; i++)
         {
-            bar.Cooldown.text = FormatCooldown(remaining);
-            yield return null;
-            remaining = consumableSlots.CooldownRemaining(type);
+            if (skillViews[i] == null || skillViews[i].Action == null) continue;
+            pressActions[i] = inputScheme != null ? inputScheme.Resolve(skillViews[i].Action) : skillViews[i].Action.action;
+            if (pressActions[i] != null) pressActions[i].started += pressHandlers[i];
         }
-
-        bar.Routine = null;
-        UpdateConsumableTint(type, bar);
     }
 
-    void UpdateConsumableTint(ConsumableSlotType type, ConsumableBarSlot bar)
+    private void UnsubscribePresses()
     {
-        bool onCooldown = bar.Routine != null;
-
-        bar.Tint.enabled = onCooldown;
-        if (onCooldown) bar.Tint.color = cooldownTint;
-        else bar.Cooldown.text = "";
+        for (int i = 0; i < pressActions.Length; i++)
+        {
+            if (pressActions[i] != null) pressActions[i].started -= pressHandlers[i];
+            pressActions[i] = null;
+        }
     }
 
-    string FormatCooldown(float seconds)
+    private void HandlePress(int slot)
     {
-        int total = Mathf.CeilToInt(seconds);
-        return total >= 60 ? $"{total / 60}:{total % 60:00}" : total.ToString();
+        if (IsRefused(shownDisplay[slot])) skillViews[slot].PlayRefused();
+    }
+
+    private bool IsRefused(SkillSlotDisplay display)
+    {
+        switch (display.State)
+        {
+            case SkillSlotState.Locked:
+            case SkillSlotState.NoMana:
+            case SkillSlotState.Unavailable:
+                return true;
+            case SkillSlotState.Cooldown:
+                return display.ShowsCooldown;
+            default:
+                return false;
+        }
+    }
+
+    // ---- Consumables ----
+
+    private void ShowConsumables()
+    {
+        foreach (ConsumableSlotView view in consumableViews)
+        {
+            if (view != null) view.ShowItem(consumableSlots.GetSlot(view.SlotType));
+        }
+    }
+
+    private void RenderConsumableCooldowns()
+    {
+        foreach (ConsumableSlotView view in consumableViews)
+        {
+            if (view == null) continue;
+            view.RenderCooldown(consumableSlots.CooldownRemaining(view.SlotType), consumableSlots.GetCooldown(view.SlotType));
+        }
+    }
+
+    private void HandleConsumed(ConsumableSlotType type, float cooldown)
+    {
+        foreach (ConsumableSlotView view in consumableViews)
+        {
+            if (view != null && view.SlotType == type) view.PlayUsed();
+        }
     }
 }
