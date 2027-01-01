@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 81ff695af601b6a46aa21137038a8591, type: 3}
+  m_Name: Setting_Chat_TrackerBackgroundFadeDelay
+  m_EditorClassIdentifier: Assembly-CSharp::SettingDefinition
+  key: Tracker.BackgroundFadeDelay
+  label: Tracker fade delay
+  description: How long the quest tracker's background stays after a change, or after
+    the pointer leaves it.
+  kind: 0
+  minValue: 2
+  maxValue: 30
+  step: 1
+  defaultValue: 5
+  valueFormat: '{0:0}s'
+  defaultOn: 1
+  options: []
+  defaultChoice: 0
+  bindingText: 
+  actionText: Reset

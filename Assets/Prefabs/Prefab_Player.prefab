@@ -14869,6 +14869,7 @@ GameObject:
   - component: {fileID: 1071216791241275007}
   - component: {fileID: 1360640983814564865}
   - component: {fileID: 5893879599480223057}
+  - component: {fileID: 6427145646603568715}
   m_Layer: 5
   m_Name: PlayerUI
   m_TagString: Untagged
@@ -15283,6 +15284,24 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InputSchemeSource
   playerInput: {fileID: 2155053313424514762}
+--- !u!114 &6427145646603568715
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2932000853074254433}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55d5e4d01083dd146a2d489da4c8919f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrackerSettingsBinder
+  store: {fileID: 6326960733027247558}
+  fades:
+  - {fileID: 295793713371486775}
+  - {fileID: 3887806262428149500}
+  backgroundFade: {fileID: 11400000, guid: ce9be1346c8b9164583e2dd9ad749594, type: 2}
+  backgroundFadeDelay: {fileID: 11400000, guid: 0faf44aa7e9baf24ea56f578bd669577, type: 2}
 --- !u!1 &2933632418738675148
 GameObject:
   m_ObjectHideFlags: 0
@@ -42326,6 +42345,17 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 2054926850827632867, guid: 63579cd7248c00948a9ba37dec43cac3, type: 3}
   m_PrefabInstance: {fileID: 2188640363536752961}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &3887806262428149500 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3146854930332059581, guid: 63579cd7248c00948a9ba37dec43cac3, type: 3}
+  m_PrefabInstance: {fileID: 2188640363536752961}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1992de2648cabdb4c9940dbcb97bb412, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ChatIdleFade
 --- !u!1001 &2379291793588962826
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -42818,6 +42848,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 3267639f57da63b40a859f7915e2fa54, type: 3}
+--- !u!114 &295793713371486775 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2669351114337842259, guid: 3267639f57da63b40a859f7915e2fa54, type: 3}
+  m_PrefabInstance: {fileID: 2382877416917528164}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1992de2648cabdb4c9940dbcb97bb412, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ChatIdleFade
 --- !u!224 &3690013967156141417 stripped
 RectTransform:
   m_CorrespondingSourceObject: {fileID: 1307238260773827341, guid: 3267639f57da63b40a859f7915e2fa54, type: 3}

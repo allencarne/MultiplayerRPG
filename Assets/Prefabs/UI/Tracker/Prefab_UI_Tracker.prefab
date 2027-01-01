@@ -109,6 +109,7 @@ GameObject:
   - component: {fileID: 5672338238557260463}
   - component: {fileID: 2952049762468443862}
   - component: {fileID: 4904035761327874006}
+  - component: {fileID: 2669351114337842259}
   m_Layer: 5
   m_Name: Prefab_UI_Tracker
   m_TagString: Untagged
@@ -155,7 +156,7 @@ MonoBehaviour:
     m_Right: 0
     m_Top: 0
     m_Bottom: 0
-  m_ChildAlignment: 0
+  m_ChildAlignment: 2
   m_Spacing: 3
   m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 0
@@ -204,6 +205,26 @@ MonoBehaviour:
   questTemplate: {fileID: 478676751168720392}
   eventColor: {r: 0.91, g: 0.57, b: 0.23, a: 1}
   completeColor: {r: 0.5, g: 0.84, b: 0.5, a: 1}
+  backgroundFade: {fileID: 2669351114337842259}
+--- !u!114 &2669351114337842259
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4734596211042086326}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1992de2648cabdb4c9940dbcb97bb412, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ChatIdleFade
+  background: {fileID: 494497536747262527}
+  moreBackgrounds:
+  - {fileID: 2806976027208961036}
+  controls: []
+  inputFields: []
+  keepAwakeWhileOpen: []
+  canFade: 1
 --- !u!1 &4841890525483146882
 GameObject:
   m_ObjectHideFlags: 0
@@ -257,7 +278,7 @@ MonoBehaviour:
     m_Right: 0
     m_Top: 1
     m_Bottom: 0
-  m_ChildAlignment: 0
+  m_ChildAlignment: 2
   m_Spacing: 4
   m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 0
@@ -375,11 +396,11 @@ RectTransform:
   - {fileID: 942545074085545897}
   m_Father: {fileID: 5909407966497717626}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 1, y: 1}
-  m_AnchorMax: {x: 1, y: 1}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 10, y: 10}
-  m_Pivot: {x: 1, y: 1}
+  m_Pivot: {x: 0, y: 1}
 --- !u!222 &5730416973368683893
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -549,11 +570,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.VerticalLayoutGroup
   m_Padding:
-    m_Left: 5
-    m_Right: 0
+    m_Left: 0
+    m_Right: 5
     m_Top: 0
     m_Bottom: 0
-  m_ChildAlignment: 0
+  m_ChildAlignment: 2
   m_Spacing: 0
   m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 0
@@ -622,7 +643,7 @@ MonoBehaviour:
     m_Right: 0
     m_Top: 0
     m_Bottom: 0
-  m_ChildAlignment: 0
+  m_ChildAlignment: 2
   m_Spacing: 0
   m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 0
@@ -835,7 +856,7 @@ MonoBehaviour:
     m_Right: 0
     m_Top: 1
     m_Bottom: 0
-  m_ChildAlignment: 0
+  m_ChildAlignment: 2
   m_Spacing: 4
   m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 0
@@ -1145,7 +1166,7 @@ MonoBehaviour:
     m_Right: 0
     m_Top: 0
     m_Bottom: 0
-  m_ChildAlignment: 0
+  m_ChildAlignment: 2
   m_Spacing: 1
   m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 0
@@ -1356,6 +1377,26 @@ PrefabInstance:
       propertyPath: m_text
       value: Quests
       objectReference: {fileID: 0}
+    - target: {fileID: 658695911467026832, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
+      propertyPath: m_HorizontalAlignment
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 1114785094739068568, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
+      propertyPath: m_Pivot.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1114785094739068568, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1114785094739068568, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1114785094739068568, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 1811248516149904034, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
@@ -1435,6 +1476,26 @@ PrefabInstance:
     - target: {fileID: 1811248516149904034, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3225228312889811306, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3225228312889811306, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3225228312889811306, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: -3.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4094597684164057883, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 5.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4507616918111278099, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
+      propertyPath: m_HorizontalAlignment
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8144308603968243832, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
       propertyPath: m_Name
@@ -1635,6 +1696,26 @@ PrefabInstance:
       propertyPath: m_text
       value: Events
       objectReference: {fileID: 0}
+    - target: {fileID: 658695911467026832, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
+      propertyPath: m_HorizontalAlignment
+      value: 4
+      objectReference: {fileID: 0}
+    - target: {fileID: 1114785094739068568, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
+      propertyPath: m_Pivot.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1114785094739068568, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1114785094739068568, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 1114785094739068568, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 1811248516149904034, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
       propertyPath: m_Pivot.x
       value: 0.5
@@ -1714,6 +1795,26 @@ PrefabInstance:
     - target: {fileID: 1811248516149904034, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3225228312889811306, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3225228312889811306, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3225228312889811306, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: -3.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4094597684164057883, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
+      propertyPath: m_AnchoredPosition.x
+      value: 5.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 4507616918111278099, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
+      propertyPath: m_HorizontalAlignment
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 8144308603968243832, guid: 4c03fcd4032a3c84e846ec8e3d6e1c0d, type: 3}
       propertyPath: m_Name
@@ -1816,13 +1917,17 @@ PrefabInstance:
       propertyPath: m_VerticalAlignment
       value: 512
       objectReference: {fileID: 0}
+    - target: {fileID: 2015621031882473555, guid: b3ad78af1663dd34c9581f0c9138094d, type: 3}
+      propertyPath: m_HorizontalAlignment
+      value: 4
+      objectReference: {fileID: 0}
     - target: {fileID: 2049016676502909197, guid: b3ad78af1663dd34c9581f0c9138094d, type: 3}
       propertyPath: m_Name
       value: Title
       objectReference: {fileID: 0}
     - target: {fileID: 3030405991094784728, guid: b3ad78af1663dd34c9581f0c9138094d, type: 3}
       propertyPath: m_Pivot.x
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3030405991094784728, guid: b3ad78af1663dd34c9581f0c9138094d, type: 3}
       propertyPath: m_Pivot.y
@@ -2052,6 +2157,10 @@ PrefabInstance:
       propertyPath: m_VerticalAlignment
       value: 512
       objectReference: {fileID: 0}
+    - target: {fileID: 3015318938580975166, guid: 54eddcae8051c81448d7f679b4a35618, type: 3}
+      propertyPath: m_HorizontalAlignment
+      value: 4
+      objectReference: {fileID: 0}
     - target: {fileID: 3337147467581329248, guid: 54eddcae8051c81448d7f679b4a35618, type: 3}
       propertyPath: m_Name
       value: Timer
@@ -2227,6 +2336,17 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 2173079021433640067}
   m_SourcePrefab: {fileID: 100100000, guid: a3e407977134a6f4ca22139caf667df2, type: 3}
+--- !u!114 &2806976027208961036 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7563302143512946356, guid: a3e407977134a6f4ca22139caf667df2, type: 3}
+  m_PrefabInstance: {fileID: 5621159640199457464}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3715506830957591354}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
 --- !u!1 &3715506830957591354 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 9048434445074977154, guid: a3e407977134a6f4ca22139caf667df2, type: 3}
@@ -2249,7 +2369,7 @@ MonoBehaviour:
     m_Right: 4
     m_Top: 2
     m_Bottom: 4
-  m_ChildAlignment: 0
+  m_ChildAlignment: 2
   m_Spacing: 2
   m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 0
@@ -2475,6 +2595,10 @@ PrefabInstance:
       propertyPath: m_VerticalAlignment
       value: 512
       objectReference: {fileID: 0}
+    - target: {fileID: 3015318938580975166, guid: 54eddcae8051c81448d7f679b4a35618, type: 3}
+      propertyPath: m_HorizontalAlignment
+      value: 4
+      objectReference: {fileID: 0}
     - target: {fileID: 3337147467581329248, guid: 54eddcae8051c81448d7f679b4a35618, type: 3}
       propertyPath: m_Name
       value: Objective
@@ -2650,6 +2774,17 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 1492572935988760683}
   m_SourcePrefab: {fileID: 100100000, guid: a3e407977134a6f4ca22139caf667df2, type: 3}
+--- !u!114 &494497536747262527 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7563302143512946356, guid: a3e407977134a6f4ca22139caf667df2, type: 3}
+  m_PrefabInstance: {fileID: 7938423211751535755}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1421042870003967241}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
 --- !u!1 &1421042870003967241 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 9048434445074977154, guid: a3e407977134a6f4ca22139caf667df2, type: 3}
@@ -2672,7 +2807,7 @@ MonoBehaviour:
     m_Right: 4
     m_Top: 2
     m_Bottom: 4
-  m_ChildAlignment: 0
+  m_ChildAlignment: 2
   m_Spacing: 2
   m_ChildForceExpandWidth: 1
   m_ChildForceExpandHeight: 0
@@ -2910,6 +3045,10 @@ PrefabInstance:
       propertyPath: m_VerticalAlignment
       value: 256
       objectReference: {fileID: 0}
+    - target: {fileID: 3015318938580975166, guid: 54eddcae8051c81448d7f679b4a35618, type: 3}
+      propertyPath: m_HorizontalAlignment
+      value: 4
+      objectReference: {fileID: 0}
     - target: {fileID: 3337147467581329248, guid: 54eddcae8051c81448d7f679b4a35618, type: 3}
       propertyPath: m_Name
       value: Line Template
@@ -3001,6 +3140,10 @@ PrefabInstance:
     - target: {fileID: 2015621031882473555, guid: b3ad78af1663dd34c9581f0c9138094d, type: 3}
       propertyPath: m_VerticalAlignment
       value: 512
+      objectReference: {fileID: 0}
+    - target: {fileID: 2015621031882473555, guid: b3ad78af1663dd34c9581f0c9138094d, type: 3}
+      propertyPath: m_HorizontalAlignment
+      value: 4
       objectReference: {fileID: 0}
     - target: {fileID: 2049016676502909197, guid: b3ad78af1663dd34c9581f0c9138094d, type: 3}
       propertyPath: m_Name
