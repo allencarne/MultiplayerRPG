@@ -511,19 +511,25 @@ public class Inventory : MonoBehaviour
         inventoryUI.UpdateUI();
     }
 
-    public bool HasEquipmentUpgrade()
+    public bool HasEquipmentUpgrade() => CountEquipmentUpgrades() > 0;
+
+    /// <summary>How many carried items the player could equip as an upgrade, for the Inventory notification.</summary>
+    public int CountEquipmentUpgrades()
     {
+        // Before the bag and equipment exist (early in spawning) there's nothing to compare.
+        if (items == null || Stats == null || equipmentManager == null || equipmentManager.currentEquipment == null) return 0;
+        int count = 0;
         foreach (InventorySlotData slot in items)
         {
-            if (slot?.item is Equipment equip)
-            {
-                if (Stats.PlayerLevel.Value < equip.LevelRequirement) continue;
-
-                Equipment equipped = equipmentManager.currentEquipment[(int)equip.equipmentType]?.item as Equipment;
-                if (equipped == null || equip.LevelRequirement > equipped.LevelRequirement)
-                    return true;
-            }
+            if (slot?.item is Equipment equip && IsUpgrade(equip)) count++;
         }
-        return false;
+        return count;
+    }
+
+    private bool IsUpgrade(Equipment equip)
+    {
+        if (Stats.PlayerLevel.Value < equip.LevelRequirement) return false;
+        Equipment equipped = equipmentManager.currentEquipment[(int)equip.equipmentType]?.item as Equipment;
+        return equipped == null || equip.LevelRequirement > equipped.LevelRequirement;
     }
 }

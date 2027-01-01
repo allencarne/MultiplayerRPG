@@ -1,10 +1,18 @@
 using UnityEngine;
 
+/// <summary>
+/// Reports what's waiting for the player on the Attributes, Skills and Inventory menu buttons:
+/// unspent attribute points, talents to pick or new skills, and gear upgrades in the bags. The
+/// NotificationCenter turns the counts into badges and callouts.
+/// </summary>
+/// <remarks>
+/// The name is from when these were floating HUD buttons; PlayerUI still calls the Handle methods
+/// whenever a panel opens or closes, which is how opening a panel counts as seeing what's in it.
+/// Reads only values this client already has, so it sends nothing over the network.
+/// </remarks>
 public class AttributeSkillButtons : MonoBehaviour
 {
     [Header("Player")]
-    [SerializeField] PlayerUI playerUI;
-    [SerializeField] Player player;
     [SerializeField] PlayerStats stats;
     [SerializeField] SkillPanelUI skillPanel;
     [Tooltip("The player's class and picked skills and talents.")]
@@ -14,22 +22,22 @@ public class AttributeSkillButtons : MonoBehaviour
     [SerializeField] AttributePoints ap;
     [SerializeField] PlayerExperience exp;
 
-    [Header("UI")]
+    [Header("Panels")]
     [SerializeField] GameObject attributeUI;
     [SerializeField] GameObject skillUI;
     [SerializeField] GameObject inventoryUI;
 
-    [Header("Regular")]
-    [SerializeField] GameObject attribute_Button;
-    [SerializeField] GameObject skill_Button;
-    [SerializeField] GameObject inventory_Button;
+    [Header("Notifications")]
+    [SerializeField] NotificationCenter notifications;
+    [SerializeField] NotificationChannel attributeChannel;
+    [SerializeField] NotificationChannel skillChannel;
+    [SerializeField] NotificationChannel inventoryChannel;
 
-    [Header("Mobile")]
-    [SerializeField] GameObject m_attribute_Button;
-    [SerializeField] GameObject m_skill_Button;
-    [SerializeField] GameObject m_inventory_Button;
-
-    bool isMobile;
+    private void Awake()
+    {
+        if (notifications == null || attributeChannel == null || skillChannel == null || inventoryChannel == null)
+            Debug.LogError($"{name}: AttributeSkillButtons is missing its NotificationCenter or a channel, so the menu badges won't show.", this);
+    }
 
     private void OnEnable()
     {
@@ -55,113 +63,52 @@ public class AttributeSkillButtons : MonoBehaviour
         exp.OnLevelUp.RemoveListener(HandleInventory);
     }
 
+    // Catches up on anything already waiting when the player arrives, such as points saved unspent.
     private void Start()
     {
-        if (Application.isMobilePlatform)
-        {
-            isMobile = true;
-        }
+        HandleAttributes();
+        HandleAllSkills();
+        HandleInventory();
     }
 
     void OnLevelChanged(int oldValue, int newValue)
-    {
-        UpdateUI();
-    }
-
-    void OnAPChanged(int oldValue, int newValue)
-    {
-        UpdateUI();
-    }
-
-    void UpdateUI()
     {
         HandleAttributes();
         HandleAllSkills();
     }
 
+    void OnAPChanged(int oldValue, int newValue)
+    {
+        HandleAttributes();
+    }
+
     public void HandleInventory()
     {
-        bool hasUpgrade = inventory.HasEquipmentUpgrade();
-
-        if (isMobile)
-        {
-            m_inventory_Button.SetActive(hasUpgrade && !inventoryUI.activeInHierarchy);
-        }
-        else
-        {
-            inventory_Button.SetActive(hasUpgrade && !inventoryUI.activeInHierarchy);
-        }
+        Report(inventoryChannel, inventory.CountEquipmentUpgrades(), inventoryUI);
     }
 
     public void HandleAttributes()
     {
-        if (stats.AttributePoints.Value == 0)
-        {
-            attribute_Button.SetActive(false);
-            m_attribute_Button.SetActive(false);
-        }
-        else
-        {
-            if (isMobile)
-            {
-                if (!attributeUI.activeInHierarchy) m_attribute_Button.SetActive(true);
-            }
-            else
-            {
-                if (!attributeUI.activeInHierarchy) attribute_Button.SetActive(true);
-            }
-        }
+        Report(attributeChannel, stats.AttributePoints.Value, attributeUI);
     }
 
-    // Shows the Skill button while there's a talent to pick or something newly unlocked to look at.
+    // Talents to pick, plus one for newly unlocked skills (the Skills panel tracks which are new).
     public void HandleAllSkills()
     {
-        bool hasSomethingToDo = HasTalentChoicesToMake() || (skillPanel != null && skillPanel.HasNewUnlocks);
-        bool isShown = hasSomethingToDo && !skillUI.activeInHierarchy;
-
-        skill_Button.SetActive(isShown && !isMobile);
-        m_skill_Button.SetActive(isShown && isMobile);
+        int count = CountTalentChoicesToMake() + (skillPanel != null && skillPanel.HasNewUnlocks ? 1 : 0);
+        Report(skillChannel, count, skillUI);
     }
 
-    bool HasTalentChoicesToMake()
+    int CountTalentChoicesToMake()
     {
-        if (loadout == null || loadout.CurrentClass == null) return false;
-        return loadout.Rules.CountTalentChoicesToMake(loadout.CurrentClass.Layout, loadout.Loadout, loadout.Level) > 0;
+        if (loadout == null || loadout.CurrentClass == null) return 0;
+        return loadout.Rules.CountTalentChoicesToMake(loadout.CurrentClass.Layout, loadout.Loadout, loadout.Level);
     }
 
-    public void _AttributeButton()
+    // An open panel means the player is looking at it, so changes there aren't news.
+    void Report(NotificationChannel channel, int count, GameObject panel)
     {
-        playerUI._AttributeUI();
-        attribute_Button.SetActive(false);
-    }
-
-    public void _SkillButton()
-    {
-        playerUI._SkillUI();
-        skill_Button.SetActive(false);
-    }
-
-    public void _InventoryButton()
-    {
-        playerUI._InventoryUI();
-        inventory_Button.SetActive(false);
-    }
-
-    public void _AttributeButton_M()
-    {
-        playerUI._AttributeUI();
-        m_attribute_Button.SetActive(false);
-    }
-
-    public void _SkillButton_M()
-    {
-        playerUI._SkillUI();
-        m_skill_Button.SetActive(false);
-    }
-
-    public void _InventoryButton_M()
-    {
-        playerUI._InventoryUI();
-        m_inventory_Button.SetActive(false);
+        if (notifications == null || channel == null) return;
+        notifications.SetCount(channel, count, panel != null && panel.activeInHierarchy);
     }
 }
