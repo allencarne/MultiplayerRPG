@@ -1,0 +1,529 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cd36b37e0fc3f5d4d83b1a959ff6daed, type: 3}
+  m_Name: SO_InputGlyphSet
+  m_EditorClassIdentifier: Assembly-CSharp::InputGlyphSet
+  spriteAsset: {fileID: 11400000, guid: eb4900cff819cb64ea0b65757c522550, type: 2}
+  tintSprites: 1
+  glyphs:
+  - deviceLayout: Gamepad
+    controlPath: buttonSouth
+    spriteName: xa
+    label: A
+  - deviceLayout: Gamepad
+    controlPath: buttonEast
+    spriteName: xb
+    label: B
+  - deviceLayout: Gamepad
+    controlPath: buttonWest
+    spriteName: xx
+    label: X
+  - deviceLayout: Gamepad
+    controlPath: buttonNorth
+    spriteName: xy
+    label: Y
+  - deviceLayout: Gamepad
+    controlPath: start
+    spriteName: xmenu
+    label: Start
+  - deviceLayout: Gamepad
+    controlPath: select
+    spriteName: xwin
+    label: Select
+  - deviceLayout: Gamepad
+    controlPath: leftShoulder
+    spriteName: lb
+    label: LB
+  - deviceLayout: Gamepad
+    controlPath: rightShoulder
+    spriteName: rb
+    label: RB
+  - deviceLayout: Gamepad
+    controlPath: leftTrigger
+    spriteName: lt
+    label: LT
+  - deviceLayout: Gamepad
+    controlPath: rightTrigger
+    spriteName: rt
+    label: RT
+  - deviceLayout: Gamepad
+    controlPath: leftTriggerButton
+    spriteName: lt
+    label: LT
+  - deviceLayout: Gamepad
+    controlPath: rightTriggerButton
+    spriteName: rt
+    label: RT
+  - deviceLayout: Gamepad
+    controlPath: leftStick
+    spriteName: jl
+    label: Left Stick
+  - deviceLayout: Gamepad
+    controlPath: rightStick
+    spriteName: jr
+    label: Right Stick
+  - deviceLayout: Gamepad
+    controlPath: leftStickPress
+    spriteName: jlclick
+    label: L3
+  - deviceLayout: Gamepad
+    controlPath: rightStickPress
+    spriteName: jrclick
+    label: R3
+  - deviceLayout: Gamepad
+    controlPath: dpad
+    spriteName: dpad
+    label: D-Pad
+  - deviceLayout: Gamepad
+    controlPath: dpad/up
+    spriteName: du
+    label: D-Pad Up
+  - deviceLayout: Gamepad
+    controlPath: dpad/down
+    spriteName: dd
+    label: D-Pad Down
+  - deviceLayout: Gamepad
+    controlPath: dpad/left
+    spriteName: dl
+    label: D-Pad Left
+  - deviceLayout: Gamepad
+    controlPath: dpad/right
+    spriteName: dr
+    label: D-Pad Right
+  - deviceLayout: DualShockGamepad
+    controlPath: buttonSouth
+    spriteName: px
+    label: Cross
+  - deviceLayout: DualShockGamepad
+    controlPath: buttonEast
+    spriteName: po
+    label: Circle
+  - deviceLayout: DualShockGamepad
+    controlPath: buttonWest
+    spriteName: ps
+    label: Square
+  - deviceLayout: DualShockGamepad
+    controlPath: buttonNorth
+    spriteName: pt
+    label: Triangle
+  - deviceLayout: DualShockGamepad
+    controlPath: start
+    spriteName: pmenu
+    label: Options
+  - deviceLayout: DualShockGamepad
+    controlPath: select
+    spriteName: pshare
+    label: Share
+  - deviceLayout: SwitchProControllerHID
+    controlPath: buttonSouth
+    spriteName: nb
+    label: B
+  - deviceLayout: SwitchProControllerHID
+    controlPath: buttonEast
+    spriteName: na
+    label: A
+  - deviceLayout: SwitchProControllerHID
+    controlPath: buttonWest
+    spriteName: ny
+    label: Y
+  - deviceLayout: SwitchProControllerHID
+    controlPath: buttonNorth
+    spriteName: nx
+    label: X
+  - deviceLayout: SwitchProControllerHID
+    controlPath: start
+    spriteName: n+
+    label: Plus
+  - deviceLayout: SwitchProControllerHID
+    controlPath: select
+    spriteName: n-
+    label: Minus
+  - deviceLayout: Mouse
+    controlPath: leftButton
+    spriteName: ml
+    label: Left Click
+  - deviceLayout: Mouse
+    controlPath: rightButton
+    spriteName: mr
+    label: Right Click
+  - deviceLayout: Mouse
+    controlPath: middleButton
+    spriteName: mm
+    label: Middle Click
+  - deviceLayout: Mouse
+    controlPath: forwardButton
+    spriteName: 
+    label: M5
+  - deviceLayout: Mouse
+    controlPath: backButton
+    spriteName: 
+    label: M4
+  - deviceLayout: Mouse
+    controlPath: scroll
+    spriteName: mouse
+    label: Scroll
+  - deviceLayout: Keyboard
+    controlPath: escape
+    spriteName: esc
+    label: Esc
+  - deviceLayout: Keyboard
+    controlPath: enter
+    spriteName: enter
+    label: Enter
+  - deviceLayout: Keyboard
+    controlPath: numpadEnter
+    spriteName: enter
+    label: Enter
+  - deviceLayout: Keyboard
+    controlPath: space
+    spriteName: space
+    label: Space
+  - deviceLayout: Keyboard
+    controlPath: tab
+    spriteName: tab
+    label: Tab
+  - deviceLayout: Keyboard
+    controlPath: backspace
+    spriteName: backspace
+    label: Backspace
+  - deviceLayout: Keyboard
+    controlPath: delete
+    spriteName: del
+    label: Del
+  - deviceLayout: Keyboard
+    controlPath: insert
+    spriteName: ins
+    label: Ins
+  - deviceLayout: Keyboard
+    controlPath: home
+    spriteName: home
+    label: Home
+  - deviceLayout: Keyboard
+    controlPath: end
+    spriteName: end
+    label: End
+  - deviceLayout: Keyboard
+    controlPath: pageUp
+    spriteName: pageup
+    label: PgUp
+  - deviceLayout: Keyboard
+    controlPath: pageDown
+    spriteName: pagedown
+    label: PgDn
+  - deviceLayout: Keyboard
+    controlPath: printScreen
+    spriteName: prtscrn
+    label: PrtSc
+  - deviceLayout: Keyboard
+    controlPath: numLock
+    spriteName: numlock
+    label: Num Lock
+  - deviceLayout: Keyboard
+    controlPath: capsLock
+    spriteName: capslock
+    label: Caps
+  - deviceLayout: Keyboard
+    controlPath: upArrow
+    spriteName: ku
+    label: Up
+  - deviceLayout: Keyboard
+    controlPath: downArrow
+    spriteName: kd
+    label: Down
+  - deviceLayout: Keyboard
+    controlPath: leftArrow
+    spriteName: kl
+    label: Left
+  - deviceLayout: Keyboard
+    controlPath: rightArrow
+    spriteName: kr
+    label: Right
+  - deviceLayout: Keyboard
+    controlPath: shift
+    spriteName: shift
+    label: Shift
+  - deviceLayout: Keyboard
+    controlPath: leftShift
+    spriteName: shift
+    label: Shift
+  - deviceLayout: Keyboard
+    controlPath: rightShift
+    spriteName: shift
+    label: Shift
+  - deviceLayout: Keyboard
+    controlPath: ctrl
+    spriteName: ctrl
+    label: Ctrl
+  - deviceLayout: Keyboard
+    controlPath: leftCtrl
+    spriteName: ctrl
+    label: Ctrl
+  - deviceLayout: Keyboard
+    controlPath: rightCtrl
+    spriteName: ctrl
+    label: Ctrl
+  - deviceLayout: Keyboard
+    controlPath: alt
+    spriteName: alt
+    label: Alt
+  - deviceLayout: Keyboard
+    controlPath: leftAlt
+    spriteName: alt
+    label: Alt
+  - deviceLayout: Keyboard
+    controlPath: rightAlt
+    spriteName: alt
+    label: Alt
+  - deviceLayout: Keyboard
+    controlPath: leftMeta
+    spriteName: win
+    label: Win
+  - deviceLayout: Keyboard
+    controlPath: rightMeta
+    spriteName: win
+    label: Win
+  - deviceLayout: Keyboard
+    controlPath: f1
+    spriteName: f1
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: f2
+    spriteName: f2
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: f3
+    spriteName: f3
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: f4
+    spriteName: f4
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: f5
+    spriteName: f5
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: f6
+    spriteName: f6
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: f7
+    spriteName: f7
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: f8
+    spriteName: f8
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: f9
+    spriteName: f9
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: f10
+    spriteName: f10
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: f11
+    spriteName: f11
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: f12
+    spriteName: f12
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: a
+    spriteName: a
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: b
+    spriteName: b
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: c
+    spriteName: c
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: d
+    spriteName: d
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: e
+    spriteName: e
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: f
+    spriteName: f
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: g
+    spriteName: g
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: h
+    spriteName: h
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: i
+    spriteName: i
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: j
+    spriteName: j
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: k
+    spriteName: k
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: l
+    spriteName: l
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: m
+    spriteName: m
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: n
+    spriteName: n
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: o
+    spriteName: o
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: p
+    spriteName: p
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: q
+    spriteName: q
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: r
+    spriteName: r
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: s
+    spriteName: s
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: t
+    spriteName: t
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: u
+    spriteName: u
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: v
+    spriteName: v
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: w
+    spriteName: w
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: x
+    spriteName: x
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: y
+    spriteName: y
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: z
+    spriteName: z
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: 0
+    spriteName: 0
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: 1
+    spriteName: 1
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: 2
+    spriteName: 2
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: 3
+    spriteName: 3
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: 4
+    spriteName: 4
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: 5
+    spriteName: 5
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: 6
+    spriteName: 6
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: 7
+    spriteName: 7
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: 8
+    spriteName: 8
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: 9
+    spriteName: 9
+    label: 
+  - deviceLayout: Keyboard
+    controlPath: backquote
+    spriteName: ~
+    label: '`'
+  - deviceLayout: Keyboard
+    controlPath: minus
+    spriteName: '-'
+    label: '-'
+  - deviceLayout: Keyboard
+    controlPath: equals
+    spriteName: +
+    label: =
+  - deviceLayout: Keyboard
+    controlPath: leftBracket
+    spriteName: '['
+    label: '['
+  - deviceLayout: Keyboard
+    controlPath: rightBracket
+    spriteName: ']'
+    label: ']'
+  - deviceLayout: Keyboard
+    controlPath: semicolon
+    spriteName: ;
+    label: ;
+  - deviceLayout: Keyboard
+    controlPath: quote
+    spriteName: quote
+    label: ''''
+  - deviceLayout: Keyboard
+    controlPath: backslash
+    spriteName: slash
+    label: \
+  - deviceLayout: Keyboard
+    controlPath: slash
+    spriteName: 
+    label: /
+  - deviceLayout: Keyboard
+    controlPath: comma
+    spriteName: 
+    label: ','
+  - deviceLayout: Keyboard
+    controlPath: period
+    spriteName: 
+    label: .
