@@ -91,11 +91,30 @@ Tasks and bugs live on the "Multiplayer RPG" Trello board (https://trello.com/b/
 
 Lists: Ideas → Backlog → Bugs (triage) → Next Up → Doing → Testing → Done.
 
-- **Starting a task:** search for a matching card by keyword (`trelloSearch`). If one exists, read it and mention it. Do not read the whole board: Done holds hundreds of cards and the result is huge. Read one list at a time if needed.
-- **Finishing a task:** add a short comment to the card saying what changed and what was and was not tested, then move it to **Testing**. Never move a card to **Done**: the developer does that after testing in Multiplayer Play Mode.
+**When to touch the board** (only at these points, never after every step):
+
+- **Starting a task:** search for a matching card by keyword (`trelloSearch`). If one exists, read it, mention it, and move it to **Doing**. Do not read the whole board: Done holds hundreds of cards and the result is huge. Read one list at a time if needed.
+- **Finishing a task:** post one comment, add or update the Testing checklist (below), then move the card to **Testing**. Never move a card to **Done**: the developer does that after testing in Multiplayer Play Mode.
 - **Bugs found along the way** that are out of scope: create a card in **Bugs** using the Bug template's sections, with a type, priority, and area label. Do not fix them unasked.
-- **Ask first** before archiving cards, deleting or renaming labels or lists, or changing a card's priority.
-- Do not create cards for small steps of the current task. One card per player-visible feature, bug, or tech-debt item.
+
+**Keep it short.** The card is a quick status note, not a report. Details belong in the commit and the chat.
+
+- A finishing comment has at most 5 bullets, one line each, using these headings:
+  - **Changed:** what the player or developer will notice, not a file list.
+  - **Tested:** what was actually verified (compiles, EditMode tests, MPPM with 2 clients).
+  - **Not tested / risks:** only if there is something to say.
+- New card descriptions: one or two sentences, or the template's sections filled with short bullets. Leave empty sections out.
+- No code, stack traces, or long file paths on cards. Name one key script if it helps.
+
+**Checklists** are for anything to be ticked off, especially testing:
+
+- On finishing, add a checklist named **Testing** with 3–6 short, observable steps the developer can tick in Multiplayer Play Mode. For example: "Host sees the buff icon", "Client sees the same HP", "Late joiner sees the current state", "Save, reload, value kept".
+- Tick only what Claude actually verified, such as "Compiles, no Console errors" or "EditMode tests pass". Leave anything that needs Play Mode unticked for the developer.
+- If the card already has a Testing checklist, update it instead of adding a second one.
+- If a card already lists its scope as a checklist (or as a bullet list in the description), tick or strike the items finished in this task rather than restating them in a comment.
+- Do not create checklists for Claude's own internal steps.
+
+**Ask first** before archiving cards, deleting or renaming labels or lists, or changing a card's priority. Do not create cards for small steps of the current task: one card per player-visible feature, bug, or tech-debt item.
 
 Labels: one type (`Bug`, `Feature`, `Tech Debt`), one priority (`P1 – Blocker`, `P2 – Soon`, `P3 – Someday`), and one or two areas (`Combat`, `NPC/AI`, `Items`, `Player`, `World`, `Quest`, `UI`, `Networking`). Add `Exploit / Authority` when the client is trusted too much, `Desync / Late Join` when players can see different states, and `Save Data` when `PlayerSave` is involved. Ideas cards get no priority.
 
