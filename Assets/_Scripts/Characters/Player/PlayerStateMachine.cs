@@ -12,6 +12,7 @@ public class PlayerStateMachine : StateMachine
     [HideInInspector] public ActiveSkill CurrentSkill;
     [Tooltip("The player's class and picked skills and talents.")]
     [SerializeField] PlayerSkillLoadout loadout;
+    [Tooltip("Temporary: the old skill bars, told when a cooldown starts. Goes when the bar reads Cooldowns itself.")]
     public SkillBarUI[] coolDownTracker;
     // One per talent node; null where the talent is locked or not picked. Server only.
     PassiveSkill[] talentPassives = new PassiveSkill[0];
@@ -47,20 +48,41 @@ public class PlayerStateMachine : StateMachine
     [HideInInspector] public bool IsRolling = false;
     public bool IsFullySpawned = false;
     public bool IsAttacking = false;
-    public bool CanBasic = true;
-    public bool CanOffensive = true;
-    public bool CanMobility = true;
-    public bool CanDefensive = true;
-    public bool CanUtility = true;
-    public bool CanUltimate = true;
     private string lockedSkillSlot = null;
+
+    /// <summary>Skill cooldowns, counted down live at the current Recharge rate. Owner only.</summary>
+    public SkillCooldowns Cooldowns { get; } = new SkillCooldowns();
+    public bool CanBasic => Cooldowns.IsReady(ActiveSkillData.SkillType.Basic);
+    public bool CanOffensive => Cooldowns.IsReady(ActiveSkillData.SkillType.Offensive);
+    public bool CanMobility => Cooldowns.IsReady(ActiveSkillData.SkillType.Mobility);
+    public bool CanDefensive => Cooldowns.IsReady(ActiveSkillData.SkillType.Defensive);
+    public bool CanUtility => Cooldowns.IsReady(ActiveSkillData.SkillType.Utility);
+    public bool CanUltimate => Cooldowns.IsReady(ActiveSkillData.SkillType.Ultimate);
 
     [HideInInspector] public UnityEvent OnSpawn;
 
     public override void OnNetworkSpawn()
     {
         if (!IsOwner) return;
+        Cooldowns.Started += TellOldSkillBars;
         SetState(new PlayerSpawnState(this));
+    }
+
+    public override void OnNetworkDespawn()
+    {
+        Cooldowns.Started -= TellOldSkillBars;
+        base.OnNetworkDespawn();
+    }
+
+    // Temporary bridge so the current skill bar keeps showing cooldowns until it reads Cooldowns itself.
+    void TellOldSkillBars(ActiveSkillData.SkillType type)
+    {
+        if (coolDownTracker == null) return;
+        float seconds = Cooldowns.SecondsLeft(type, Stats.TotalCDR);
+        foreach (SkillBarUI bar in coolDownTracker)
+        {
+            if (bar != null && bar.gameObject.activeInHierarchy) bar.SkillCoolDown(type, seconds);
+        }
     }
 
     public void SetState(PlayerState newState)
@@ -75,6 +97,8 @@ public class PlayerStateMachine : StateMachine
     private void Update()
     {
         if (!IsSpawned) return;
+        // Read every frame, so alacrity or impede gained mid-cooldown changes the rest of it.
+        if (IsOwner) Cooldowns.Tick(Time.deltaTime, Stats.TotalCDR);
         if (!IsFullySpawned) return;
         if (!HasSkills || player == null) return;
 
@@ -180,12 +204,8 @@ public class PlayerStateMachine : StateMachine
         if (!TryGetEquipped(ActiveSkillData.SkillType.Basic, out ActiveSkillData data, out int index)) return;
         if (!StatusEffects.CanAttack) return;
 
-        if (Input.BasicAbilityInput)
-        {
-            StartAbility(data, index);
-
-            CanBasic = false;
-        }
+        // Starting the skill starts its cooldown (ActiveSkill.StartSkill), which clears CanBasic.
+        if (Input.BasicAbilityInput) StartAbility(data, index);
     }
 
     public void OffensiveAbility()
@@ -213,15 +233,8 @@ public class PlayerStateMachine : StateMachine
         if (IsRolling) return;
         if (!CanOffensive) return;
 
-        if (StartAbility(data, index))
-        {
-            CanOffensive = false;
-            Input.HasBufferedOffensiveInput = false;
-        }
-        else
-        {
-            Input.HasBufferedOffensiveInput = false;
-        }
+        StartAbility(data, index);
+        Input.HasBufferedOffensiveInput = false;
 
         ReleaseLockIfDone("Offensive", Input.IsOffensiveHeld, Input.HasBufferedOffensiveInput);
     }
@@ -251,15 +264,8 @@ public class PlayerStateMachine : StateMachine
         if (IsRolling) return;
         if (!CanMobility) return;
 
-        if (StartAbility(data, index))
-        {
-            CanMobility = false;
-            Input.HasBufferedMobilityInput = false;
-        }
-        else
-        {
-            Input.HasBufferedMobilityInput = false;
-        }
+        StartAbility(data, index);
+        Input.HasBufferedMobilityInput = false;
 
         ReleaseLockIfDone("Mobility", Input.IsMobilityHeld, Input.HasBufferedMobilityInput);
     }
@@ -289,15 +295,8 @@ public class PlayerStateMachine : StateMachine
         if (IsRolling) return;
         if (!CanDefensive) return;
 
-        if (StartAbility(data, index))
-        {
-            CanDefensive = false;
-            Input.HasBufferedDefensiveInput = false;
-        }
-        else
-        {
-            Input.HasBufferedDefensiveInput = false;
-        }
+        StartAbility(data, index);
+        Input.HasBufferedDefensiveInput = false;
 
         ReleaseLockIfDone("Defensive", Input.IsDefensiveHeld, Input.HasBufferedDefensiveInput);
     }
@@ -327,15 +326,8 @@ public class PlayerStateMachine : StateMachine
         if (IsRolling) return;
         if (!CanUtility) return;
 
-        if (StartAbility(data, index))
-        {
-            CanUtility = false;
-            Input.HasBufferedUtilityInput = false;
-        }
-        else
-        {
-            Input.HasBufferedUtilityInput = false;
-        }
+        StartAbility(data, index);
+        Input.HasBufferedUtilityInput = false;
 
         ReleaseLockIfDone("Utility", Input.IsUtilityHeld, Input.HasBufferedUtilityInput);
     }
@@ -365,15 +357,8 @@ public class PlayerStateMachine : StateMachine
         if (IsRolling) return;
         if (!CanUltimate) return;
 
-        if (StartAbility(data, index))
-        {
-            CanUltimate = false;
-            Input.HasBufferedUltimateInput = false;
-        }
-        else
-        {
-            Input.HasBufferedUltimateInput = false;
-        }
+        StartAbility(data, index);
+        Input.HasBufferedUltimateInput = false;
 
         ReleaseLockIfDone("Ultimate", Input.IsUltimateHeld, Input.HasBufferedUltimateInput);
     }

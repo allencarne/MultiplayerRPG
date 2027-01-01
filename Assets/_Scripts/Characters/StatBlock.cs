@@ -82,6 +82,17 @@ public class StatBlock
         return SumModifiers(stat, ModType.Percent, source.Value);
     }
 
+    /// <summary>
+    /// The total counting only one source's modifiers. With Equipment it's the stat as it would be without
+    /// any buffs or debuffs, which the skill bar compares against to tell if alacrity or impede is active.
+    /// </summary>
+    public float GetTotalFrom(StatType stat, ModSource source)
+    {
+        float flat = SumModifiers(stat, ModType.Flat, source);
+        float percent = SumModifiers(stat, ModType.Percent, source);
+        return ComputeTotal(stat, baseValues[(int)stat], flat, percent);
+    }
+
     void Recalculate(StatType stat)
     {
         int i = (int)stat;

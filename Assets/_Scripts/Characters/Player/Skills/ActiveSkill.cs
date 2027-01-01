@@ -89,8 +89,10 @@ public class ActiveSkill
             npc.npc.npcHead.SetHead(snappedDirection);
         }
 
-        // Start Cool Down
-        owner.StartCoroutine(CoolDownn(skillData.skillType, skillData.CoolDown, owner));
+        // Start Cool Down. The player's counts down live at the current Recharge rate (alacrity, impede);
+        // enemies and NPCs keep the rate they had when they cast.
+        if (owner is PlayerStateMachine playerOwner) playerOwner.Cooldowns.Start(skillData.skillType, skillData.CoolDown);
+        else owner.StartCoroutine(CoolDownn(skillData.skillType, skillData.CoolDown, owner));
 
         // Change State
         ChangeState(ActiveSkillData.SkillPhase.Cast, ModifiedCastTime);
@@ -329,33 +331,10 @@ public class ActiveSkill
     {
         float modifiedCooldown = coolDown / owner.Stats.TotalCDR;
 
-        // Player-specific UI update
-        if (owner is PlayerStateMachine p)
-        {
-            foreach (SkillBarUI bar in p.coolDownTracker)
-            {
-                if (bar == null) continue;
-                if (!bar.gameObject.activeInHierarchy) continue;
-                bar.SkillCoolDown(skillData.skillType, modifiedCooldown);
-            }
-        }
-
         yield return new WaitForSeconds(modifiedCooldown);
 
-        // Set cooldown flags on the concrete owner
-        if (owner is PlayerStateMachine playerOwner)
-        {
-            switch (type)
-            {
-                case ActiveSkillData.SkillType.Basic: playerOwner.CanBasic = true; break;
-                case ActiveSkillData.SkillType.Offensive: playerOwner.CanOffensive = true; break;
-                case ActiveSkillData.SkillType.Mobility: playerOwner.CanMobility = true; break;
-                case ActiveSkillData.SkillType.Defensive: playerOwner.CanDefensive = true; break;
-                case ActiveSkillData.SkillType.Utility: playerOwner.CanUtility = true; break;
-                case ActiveSkillData.SkillType.Ultimate: playerOwner.CanUltimate = true; break;
-            }
-        }
-        else if (owner is EnemyStateMachine enemyOwner)
+        // Set cooldown flags on the concrete owner. Players use SkillCooldowns instead.
+        if (owner is EnemyStateMachine enemyOwner)
         {
             switch (type)
             {
@@ -405,7 +384,7 @@ public class ActiveSkill
         if (skillData.ImpactStyle == ActiveSkillData.ImpactAnimationStyle.Long)
             return GetStretchedImpactDuration();
 
-        // Normal and Repeated both use a single beat's worth of time —
+        // Normal and Repeated both use a single beat's worth of time â€”
         // Repeated just plays that beat multiple times instead of once.
         return skillData.ImpactTime;
     }

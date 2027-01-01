@@ -275,6 +275,13 @@ public class CharacterStats : NetworkBehaviour, IDamageable, IHealable, IStatTot
 
     public float GetPercentModifier(StatType type, ModSource? source = null) => statBlock.GetPercent(type, source);
 
+    /// <summary>A stat's total from its base and one source's modifiers, such as gear only (no buffs or debuffs).</summary>
+    public float GetTotalFrom(StatType stat, ModSource source)
+    {
+        statBlock.SetBase(stat, GetBaseValue(stat));
+        return statBlock.GetTotalFrom(stat, source);
+    }
+
     // Base value (no gear or buffs) for any stat. Status effects that scale with a base stat use it,
     // e.g. Might: +10% of base Power per stack.
     public virtual float GetBaseValue(StatType stat)
