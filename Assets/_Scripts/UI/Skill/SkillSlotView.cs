@@ -54,15 +54,25 @@ public class SkillSlotView : MonoBehaviour
     public void Render(SkillSlotDisplay display)
     {
         if (style == null || icon == null) return;
-        bool wasLocked = hasRendered && shownState == SkillSlotState.Locked;
+        bool isUnlockedByLevelUp = IsUnlockedByLevelUp(display);
 
         if (!hasRendered || display.Icon != shownIcon || display.State != shownState) ApplyLook(display);
         if (!hasRendered || display.UnlockLevel != shownUnlockLevel) ApplyLockLabel(display.UnlockLevel);
         ApplyCooldown(display);
 
         hasRendered = true;
-        if (wasLocked && display.State != SkillSlotState.Locked && punch != null) punch.Play(style.UnlockPunchScale);
+        if (isUnlockedByLevelUp && punch != null) punch.Play(style.UnlockPunchScale);
     }
+
+    // Only a level-up past the same unlock level counts. Every slot reads as locked until the class
+    // loads at spawn, and bouncing all of them then would look like a glitch.
+    private bool IsUnlockedByLevelUp(SkillSlotDisplay display)
+    {
+        if (!hasRendered || shownState != SkillSlotState.Locked || display.State == SkillSlotState.Locked) return false;
+        return display.UnlockLevel == shownUnlockLevel && HasRealLevel(shownUnlockLevel);
+    }
+
+    private bool HasRealLevel(int unlockLevel) => unlockLevel > 0 && unlockLevel < int.MaxValue;
 
     /// <summary>The cooldown just ended: flash and bounce so the eye catches it.</summary>
     public void PlayReady()
@@ -112,8 +122,7 @@ public class SkillSlotView : MonoBehaviour
     {
         shownUnlockLevel = unlockLevel;
         if (lockLabel == null) return;
-        bool hasLevel = unlockLevel > 0 && unlockLevel < int.MaxValue;
-        lockLabel.text = hasLevel ? string.Format(style.LockFormat, unlockLevel) : string.Empty;
+        lockLabel.text = HasRealLevel(unlockLevel) ? string.Format(style.LockFormat, unlockLevel) : string.Empty;
     }
 
     private void ApplyCooldown(SkillSlotDisplay display)

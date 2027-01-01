@@ -22,6 +22,7 @@ public class SkillCooldownsTests
         Assert.IsFalse(cooldowns.IsReady(Offensive));
         Assert.AreEqual(6f, cooldowns.SecondsLeft(Offensive, 1f), 0.0001f);
         Assert.AreEqual(0.6f, cooldowns.FractionLeft(Offensive), 0.0001f);
+        Assert.AreEqual(10f, cooldowns.DurationOf(Offensive));
     }
 
     [Test]

@@ -127,9 +127,11 @@ public class SkillBarUI : MonoBehaviour
 
     private SkillSlotFacts BuildFacts(ActiveSkillData.SkillType type, ActiveSkillData skill, int unlockLevel, float secondsLeft)
     {
+        // Every skill needs a weapon, the same check PlayerStateMachine makes before casting.
+        bool hasWeapon = stateMachine.Equipment == null || stateMachine.Equipment.IsWeaponEquipped;
         StatusEffectController effects = stateMachine.StatusEffects;
-        bool canCast = effects == null || effects.CanCast;
-        bool canAttack = effects == null || effects.CanAttack;
+        bool canCast = hasWeapon && (effects == null || effects.CanCast);
+        bool canAttack = hasWeapon && (effects == null || effects.CanAttack);
         return new SkillSlotFacts(skill != null, stats.PlayerLevel.Value, unlockLevel, type == ActiveSkillData.SkillType.Basic,
             stats.isDead, canCast, canAttack, skill != null ? skill.ManaCost : 0f, stats.net_CurrentMana.Value, secondsLeft);
     }
