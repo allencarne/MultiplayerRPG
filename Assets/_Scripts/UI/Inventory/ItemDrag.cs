@@ -18,6 +18,9 @@ public class ItemDrag : MonoBehaviour, IDragHandler, IBeginDragHandler, IEndDrag
     // item on the ground. Those windows keep the item in its bag slot, so a ground drop would really lose it.
     private bool isDropClaimed;
 
+    // Letting go over any HUD or panel keeps the item; only a release over the world drops it.
+    private readonly UIPointerBlocker uiBlocker = new UIPointerBlocker();
+
     private void Awake()
     {
         inventorySlot = GetComponentInParent<InventorySlot>();
@@ -87,10 +90,17 @@ public class ItemDrag : MonoBehaviour, IDragHandler, IBeginDragHandler, IEndDrag
             isDropClaimed = false;
             return;
         }
-        if (eventData.pointerEnter == null || !IsOverBlockedUI(eventData.pointerEnter))
+        if (!IsReleasedOverUI(eventData))
         {
             contextMenu._DropButton();
         }
+    }
+
+    // The item visual is already back in its slot here, so the raycast sees what's under the cursor, not the item.
+    private bool IsReleasedOverUI(PointerEventData eventData)
+    {
+        if (uiBlocker.IsBlocking(eventData.position)) return true;
+        return eventData.pointerEnter != null && IsOverBlockedUI(eventData.pointerEnter);
     }
 
     /// <summary>Called by a drop target that took this item, so the drag doesn't also drop it on the ground.</summary>
