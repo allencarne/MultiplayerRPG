@@ -4,16 +4,16 @@ using UnityEngine;
 
 /// <summary>
 /// ONE-TIME TOOL PART. Creates the two quest tracker settings (fade the background, and after how
-/// long) and adds them to the Settings panel's Chat tab as a Quest Tracker section, right after the
-/// Messages section that holds the chat's own fade settings. Existing assets are kept.
+/// long) and adds them to the Settings panel's Interface tab as a Quest Tracker section, at the end.
+/// Existing assets are kept (the first run made them in the Chat folder; their keys don't depend on it).
 /// </summary>
 public class TrackerFadeSettingsFactory
 {
     private const string SettingsFolder = "Assets/ScriptableObjects/UI/Settings";
     private const string ChatFolder = SettingsFolder + "/Chat";
-    private const string CategoryPath = SettingsFolder + "/Category_Chat.asset";
+    private const string CategoryPath = SettingsFolder + "/Category_Interface.asset";
     private const string SectionTitle = "Quest Tracker";
-    private const string AfterSectionTitle = "Messages";
+    private const string AfterSectionTitle = "Minimap";
 
     private readonly SerializedFieldWriter writer;
     private readonly List<string> report;
@@ -32,7 +32,7 @@ public class TrackerFadeSettingsFactory
         SettingsCategory category = AssetDatabase.LoadAssetAtPath<SettingsCategory>(CategoryPath);
         if (category == null)
         {
-            report.Add("FAILED: " + CategoryPath + " wasn't found, so there's no Chat tab to add the tracker settings to.");
+            report.Add("FAILED: " + CategoryPath + " wasn't found, so there's no Interface tab to add the tracker settings to.");
             return false;
         }
         BackgroundFade = LoadOrCreate("TrackerBackgroundFade", "Tracker.BackgroundFade", "Fade tracker background",
@@ -55,7 +55,7 @@ public class TrackerFadeSettingsFactory
         writer.SetString(fields, "valueFormat", format);
     }
 
-    // Keys start "Tracker.", not "Chat.": the asset sits in the Chat tab, but the value is the tracker's.
+    // Keys start "Tracker.", so the saved value doesn't depend on which folder or tab the asset is in.
     private SettingDefinition LoadOrCreate(string name, string key, string label, string description, SettingKind kind, System.Action<SerializedObject> setValues)
     {
         string path = $"{ChatFolder}/Setting_Chat_{name}.asset";
@@ -89,7 +89,7 @@ public class TrackerFadeSettingsFactory
             string title = sections.GetArrayElementAtIndex(i).FindPropertyRelative("title").stringValue;
             if (title == SectionTitle)
             {
-                report.Add($"Skipped: the Chat tab already has a {SectionTitle} section.");
+                report.Add($"Skipped: the Interface tab already has a {SectionTitle} section.");
                 return;
             }
             if (title == AfterSectionTitle) insertAt = i + 1;
@@ -103,6 +103,6 @@ public class TrackerFadeSettingsFactory
         list.GetArrayElementAtIndex(1).objectReferenceValue = BackgroundFadeDelay;
         fields.ApplyModifiedPropertiesWithoutUndo();
         EditorUtility.SetDirty(category);
-        report.Add($"Added a {SectionTitle} section to the Chat tab, after {AfterSectionTitle}.");
+        report.Add($"Added a {SectionTitle} section to the Interface tab, after {AfterSectionTitle}.");
     }
 }
