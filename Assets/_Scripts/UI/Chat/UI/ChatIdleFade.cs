@@ -6,7 +6,8 @@ using UnityEngine.UI;
 /// <summary>
 /// Fades a chat window's background and controls (tabs, chat box, grip) out when it hasn't been used
 /// for a while, leaving just the lines over the game, and back in when the pointer comes over it,
-/// it's tapped, or the player types. Also sets how see-through the background is.
+/// it's tapped, or the player types. Also sets how see-through the background is. The quest tracker
+/// uses it too, for its section backgrounds, and wakes it when an entry changes.
 /// </summary>
 /// <remarks>
 /// The background is faded through its CanvasRenderer, so it doesn't fight the ThemedImage that sets
@@ -19,6 +20,8 @@ public class ChatIdleFade : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
     private const float SettledDistance = 0.001f;
 
     [SerializeField] private Graphic background;
+    [Tooltip("More backgrounds faded with the first, such as each section of the quest tracker.")]
+    [SerializeField] private Graphic[] moreBackgrounds = new Graphic[0];
     [Tooltip("Faded out with the background while idle.")]
     [SerializeField] private CanvasGroup[] controls = new CanvasGroup[0];
     [Tooltip("Typing in these keeps the window awake.")]
@@ -97,7 +100,12 @@ public class ChatIdleFade : MonoBehaviour, IPointerEnterHandler, IPointerExitHan
 
     private void Apply(float awake)
     {
-        if (background != null) background.canvasRenderer.SetAlpha(opacity * awake);
+        float alpha = opacity * awake;
+        if (background != null) background.canvasRenderer.SetAlpha(alpha);
+        foreach (Graphic extra in moreBackgrounds)
+        {
+            if (extra != null) extra.canvasRenderer.SetAlpha(alpha);
+        }
         foreach (CanvasGroup group in controls)
         {
             if (group != null) group.alpha = awake;

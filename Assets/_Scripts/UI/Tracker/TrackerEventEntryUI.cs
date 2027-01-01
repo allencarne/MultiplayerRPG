@@ -44,6 +44,9 @@ public class TrackerEventEntryUI : MonoBehaviour
     /// <summary>Raised when the event starts, so the tracker can count it.</summary>
     public event Action RunningChanged;
 
+    /// <summary>Raised when the event's progress goes up (a kill or pickup), so the tracker can show its background.</summary>
+    public event Action ProgressMade;
+
     public Totem Totem => totem;
     public bool IsRunning => totem != null && totem.IsEventRunning;
 
@@ -108,6 +111,7 @@ public class TrackerEventEntryUI : MonoBehaviour
     {
         Redraw();
         if (current <= previous || totem == null) return;
+        ProgressMade?.Invoke();
         if (IsComplete())
         {
             if (namePunch != null) namePunch.Flash(completeColor);

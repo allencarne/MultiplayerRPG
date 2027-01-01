@@ -34,12 +34,16 @@ public class TrackerQuestEntryUI : MonoBehaviour, IPointerEnterHandler, IPointer
     private int lineCount;
     private bool isRedraw;
     private bool wasReady;
+    private bool hasChanged;
 
     public event Action<Quest> Clicked;
     public event Action<Quest> UntrackClicked;
 
     public Quest Quest => quest;
     public bool IsLeaving => appear != null && appear.IsHiding;
+
+    /// <summary>True after EndLines if this draw showed something new: a fresh quest, or a line that changed.</summary>
+    public bool HasChanged => hasChanged;
 
     private void Awake()
     {
@@ -89,6 +93,7 @@ public class TrackerQuestEntryUI : MonoBehaviour, IPointerEnterHandler, IPointer
     {
         // Only changes to a quest already on screen are news; a fresh entry has nothing to compare.
         isRedraw = quest == shownQuest;
+        hasChanged = !isRedraw;
         quest = shownQuest;
         if (title != null) title.text = shownTitle;
         if (isRedraw && isReady && !wasReady && titlePunch != null) titlePunch.Flash(readyColor);
@@ -101,7 +106,8 @@ public class TrackerQuestEntryUI : MonoBehaviour, IPointerEnterHandler, IPointer
         int index = lineCount++;
         TMP_Text line = GetLine(index, out bool wasHidden);
         if (line == null) return;
-        bool hasChanged = isRedraw && (wasHidden || line.text != text);
+        bool isLineNew = isRedraw && (wasHidden || line.text != text);
+        if (isLineNew) hasChanged = true;
         line.text = text;
 
         UIPunch punch = linePunches[index];
@@ -111,14 +117,16 @@ public class TrackerQuestEntryUI : MonoBehaviour, IPointerEnterHandler, IPointer
             return;
         }
         punch.SetRestColor(color);
-        if (hasChanged) punch.Flash(flashColor);
+        if (isLineNew) punch.Flash(flashColor);
     }
 
     public void EndLines()
     {
         for (int i = lineCount; i < lines.Count; i++)
         {
-            if (lines[i].gameObject.activeSelf) lines[i].gameObject.SetActive(false);
+            if (!lines[i].gameObject.activeSelf) continue;
+            lines[i].gameObject.SetActive(false);
+            hasChanged = true;
         }
     }
 

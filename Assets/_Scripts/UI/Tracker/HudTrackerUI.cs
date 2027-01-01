@@ -6,6 +6,7 @@ using UnityEngine;
 /// Quests section for the quests they track. Click a section's heading to fold it, a quest's name
 /// to open it in the Journal, or its ✕ to untrack it. One prefab serves both HUDs (the mobile one is
 /// a variant with bigger rows); only the copy on the active HUD runs. Redraws on changes, never per frame.
+/// Each visible change wakes the background fade, so the dark box shows for a while and then fades.
 /// </summary>
 public class HudTrackerUI : ThemedElement
 {
@@ -27,6 +28,8 @@ public class HudTrackerUI : ThemedElement
     [Header("Look")]
     [SerializeField] private Color eventColor = new Color(0.91f, 0.57f, 0.23f);
     [SerializeField] private Color completeColor = new Color(0.5f, 0.84f, 0.5f);
+    [Tooltip("Optional. Fades the sections' backgrounds a while after the tracker last changed; woken here when it does.")]
+    [SerializeField] private ChatIdleFade backgroundFade;
 
     private readonly QuestJournalRules rules = new QuestJournalRules();
     private readonly List<TrackerEventEntryUI> eventEntries = new List<TrackerEventEntryUI>();
@@ -38,6 +41,7 @@ public class HudTrackerUI : ThemedElement
     private Color failColor = new Color(0.9f, 0.3f, 0.3f);
     private Color doneColor = new Color(0.5f, 0.5f, 0.5f);
     private bool isFirstDrawPending;
+    private int shownRunningEvents;
 
     protected override void OnEnable()
     {
@@ -107,6 +111,8 @@ public class HudTrackerUI : ThemedElement
             if (entry.IsRunning) running++;
         }
         if (eventSection != null) eventSection.SetCount(running);
+        if (running != shownRunningEvents) WakeBackground();
+        shownRunningEvents = running;
     }
 
     // Each quest keeps its own entry while it's tracked, so an untracked quest's own row slides away
@@ -116,6 +122,7 @@ public class HudTrackerUI : ThemedElement
         if (!isActiveAndEnabled || isFirstDrawPending || playerQuest == null) return;
         drawnQuests.Clear();
         int lastSibling = -1;
+        bool hasNews = false;
         foreach (QuestProgress progress in playerQuest.activeQuests)
         {
             if (!rules.CanTrack(progress) || tracking == null || !tracking.IsTracked(progress.quest)) continue;
@@ -124,12 +131,17 @@ public class HudTrackerUI : ThemedElement
             drawnQuests.Add(progress.quest);
             lastSibling = KeepInOrder(entry.transform, lastSibling);
             DrawQuest(entry, progress);
+            if (entry.HasChanged) hasNews = true;
         }
         foreach (TrackerQuestEntryUI entry in questEntries)
         {
-            if (entry.gameObject.activeSelf && !drawnQuests.Contains(entry.Quest)) entry.Leave();
+            if (!entry.gameObject.activeSelf || entry.IsLeaving || drawnQuests.Contains(entry.Quest)) continue;
+            entry.Leave();
+            hasNews = true;
         }
         if (questSection != null) questSection.SetCount(drawnQuests.Count);
+        // Only visible changes count: theme redraws and other quests' progress leave the background faded.
+        if (hasNews) WakeBackground();
     }
 
     // Moves an entry only when it's above the previous one, so rows sliding away stay where they were.
@@ -182,6 +194,7 @@ public class HudTrackerUI : ThemedElement
             TrackerEventEntryUI entry = Instantiate(eventTemplate, eventArea);
             entry.SetColors(eventColor, completeColor, failColor, quietColor);
             entry.RunningChanged += CountRunningEvents;
+            entry.ProgressMade += WakeBackground;
             eventEntries.Add(entry);
         }
         return eventEntries[index];
@@ -221,6 +234,11 @@ public class HudTrackerUI : ThemedElement
         entry.UntrackClicked += Untrack;
         questEntries.Add(entry);
         return entry;
+    }
+
+    private void WakeBackground()
+    {
+        if (backgroundFade != null) backgroundFade.Wake();
     }
 
     private string Format(string text) => richText != null ? richText.FormatQuest(text) : text;
