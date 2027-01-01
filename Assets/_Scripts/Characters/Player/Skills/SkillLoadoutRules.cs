@@ -28,8 +28,8 @@ public class SkillLoadoutRules
 
     /// <summary>
     /// Turns saved or out-of-date picks into valid ones for this level: drops picks that don't exist
-    /// or are still locked, equips the first unlocked skill in any empty slot (so the skill bar is
-    /// never empty), and turns on single talents. Talent choices are left for the player to make.
+    /// or are still locked, and equips single skills and single talents once unlocked. Slots and
+    /// nodes with a choice of options are left for the player to pick in the Skill panel.
     /// </summary>
     public SkillLoadout Sanitize(SkillTreeLayout layout, SkillLoadout saved, int level)
     {
@@ -38,7 +38,8 @@ public class SkillLoadoutRules
         for (int slot = 0; slot < layout.SkillSlotCount; slot++)
         {
             int choice = saved != null ? saved.GetSkillChoice(slot) : SkillLoadout.None;
-            if (!IsSkillUnlocked(layout, slot, choice, level)) choice = FindFirstUnlockedSkill(layout, slot, level);
+            if (!IsSkillUnlocked(layout, slot, choice, level)) choice = SkillLoadout.None;
+            if (choice == SkillLoadout.None && IsSingleSkill(layout, slot) && IsSkillUnlocked(layout, slot, 0, level)) choice = 0;
             result.SetSkillChoice(slot, choice);
         }
 
@@ -51,6 +52,8 @@ public class SkillLoadoutRules
         }
         return result;
     }
+
+    public bool IsSingleSkill(SkillTreeLayout layout, int slot) => layout.GetSkillOptionCount(slot) == 1;
 
     public bool IsSingleTalent(SkillTreeLayout layout, int node) => layout.GetTalentOptionCount(node) == 1;
 
@@ -67,6 +70,18 @@ public class SkillLoadoutRules
         {
             if (IsSingleTalent(layout, node) || loadout.GetTalentChoice(node) != SkillLoadout.None) continue;
             if (level >= layout.GetFirstTalentUnlockLevel(node)) count++;
+        }
+        return count;
+    }
+
+    /// <summary>Unlocked skill slots with a choice where nothing is equipped yet. Drives the glow and the HUD button.</summary>
+    public int CountSkillChoicesToMake(SkillTreeLayout layout, SkillLoadout loadout, int level)
+    {
+        int count = 0;
+        for (int slot = 0; slot < layout.SkillSlotCount; slot++)
+        {
+            if (layout.GetSkillOptionCount(slot) < 2 || loadout.GetSkillChoice(slot) != SkillLoadout.None) continue;
+            if (level >= layout.GetFirstSkillUnlockLevel(slot)) count++;
         }
         return count;
     }
@@ -92,15 +107,6 @@ public class SkillLoadoutRules
     }
 
     public bool IsNew(int unlockLevel, int seenLevel, int level) => unlockLevel > seenLevel && unlockLevel <= level;
-
-    private int FindFirstUnlockedSkill(SkillTreeLayout layout, int slot, int level)
-    {
-        for (int option = 0; option < layout.GetSkillOptionCount(slot); option++)
-        {
-            if (IsSkillUnlocked(layout, slot, option, level)) return option;
-        }
-        return SkillLoadout.None;
-    }
 
     private bool CanChoose(int unlockLevel, int level, bool isInCombat, out string reason)
     {

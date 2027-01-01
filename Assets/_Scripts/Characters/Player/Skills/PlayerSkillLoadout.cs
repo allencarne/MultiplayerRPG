@@ -200,8 +200,8 @@ public class PlayerSkillLoadout : NetworkBehaviour
         SetServerLoadout(next);
     }
 
-    // A level-up can unlock a skill slot or a single talent: fill them in. Ignored until the save
-    // arrives, since loading the level also raises this.
+    // A level-up can unlock a single skill or talent: fill them in. Choices wait for the player.
+    // Ignored until the save arrives, since loading the level also raises this.
     private void OnLevelChanged(int oldLevel, int newLevel)
     {
         if (!hasLoadedSave || CurrentClass == null) return;

@@ -28,6 +28,15 @@ public class SkillTreeNodeStatesTests
     }
 
     [Test]
+    public void SkillState_AvailableWhileSlotIsEmpty()
+    {
+        SkillLoadout loadout = new SkillLoadout(new[] { 0, -1 }, new[] { 0, -1 }, 2, 2);
+
+        Assert.AreEqual(SkillNodeState.Available, states.GetSkillState(layout, loadout, 1, 0, 4, 4, true));
+        Assert.AreEqual(SkillNodeState.Locked, states.GetSkillState(layout, loadout, 1, 1, 4, 4, true));
+    }
+
+    [Test]
     public void TalentState_AvailableUntilPickedThenUnequipped()
     {
         SkillLoadout loadout = new SkillLoadout(new[] { 0, 0 }, new[] { 0, -1 }, 2, 2);

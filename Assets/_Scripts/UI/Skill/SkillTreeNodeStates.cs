@@ -12,7 +12,9 @@ public class SkillTreeNodeStates
     {
         if (!isOwnClass) return SkillNodeState.Preview;
         if (!rules.IsSkillUnlocked(layout, slot, option, level)) return SkillNodeState.Locked;
-        if (loadout.GetSkillChoice(slot) == option) return SkillNodeState.Equipped;
+        int choice = loadout.GetSkillChoice(slot);
+        if (choice == option) return SkillNodeState.Equipped;
+        if (choice == SkillLoadout.None) return SkillNodeState.Available;
         return rules.IsNew(layout.GetSkillUnlockLevel(slot, option), seenLevel, level) ? SkillNodeState.New : SkillNodeState.Unequipped;
     }
 

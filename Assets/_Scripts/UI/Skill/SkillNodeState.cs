@@ -3,7 +3,7 @@ public enum SkillNodeState
 {
     /// <summary>Above the player's level.</summary>
     Locked,
-    /// <summary>An unlocked talent choice with nothing picked yet. Glows: the player should pick.</summary>
+    /// <summary>An unlocked skill or talent choice with nothing picked yet. Glows: the player should pick.</summary>
     Available,
     /// <summary>Unlocked since the player last looked, and not equipped. Glows until the panel is closed.</summary>
     New,

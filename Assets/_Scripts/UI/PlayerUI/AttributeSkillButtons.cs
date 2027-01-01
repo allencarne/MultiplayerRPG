@@ -92,17 +92,19 @@ public class AttributeSkillButtons : MonoBehaviour
         Report(attributeChannel, stats.AttributePoints.Value, attributeUI);
     }
 
-    // Talents to pick, plus one for newly unlocked skills (the Skills panel tracks which are new).
+    // Skills and talents to pick, plus one for newly unlocked skills (the Skills panel tracks which are new).
     public void HandleAllSkills()
     {
-        int count = CountTalentChoicesToMake() + (skillPanel != null && skillPanel.HasNewUnlocks ? 1 : 0);
+        int count = CountChoicesToMake() + (skillPanel != null && skillPanel.HasNewUnlocks ? 1 : 0);
         Report(skillChannel, count, skillUI);
     }
 
-    int CountTalentChoicesToMake()
+    int CountChoicesToMake()
     {
         if (loadout == null || loadout.CurrentClass == null) return 0;
-        return loadout.Rules.CountTalentChoicesToMake(loadout.CurrentClass.Layout, loadout.Loadout, loadout.Level);
+        SkillTreeLayout layout = loadout.CurrentClass.Layout;
+        return loadout.Rules.CountSkillChoicesToMake(layout, loadout.Loadout, loadout.Level)
+            + loadout.Rules.CountTalentChoicesToMake(layout, loadout.Loadout, loadout.Level);
     }
 
     // An open panel means the player is looking at it, so changes there aren't news.
