@@ -990,15 +990,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f5925e90c330de94daa1c127eea49827, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LootLog
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   inventory: {fileID: 6762276146836678153}
   equipmentManager: {fileID: 6787697978767703092}
   rowPrefab: {fileID: 2077670232580488616, guid: 2bdab215d2c41e44db1701d81f65ad56, type: 3}
   lineLifetime: 5
   maxLines: 3
   lineSpacing: 24
-  upgradeColor: {r: 0.447, g: 0.835, b: 0.447, a: 1}
-  downgradeColor: {r: 0.431, g: 0.431, b: 0.431, a: 1}
-  sameLevelColor: {r: 0.718, g: 0.718, b: 0.718, a: 1}
 --- !u!1 &327744772667929020
 GameObject:
   m_ObjectHideFlags: 0
@@ -1725,9 +1723,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1c83d322e6202ec4180d765079a7eb4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   imageRectTransform: []
   textObjects: []
-  selectedTextColor: {r: 1, g: 1, b: 1, a: 1}
+  selectedTextRole: 0
 --- !u!114 &7210411690535618817
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3801,8 +3800,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ShowTopMostFoldoutHeaderGroup: 1
   borderImage: {fileID: 3915695176270634388}
-  outOfCombatColor: {r: 1, g: 1, b: 1, a: 1}
-  inCombatColor: {r: 0.35686275, g: 0, b: 0, a: 0.7254902}
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   stats: {fileID: 2477393547595159198}
   combat: {fileID: 9030425613106665501}
   healthBar: {fileID: 2971390234961832005}
@@ -3837,6 +3835,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ShowTopMostFoldoutHeaderGroup: 1
   castBar: {fileID: 3573648353881278789}
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
 --- !u!114 &603070945422152525
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4989,15 +4988,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f5925e90c330de94daa1c127eea49827, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::LootLog
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   inventory: {fileID: 6762276146836678153}
   equipmentManager: {fileID: 6787697978767703092}
   rowPrefab: {fileID: 9088594314906940384, guid: f01d7706c74e7004f810930a659494c6, type: 3}
   lineLifetime: 5
   maxLines: 5
   lineSpacing: 24
-  upgradeColor: {r: 0.447, g: 0.835, b: 0.447, a: 1}
-  downgradeColor: {r: 0.431, g: 0.431, b: 0.431, a: 1}
-  sameLevelColor: {r: 0.718, g: 0.718, b: 0.718, a: 1}
 --- !u!1 &1204475319092910801
 GameObject:
   m_ObjectHideFlags: 0
@@ -8261,7 +8258,7 @@ MonoBehaviour:
   sparkFadeOut: 0.35
   gainPunchScale: 0.6
   levelUpPunchScale: 2.5
-  levelUpFlashColor: {r: 1, g: 0.98, b: 0.9, a: 0.9}
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
 --- !u!1 &1916895987911985474
 GameObject:
   m_ObjectHideFlags: 0
@@ -9771,9 +9768,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1c83d322e6202ec4180d765079a7eb4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   imageRectTransform: []
   textObjects: []
-  selectedTextColor: {r: 1, g: 1, b: 1, a: 1}
+  selectedTextRole: 0
 --- !u!114 &8104446568000935065
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9800,6 +9798,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c614221ec5dcb8e4aa5fa899ffaf19ec, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NotificationBadge
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   center: {fileID: 1360640983814564865}
   channel: {fileID: 11400000, guid: 00f957d0ee3a9954abd08fb767c53e70, type: 2}
   pip: {fileID: 6990232127315541012}
@@ -9812,7 +9811,6 @@ MonoBehaviour:
   reminderPunchScale: 1.4
   reminderBounces: 2
   bounceSeconds: 0.28
-  reminderFlashColor: {r: 1, g: 1, b: 1, a: 1}
   hostButton: {fileID: 6519941972176893701}
   hostIcon: {fileID: 1216954907971167140}
   innerTooltip: {fileID: 0}
@@ -12969,9 +12967,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1c83d322e6202ec4180d765079a7eb4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   imageRectTransform: []
   textObjects: []
-  selectedTextColor: {r: 1, g: 1, b: 1, a: 1}
+  selectedTextRole: 0
 --- !u!114 &8065204687378259384
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15140,7 +15139,7 @@ MonoBehaviour:
   sparkFadeOut: 0.35
   gainPunchScale: 0.6
   levelUpPunchScale: 2.5
-  levelUpFlashColor: {r: 1, g: 0.98, b: 0.9, a: 0.9}
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
 --- !u!1 &2932000853074254433
 GameObject:
   m_ObjectHideFlags: 0
@@ -15493,6 +15492,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 243388d9f6c9504448554f9eef12a1d3, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChatFeed
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   categories: {fileID: 11400000, guid: f2d68917fdb99c740a3bec2da587c7ba, type: 2}
   defaultTabs: {fileID: 11400000, guid: c2efbf94af365d24aa6e24892397d963, type: 2}
   playerStats: {fileID: 2477393547595159198}
@@ -15502,7 +15502,6 @@ MonoBehaviour:
   showTimestamps: 1
   use24HourClock: 1
   showChannelNames: 1
-  timestampColor: {r: 0.6, g: 0.6, b: 0.6, a: 1}
   combineRepeats: 1
   filtersProfanity: 1
   showsChatBubbles: 1
@@ -15822,9 +15821,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1c83d322e6202ec4180d765079a7eb4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   imageRectTransform: []
   textObjects: []
-  selectedTextColor: {r: 1, g: 1, b: 1, a: 1}
+  selectedTextRole: 0
 --- !u!114 &5429577197991365597
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16077,9 +16077,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1c83d322e6202ec4180d765079a7eb4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   imageRectTransform: []
   textObjects: []
-  selectedTextColor: {r: 1, g: 1, b: 1, a: 1}
+  selectedTextRole: 0
 --- !u!114 &7964868008631467839
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -16106,6 +16107,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c614221ec5dcb8e4aa5fa899ffaf19ec, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NotificationBadge
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   center: {fileID: 1360640983814564865}
   channel: {fileID: 11400000, guid: 5df02c3e4a307e64d901b1b8580e5f3c, type: 2}
   pip: {fileID: 3771014176429257644}
@@ -16118,7 +16120,6 @@ MonoBehaviour:
   reminderPunchScale: 1.4
   reminderBounces: 2
   bounceSeconds: 0.28
-  reminderFlashColor: {r: 1, g: 1, b: 1, a: 1}
   hostButton: {fileID: 8492474953994335417}
   hostIcon: {fileID: 7168944538884724249}
   innerTooltip: {fileID: 0}
@@ -17166,9 +17167,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1c83d322e6202ec4180d765079a7eb4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   imageRectTransform: []
   textObjects: []
-  selectedTextColor: {r: 1, g: 1, b: 1, a: 1}
+  selectedTextRole: 0
 --- !u!114 &3651561257761873942
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -17438,9 +17440,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1c83d322e6202ec4180d765079a7eb4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   imageRectTransform: []
   textObjects: []
-  selectedTextColor: {r: 1, g: 1, b: 1, a: 1}
+  selectedTextRole: 0
 --- !u!114 &4705922118533729068
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18173,9 +18176,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1c83d322e6202ec4180d765079a7eb4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   imageRectTransform: []
   textObjects: []
-  selectedTextColor: {r: 1, g: 1, b: 1, a: 1}
+  selectedTextRole: 0
 --- !u!114 &2823417584070566837
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18202,6 +18206,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c614221ec5dcb8e4aa5fa899ffaf19ec, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NotificationBadge
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   center: {fileID: 1360640983814564865}
   channel: {fileID: 11400000, guid: 3e216b567aeeb824a80013fae96e1c77, type: 2}
   pip: {fileID: 1680573750911028605}
@@ -18214,7 +18219,6 @@ MonoBehaviour:
   reminderPunchScale: 1.4
   reminderBounces: 2
   bounceSeconds: 0.28
-  reminderFlashColor: {r: 1, g: 1, b: 1, a: 1}
   hostButton: {fileID: 1160960622823463492}
   hostIcon: {fileID: 5480232401026682920}
   innerTooltip: {fileID: 0}
@@ -19111,9 +19115,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1c83d322e6202ec4180d765079a7eb4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   imageRectTransform: []
   textObjects: []
-  selectedTextColor: {r: 1, g: 1, b: 1, a: 1}
+  selectedTextRole: 0
 --- !u!114 &5661403790478575239
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -19170,6 +19175,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c614221ec5dcb8e4aa5fa899ffaf19ec, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NotificationBadge
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   center: {fileID: 1360640983814564865}
   channel: {fileID: 11400000, guid: 5df02c3e4a307e64d901b1b8580e5f3c, type: 2}
   pip: {fileID: 7600368038720497740}
@@ -19182,7 +19188,6 @@ MonoBehaviour:
   reminderPunchScale: 1.4
   reminderBounces: 2
   bounceSeconds: 0.28
-  reminderFlashColor: {r: 1, g: 1, b: 1, a: 1}
   hostButton: {fileID: 3749706785657491183}
   hostIcon: {fileID: 1660276154490868854}
   innerTooltip: {fileID: 5661403790478575239}
@@ -20214,6 +20219,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 67a86e6d3a9327d41b23c3a773523fbe, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NotificationCallout
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   center: {fileID: 1360640983814564865}
   badges:
   - {fileID: 6069906715021441934}
@@ -20232,7 +20238,6 @@ MonoBehaviour:
   gapSeconds: 0.35
   gapBelowButton: 3
   edgeMargin: 2
-  countColor: {r: 1, g: 0.93, b: 0.74, a: 1}
 --- !u!82 &7024833990447360128
 AudioSource:
   m_ObjectHideFlags: 0
@@ -20885,6 +20890,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 67a86e6d3a9327d41b23c3a773523fbe, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NotificationCallout
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   center: {fileID: 1360640983814564865}
   badges:
   - {fileID: 7150670298999521420}
@@ -20903,7 +20909,6 @@ MonoBehaviour:
   gapSeconds: 0.35
   gapBelowButton: 5
   edgeMargin: 2
-  countColor: {r: 1, g: 0.93, b: 0.74, a: 1}
 --- !u!82 &8602914911306374388
 AudioSource:
   m_ObjectHideFlags: 0
@@ -21862,6 +21867,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f5bf1068ab00f354c9196a48ec431f3c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SkillBarUI
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   stats: {fileID: 2477393547595159198}
   stateMachine: {fileID: 6475613187630994528}
   loadout: {fileID: 7643955287973493458}
@@ -21878,16 +21884,6 @@ MonoBehaviour:
   - {fileID: 1222980880823301715}
   - {fileID: 230616124992863365}
   style:
-    readyIcon: {r: 1, g: 1, b: 1, a: 1}
-    dimmedIcon: {r: 0.45, g: 0.45, b: 0.45, a: 1}
-    cooldownSweep: {r: 0, g: 0, b: 0, a: 0.6}
-    noManaTint: {r: 0.15, g: 0.4, b: 1, a: 0.45}
-    unavailableTint: {r: 0.1, g: 0.1, b: 0.1, a: 0.55}
-    readyFlash: {r: 1, g: 1, b: 1, a: 0.75}
-    refusedFlash: {r: 1, g: 0.25, b: 0.2, a: 0.55}
-    cooldownText: {r: 1, g: 1, b: 1, a: 1}
-    boostedText: {r: 1, g: 0.9607844, b: 0.6156863, a: 1}
-    slowedText: {r: 1, g: 0.35, b: 0.3, a: 1}
     tenthsBelowSeconds: 10
     hideCooldownsUnderSeconds: 1.5
     lockFormat: Lv {0}
@@ -24299,9 +24295,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1c83d322e6202ec4180d765079a7eb4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   imageRectTransform: []
   textObjects: []
-  selectedTextColor: {r: 1, g: 1, b: 1, a: 1}
+  selectedTextRole: 0
 --- !u!114 &5626509936602897920
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -24670,9 +24667,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1c83d322e6202ec4180d765079a7eb4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   imageRectTransform: []
   textObjects: []
-  selectedTextColor: {r: 1, g: 1, b: 1, a: 1}
+  selectedTextRole: 0
 --- !u!114 &8733427124260965798
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -24729,6 +24727,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c614221ec5dcb8e4aa5fa899ffaf19ec, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NotificationBadge
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   center: {fileID: 1360640983814564865}
   channel: {fileID: 11400000, guid: 3e216b567aeeb824a80013fae96e1c77, type: 2}
   pip: {fileID: 992825522335251153}
@@ -24741,7 +24740,6 @@ MonoBehaviour:
   reminderPunchScale: 1.4
   reminderBounces: 2
   bounceSeconds: 0.28
-  reminderFlashColor: {r: 1, g: 1, b: 1, a: 1}
   hostButton: {fileID: 8007180113173016705}
   hostIcon: {fileID: 463420002088300068}
   innerTooltip: {fileID: 8733427124260965798}
@@ -29289,9 +29287,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1c83d322e6202ec4180d765079a7eb4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   imageRectTransform: []
   textObjects: []
-  selectedTextColor: {r: 1, g: 1, b: 1, a: 1}
+  selectedTextRole: 0
 --- !u!114 &3745622639982747414
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29472,6 +29471,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f5bf1068ab00f354c9196a48ec431f3c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SkillBarUI
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   stats: {fileID: 2477393547595159198}
   stateMachine: {fileID: 6475613187630994528}
   loadout: {fileID: 7643955287973493458}
@@ -29488,16 +29488,6 @@ MonoBehaviour:
   - {fileID: 7444226063325701556}
   - {fileID: 2669178766034887182}
   style:
-    readyIcon: {r: 1, g: 1, b: 1, a: 1}
-    dimmedIcon: {r: 0.45, g: 0.45, b: 0.45, a: 1}
-    cooldownSweep: {r: 0, g: 0, b: 0, a: 0.6}
-    noManaTint: {r: 0.15, g: 0.4, b: 1, a: 0.45}
-    unavailableTint: {r: 0.1, g: 0.1, b: 0.1, a: 0.55}
-    readyFlash: {r: 1, g: 1, b: 1, a: 0.75}
-    refusedFlash: {r: 1, g: 0.25, b: 0.2, a: 0.55}
-    cooldownText: {r: 1, g: 1, b: 1, a: 1}
-    boostedText: {r: 1, g: 0.9607844, b: 0.6156863, a: 1}
-    slowedText: {r: 1, g: 0.35, b: 0.3, a: 1}
     tenthsBelowSeconds: 10
     hideCooldownsUnderSeconds: 1.5
     lockFormat: Lv {0}
@@ -33314,6 +33304,7 @@ MonoBehaviour:
   playerInput: {fileID: 2155053313424514762}
   interactAction: {fileID: 7675672570181225124, guid: f36af2b903c723a49acbb25b0649b21c, type: 3}
   interactText: {fileID: 440353804221270766}
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   questPanel: {fileID: 5173483628460252864}
   dialoguePanel: {fileID: 7354151868377779039}
   vendorPanel: {fileID: 4635469901152516042}
@@ -33337,6 +33328,7 @@ MonoBehaviour:
   ShowTopMostFoldoutHeaderGroup: 1
   player: {fileID: 841304983140234989}
   pickupText: {fileID: 3266369428017008575}
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   input: {fileID: 8050150357123000786}
   playerInput: {fileID: 2155053313424514762}
   pickupAction: {fileID: 2230270691135496196, guid: f36af2b903c723a49acbb25b0649b21c, type: 3}
@@ -34060,9 +34052,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1c83d322e6202ec4180d765079a7eb4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   imageRectTransform: []
   textObjects: []
-  selectedTextColor: {r: 1, g: 1, b: 1, a: 1}
+  selectedTextRole: 0
 --- !u!114 &4180888318559607749
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -34119,6 +34112,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c614221ec5dcb8e4aa5fa899ffaf19ec, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::NotificationBadge
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   center: {fileID: 1360640983814564865}
   channel: {fileID: 11400000, guid: 00f957d0ee3a9954abd08fb767c53e70, type: 2}
   pip: {fileID: 8590985006441029466}
@@ -34131,7 +34125,6 @@ MonoBehaviour:
   reminderPunchScale: 1.4
   reminderBounces: 2
   bounceSeconds: 0.28
-  reminderFlashColor: {r: 1, g: 1, b: 1, a: 1}
   hostButton: {fileID: 2906063901439811643}
   hostIcon: {fileID: 3330268240853741934}
   innerTooltip: {fileID: 4180888318559607749}
@@ -34922,9 +34915,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1c83d322e6202ec4180d765079a7eb4a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}
   imageRectTransform: []
   textObjects: []
-  selectedTextColor: {r: 1, g: 1, b: 1, a: 1}
+  selectedTextRole: 0
 --- !u!114 &7009033221329782405
 MonoBehaviour:
   m_ObjectHideFlags: 0
