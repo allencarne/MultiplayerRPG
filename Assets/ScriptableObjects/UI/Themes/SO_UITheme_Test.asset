@@ -39,6 +39,9 @@ MonoBehaviour:
   accentText: {r: 1, g: 0.5, b: 0.9, a: 1}
   warningText: {r: 1, g: 0.6, b: 0.2, a: 1}
   disabledText: {r: 0.4, g: 0.45, b: 0.5, a: 1}
+  positiveText: {r: 0.5, g: 0.84, b: 0.5, a: 1}
+  cautionText: {r: 1, g: 0.76, b: 0.28, a: 1}
+  infoText: {r: 0.45, g: 0.85, b: 1, a: 1}
   panel:
     Sprite: {fileID: 21300000, guid: f8163818772f45942b6dbb8e203b670e, type: 3}
     Color: {r: 0.45, g: 0.6, b: 1, a: 1}
@@ -46,13 +49,13 @@ MonoBehaviour:
     Sprite: {fileID: 21300000, guid: f8163818772f45942b6dbb8e203b670e, type: 3}
     Color: {r: 0.3, g: 0.4, b: 0.8, a: 1}
   slot:
-    Sprite: {fileID: -33755703751605669, guid: 17ab8d617f822c4498d511c348281b6a, type: 3}
+    Sprite: {fileID: 21300000, guid: f8163818772f45942b6dbb8e203b670e, type: 3}
     Color: {r: 0.6, g: 0.8, b: 1, a: 1}
   headerBar:
     Sprite: {fileID: 21300000, guid: f8163818772f45942b6dbb8e203b670e, type: 3}
     Color: {r: 0.3, g: 0.4, b: 0.9, a: 1}
   divider:
-    Sprite: {fileID: -33755703751605669, guid: 17ab8d617f822c4498d511c348281b6a, type: 3}
+    Sprite: {fileID: 21300000, guid: f8163818772f45942b6dbb8e203b670e, type: 3}
     Color: {r: 0.6, g: 0.8, b: 1, a: 0.4}
   buttonSprite: {fileID: 21300000, guid: f8163818772f45942b6dbb8e203b670e, type: 3}
   buttonColors:
@@ -63,3 +66,98 @@ MonoBehaviour:
     m_DisabledColor: {r: 0.78431374, g: 0.78431374, b: 0.78431374, a: 0.5019608}
     m_ColorMultiplier: 1
     m_FadeDuration: 0.1
+  items:
+    common: {r: 0.741, g: 0.741, b: 0.741, a: 1}
+    uncommon: {r: 0.773, g: 0.882, b: 0.647, a: 1}
+    rare: {r: 0.506, g: 0.831, b: 0.98, a: 1}
+    epic: {r: 0.624, g: 0.659, b: 0.855, a: 1}
+    exotic: {r: 0.808, g: 0.576, b: 0.847, a: 1}
+    mythic: {r: 0.965, g: 0.6, b: 0.533, a: 1}
+    ascended: {r: 1, g: 0.8, b: 0.502, a: 1}
+    legendary: {r: 1, g: 0.961, b: 0.616, a: 1}
+    normal: {r: 1, g: 1, b: 1, a: 0}
+    good: {r: 0.549, g: 0.384, b: 0.224, a: 1}
+    great: {r: 0.82, g: 0.82, b: 0.82, a: 1}
+    excellent: {r: 0.902, g: 0.757, b: 0.341, a: 1}
+    emptySlot: {r: 0.145, g: 0.145, b: 0.145, a: 1}
+    compareBetter: {r: 0.447, g: 0.835, b: 0.447, a: 1}
+    compareWorse: {r: 0.431, g: 0.431, b: 0.431, a: 1}
+    compareSame: {r: 0.718, g: 0.718, b: 0.718, a: 1}
+  keywords:
+    health: {r: 0.447, g: 0.835, b: 0.447, a: 1}
+    healthRegen: {r: 0.447, g: 0.835, b: 0.447, a: 1}
+    recharge: {r: 1, g: 0.961, b: 0.616, a: 1}
+    dexterity: {r: 1, g: 0.961, b: 0.616, a: 1}
+    endurance: {r: 1, g: 0.878, b: 0.51, a: 1}
+    enduranceRegen: {r: 1, g: 0.878, b: 0.51, a: 1}
+    precision: {r: 1, g: 0.8, b: 0.502, a: 1}
+    ferocity: {r: 1, g: 0.8, b: 0.502, a: 1}
+    power: {r: 0.965, g: 0.6, b: 0.533, a: 1}
+    vamp: {r: 0.965, g: 0.6, b: 0.533, a: 1}
+    armor: {r: 0.624, g: 0.659, b: 0.855, a: 1}
+    lethality: {r: 0.624, g: 0.659, b: 0.855, a: 1}
+    mana: {r: 0.502, g: 0.871, b: 0.918, a: 1}
+    manaRegen: {r: 0.502, g: 0.871, b: 0.918, a: 1}
+    speed: {r: 0.69, g: 0.745, b: 0.773, a: 1}
+    physicalDamage: {r: 0.965, g: 0.6, b: 0.533, a: 1}
+    trueDamage: {r: 0.573, g: 0.573, b: 0.573, a: 1}
+    percentHealthDamage: {r: 0.957, g: 0.561, b: 0.694, a: 1}
+    damageRatioText: {r: 1, g: 0.878, b: 0.51, a: 1}
+    buff: {r: 0.612, g: 0.827, b: 0.608, a: 1}
+    debuff: {r: 0.937, g: 0.541, b: 0.541, a: 1}
+    crowdControl: {r: 0.941, g: 0.855, b: 0.392, a: 1}
+    mobility: {r: 0.859, g: 0.859, b: 0.859, a: 1}
+    utility: {r: 0.191, g: 0.736, b: 0.583, a: 1}
+    muted: {r: 0.69, g: 0.69, b: 0.69, a: 1}
+    statIncrease: {r: 0.4, g: 1, b: 0.4, a: 1}
+    statDecrease: {r: 0.85, g: 0.25, b: 0.25, a: 1}
+    fromGear: {r: 0.2, g: 0.769, b: 1, a: 1}
+    enemy: {r: 0.769, g: 0.173, b: 0, a: 1}
+    location: {r: 0.749, g: 0.565, b: 0, a: 1}
+    objective: {r: 0.067, g: 0.333, b: 0.8, a: 1}
+    questItem: {r: 0.22, g: 0.463, b: 0.114, a: 1}
+  chat:
+    say: {r: 1, g: 1, b: 1, a: 1}
+    world: {r: 0.949, g: 0.698, b: 0.478, a: 1}
+    whisper: {r: 0.906, g: 0.608, b: 0.949, a: 1}
+    party: {r: 0.486, g: 0.753, b: 1, a: 1}
+    guild: {r: 0.447, g: 0.859, b: 0.494, a: 1}
+    trade: {r: 0.851, g: 0.69, b: 0.549, a: 1}
+    system: {r: 1, g: 0.761, b: 0.278, a: 1}
+    error: {r: 0.941, g: 0.392, b: 0.392, a: 1}
+    loot: {r: 0.624, g: 0.827, b: 1, a: 1}
+    combat: {r: 0.941, g: 0.604, b: 0.451, a: 1}
+    gameEvent: {r: 0.498, g: 0.89, b: 0.831, a: 1}
+    social: {r: 0.784, g: 0.722, b: 0.604, a: 1}
+    timestamp: {r: 0.6, g: 0.6, b: 0.6, a: 1}
+  bars:
+    healthBorderCalm: {r: 1, g: 1, b: 1, a: 1}
+    healthBorderInCombat: {r: 0.357, g: 0, b: 0, a: 0.725}
+    casting: {r: 0, g: 0, b: 1, a: 1}
+    castDone: {r: 0, g: 1, b: 0, a: 1}
+    recovering: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+    interrupted: {r: 1, g: 0, b: 0, a: 1}
+    patienceLow: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+    patienceHigh: {r: 1, g: 0.92156863, b: 0.015686275, a: 1}
+    patienceResetting: {r: 1, g: 0, b: 0, a: 1}
+    levelUpFlash: {r: 1, g: 0.98, b: 0.9, a: 0.9}
+  skills:
+    readyIcon: {r: 1, g: 1, b: 1, a: 1}
+    dimmedIcon: {r: 0.45, g: 0.45, b: 0.45, a: 1}
+    cooldownSweep: {r: 0, g: 0, b: 0, a: 0.6}
+    noManaTint: {r: 0.15, g: 0.4, b: 1, a: 0.45}
+    unavailableTint: {r: 0.1, g: 0.1, b: 0.1, a: 0.55}
+    readyFlash: {r: 1, g: 1, b: 1, a: 0.75}
+    refusedFlash: {r: 1, g: 0.25, b: 0.2, a: 0.55}
+    cooldownText: {r: 1, g: 1, b: 1, a: 1}
+    boostedText: {r: 1, g: 0.961, b: 0.616, a: 1}
+    slowedText: {r: 1, g: 0.35, b: 0.3, a: 1}
+    treeLockedIcon: {r: 0.25, g: 0.25, b: 0.25, a: 1}
+    treeUnequippedIcon: {r: 0.55, g: 0.55, b: 0.55, a: 1}
+    treePreviewIcon: {r: 0.7, g: 0.7, b: 0.7, a: 1}
+    treeEquippedIcon: {r: 1, g: 1, b: 1, a: 1}
+  map:
+    player: {r: 0, g: 0.349, b: 1, a: 1}
+    ally: {r: 0.25, g: 0.85, b: 0.35, a: 1}
+    darkIcon: {r: 0, g: 0, b: 0, a: 1}
+    fadedIcon: {r: 0.7, g: 0.7, b: 0.7, a: 0.85}

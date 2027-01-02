@@ -37,16 +37,16 @@ public class UIKitBuilder : ScriptableObject
     public Sprite DividerSprite => dividerSprite;
     public Sprite ButtonSprite => buttonSprite;
 
-    // Called by Unity when the asset is created: start from the sprites the connection menu already uses.
+    // Called by Unity when the asset is created. The sprites are white so the theme's colours tint them.
     private void Reset()
     {
         font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/TextMesh Pro/Fonts/Dream Orphans SDF.asset");
-        panelSprite = LoadSprite("Spr_9Slice_Brown.png");
-        panelInsetSprite = LoadSprite("Spr_9Slice_Brown.png");
-        slotSprite = LoadSprite("9Slice_Black_Transparent.png");
-        headerBarSprite = LoadSprite("Spr_9Slice_Brown.png");
-        dividerSprite = LoadSprite("9Slice_White.png");
-        buttonSprite = LoadSprite("Spr_9Slice_LimeGreen_Dark.png");
+        panelSprite = LoadSprite("Spr_9Slice_White.png");
+        panelInsetSprite = LoadSprite("Spr_9Slice_White.png");
+        slotSprite = LoadSprite("Spr_9Slice_White_Transparent.png");
+        headerBarSprite = LoadSprite("Spr_9Slice_White.png");
+        dividerSprite = LoadSprite("Spr_9Slice_White.png");
+        buttonSprite = LoadSprite("Spr_9Slice_White.png");
     }
 
     public void BuildKit()
