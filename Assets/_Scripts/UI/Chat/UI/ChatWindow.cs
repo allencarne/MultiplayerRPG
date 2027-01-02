@@ -46,7 +46,7 @@ public class ChatWindow : MonoBehaviour
         session = feed.Session;
         ListenToFeed(true);
         ListenToParts(true);
-        if (channelMenu != null) channelMenu.Build(feed.Categories);
+        if (channelMenu != null) channelMenu.Build(feed);
         if (tabEditor != null) tabEditor.Build(feed);
         ShowEverything();
     }
@@ -112,7 +112,7 @@ public class ChatWindow : MonoBehaviour
 
     private void ShowTabs()
     {
-        if (tabBar != null) tabBar.Show(session.Tabs);
+        if (tabBar != null) tabBar.Show(session.Tabs, feed);
     }
 
     private void ShowChannel()

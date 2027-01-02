@@ -10,7 +10,7 @@ using UnityEngine;
 /// Local display only: the server decides what is picked up, and this shows what the inventory was told.
 /// Rows are reused rather than created and destroyed per pickup.
 /// </remarks>
-public class LootLog : MonoBehaviour
+public class LootLog : ThemedElement
 {
     [SerializeField] private Inventory inventory;
     [Tooltip("Compares picked-up equipment with what's worn, to colour its required level like the bags do.")]
@@ -25,17 +25,13 @@ public class LootLog : MonoBehaviour
     [Tooltip("UI pixels from one line to the next.")]
     [SerializeField] private float lineSpacing = 24f;
 
-    [Header("Required level colours (match the bag slots)")]
-    [SerializeField] private Color upgradeColor = new Color(0.447f, 0.835f, 0.447f, 1f);
-    [SerializeField] private Color downgradeColor = new Color(0.431f, 0.431f, 0.431f, 1f);
-    [SerializeField] private Color sameLevelColor = new Color(0.718f, 0.718f, 0.718f, 1f);
-
     // Oldest first, so the newest line is last and sits at the bottom.
     private readonly List<LootLogRow> lines = new List<LootLogRow>();
     private readonly List<LootLogRow> freeRows = new List<LootLogRow>();
 
-    private void OnEnable()
+    protected override void OnEnable()
     {
+        base.OnEnable();
         if (inventory == null)
         {
             Debug.LogWarning($"{name}: LootLog has no Inventory, so pickups won't show.", this);
@@ -44,10 +40,14 @@ public class LootLog : MonoBehaviour
         inventory.OnItemAdded.AddListener(AddLine);
     }
 
-    private void OnDisable()
+    protected override void OnDisable()
     {
+        base.OnDisable();
         if (inventory != null) inventory.OnItemAdded.RemoveListener(AddLine);
     }
+
+    // Lines last a few seconds, so new lines pick up a theme change; no need to repaint old ones.
+    protected override void ApplyTheme(UITheme theme) { }
 
     private void Update()
     {
@@ -70,10 +70,15 @@ public class LootLog : MonoBehaviour
     private void AddLine(InventorySlotData data)
     {
         if (data?.item == null) return;
+        if (Theme == null)
+        {
+            Debug.LogWarning($"{name}: LootLog has no UI theme yet, so the pickup isn't shown.", this);
+            return;
+        }
         LootLogRow row = TakeRow();
         if (row == null) return;
 
-        row.Show(data, IsUsable(data.item), GetLevelColor(data), Time.unscaledTime + lineLifetime);
+        row.Show(data, IsUsable(data.item), GetLevelColor(data, Theme.Items), Theme, Time.unscaledTime + lineLifetime);
         row.PlaceAt(0f);
         lines.Add(row);
         TrimToMaxLines();
@@ -130,16 +135,17 @@ public class LootLog : MonoBehaviour
         return equipment.CanPlayerUse(inventory.Stats);
     }
 
-    private Color GetLevelColor(InventorySlotData data)
+    // The same colours as the bag slots' required level.
+    private Color GetLevelColor(InventorySlotData data, UIItemPalette colors)
     {
-        if (data.item is not Equipment equipment || equipmentManager == null || equipmentManager.currentEquipment == null) return sameLevelColor;
+        if (data.item is not Equipment equipment || equipmentManager == null || equipmentManager.currentEquipment == null) return colors.CompareSame;
         InventorySlotData worn = equipmentManager.currentEquipment[(int)equipment.equipmentType];
         // Picked-up gear that went straight on was an upgrade over an empty slot.
-        if (worn == null || ReferenceEquals(worn, data)) return upgradeColor;
-        if (equipment.ItemStatRules == null) return sameLevelColor;
+        if (worn == null || ReferenceEquals(worn, data)) return colors.CompareBetter;
+        if (equipment.ItemStatRules == null) return colors.CompareSame;
 
         int comparison = equipment.ItemStatRules.CompareBudget(data, worn);
-        if (comparison > 0) return upgradeColor;
-        return comparison < 0 ? downgradeColor : sameLevelColor;
+        if (comparison > 0) return colors.CompareBetter;
+        return comparison < 0 ? colors.CompareWorse : colors.CompareSame;
     }
 }

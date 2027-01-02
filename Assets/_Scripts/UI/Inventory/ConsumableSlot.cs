@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class ConsumableSlot : MonoBehaviour, IDropHandler
+public class ConsumableSlot : ThemedElement, IDropHandler
 {
     [SerializeField] ConsumableSlots consumableSlots;
     public ConsumableSlotType slotType;
@@ -17,8 +17,17 @@ public class ConsumableSlot : MonoBehaviour, IDropHandler
     public TextMeshProUGUI amountText;
     public TextMeshProUGUI cooldownText;
 
+    private InventorySlotData shownData;
+
+    protected override void ApplyTheme(UITheme theme)
+    {
+        if (shownData?.item != null) Refresh(shownData);
+    }
+
     public void Refresh(InventorySlotData data)
     {
+        shownData = data;
+
         // Clear the slot if there's no item
         if (data == null || data.item == null)
         {
@@ -34,10 +43,12 @@ public class ConsumableSlot : MonoBehaviour, IDropHandler
         itemIcon.sprite = data.item.Icon;
         itemIcon.enabled = true;
 
-        itemBackground.color = data.item.GetRarityColor(data.rarity);
+        if (Theme != null)
+        {
+            itemBackground.color = Theme.Items.GetRarityColor(data.rarity);
+            image_QualityBorder.color = Theme.Items.GetQualityColor(data.quality);
+        }
         itemBackground.enabled = true;
-
-        image_QualityBorder.color = data.item.GetQualityColor(data.quality);
         image_QualityBorder.enabled = true;
 
         amountText.text = data.quantity > 1 ? data.quantity.ToString() : "";

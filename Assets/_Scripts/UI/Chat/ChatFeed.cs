@@ -13,7 +13,7 @@ using UnityEngine;
 /// Online, what this player sends goes through the server (ChatRelay), which shows it to the players
 /// who should get it, this one included. Offline, or with no relay, it only shows here.
 /// </remarks>
-public class ChatFeed : MonoBehaviour
+public class ChatFeed : ThemedElement
 {
     private const string TabsKey = "Chat_Tabs";
     private const string FallbackPlayerName = "You";
@@ -34,7 +34,6 @@ public class ChatFeed : MonoBehaviour
     [SerializeField] private bool showTimestamps = true;
     [SerializeField] private bool use24HourClock = true;
     [SerializeField] private bool showChannelNames = true;
-    [SerializeField] private Color timestampColor = new Color(0.6f, 0.6f, 0.6f, 1f);
     [SerializeField] private bool combineRepeats = true;
     [SerializeField] private bool filtersProfanity = true;
     [Tooltip("Whether this player sees chat bubbles over other players' heads (and their own).")]
@@ -42,6 +41,8 @@ public class ChatFeed : MonoBehaviour
 
     private readonly ChatTextRules textRules = new ChatTextRules();
     private readonly ChatTabSaveFormat saveFormat = new ChatTabSaveFormat();
+    // Used only if no UI theme is assigned.
+    private readonly UIChatPalette fallbackChatColors = new UIChatPalette();
     private ChatLineFormatter formatter;
     private ChatWordFilter wordFilter;
     private ChatSession session;
@@ -78,10 +79,30 @@ public class ChatFeed : MonoBehaviour
         }
     }
 
+    private UIChatPalette ChatColors => Theme != null ? Theme.Chat : fallbackChatColors;
+
+    /// <summary>The theme's colour for channels that can't be used yet.</summary>
+    public Color ComingSoonColor => TextColor(UITextColorRole.Disabled);
+
     private void Awake()
     {
         if (session == null) CreateSession();
     }
+
+    // Lines and tabs are drawn as text with colours baked in, so windows redraw them in the new colours.
+    protected override void ApplyTheme(UITheme theme)
+    {
+        LinesChanged?.Invoke();
+        TabsChanged?.Invoke();
+    }
+
+    /// <summary>Tab label colours: the open tab, the others, and their unread counts.</summary>
+    public ChatTabColors GetTabColors(int openIndex)
+    {
+        return new ChatTabColors(openIndex, TextColor(UITextColorRole.Accent), TextColor(UITextColorRole.Secondary), TextColor(UITextColorRole.Caution));
+    }
+
+    private Color TextColor(UITextColorRole role) => Theme != null ? Theme.GetTextColor(role) : Color.white;
 
     /// <summary>Shows a message the game wrote, such as an error or a loot line. It may use rich text tags.</summary>
     public void Post(ChatCategory category, string text)
@@ -134,7 +155,7 @@ public class ChatFeed : MonoBehaviour
     public string Format(ChatMessage message)
     {
         if (formatter == null) CreateSession();
-        ChatLineOptions options = new ChatLineOptions(showTimestamps, use24HourClock, showChannelNames, timestampColor);
+        ChatLineOptions options = new ChatLineOptions(showTimestamps, use24HourClock, showChannelNames, ChatColors.Timestamp);
         return formatter.Format(message, StyleFor(message.Category), options, filtersProfanity ? wordFilter : null);
     }
 
@@ -167,7 +188,8 @@ public class ChatFeed : MonoBehaviour
     public ChatCategoryStyle StyleFor(ChatCategory category)
     {
         ChatCategoryDefinition definition = categories != null ? categories.Find(category) : null;
-        return definition != null ? definition.Style : new ChatCategoryStyle(category.ToString(), Color.white, category < ChatCategory.System);
+        Color color = ChatColors.GetChannelColor(category);
+        return definition != null ? definition.GetStyle(color) : new ChatCategoryStyle(category.ToString(), color, category < ChatCategory.System);
     }
 
     /// <summary>Saves the tabs after an edit and tells the windows to redraw them.</summary>

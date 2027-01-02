@@ -27,6 +27,8 @@ public class SkillTreeNodeUI : ThemedElement, IPointerEnterHandler, IPointerExit
     private Color normalColor = Color.white;
     private Color quietColor = new Color(0.6f, 0.6f, 0.6f);
     private Color lockedColor = new Color(0.35f, 0.35f, 0.35f);
+    // Used only until the theme is known.
+    private readonly UISkillPalette fallbackSkillColors = new UISkillPalette();
     private bool showsOwnLevel;
     // The sprites the node was built with, put back when a shape is cleared. Captured on first use.
     private SkillNodeShape builtShape;
@@ -158,11 +160,15 @@ public class SkillTreeNodeUI : ThemedElement, IPointerEnterHandler, IPointerExit
     };
 
     // Locked icons sit behind their level number, so they're darkened most.
-    private Color GetIconColor() => State switch
+    private Color GetIconColor()
     {
-        SkillNodeState.Locked => new Color(0.25f, 0.25f, 0.25f),
-        SkillNodeState.Unequipped => new Color(0.55f, 0.55f, 0.55f),
-        SkillNodeState.Preview => new Color(0.7f, 0.7f, 0.7f),
-        _ => Color.white,
-    };
+        UISkillPalette colors = Theme != null ? Theme.Skills : fallbackSkillColors;
+        return State switch
+        {
+            SkillNodeState.Locked => colors.TreeLockedIcon,
+            SkillNodeState.Unequipped => colors.TreeUnequippedIcon,
+            SkillNodeState.Preview => colors.TreePreviewIcon,
+            _ => colors.TreeEquippedIcon,
+        };
+    }
 }

@@ -52,9 +52,6 @@ public class JournalQuestsTab : ThemedElement
     [SerializeField] private Button trackButton;
     [SerializeField] private TMP_Text trackLabel;
 
-    [Header("Look")]
-    [SerializeField] private Color completeColor = new Color(0.5f, 0.84f, 0.5f);
-
     [Header("Juice (optional)")]
     [Tooltip("Replayed when a different quest is picked.")]
     [SerializeField] private UIAppear detailsAppear;
@@ -78,6 +75,7 @@ public class JournalQuestsTab : ThemedElement
     private Color accentColor = new Color(1f, 0.93f, 0.74f);
     private Color warningColor = new Color(0.9f, 0.3f, 0.3f);
     private Color disabledColor = new Color(0.5f, 0.5f, 0.5f);
+    private Color completeColor = new Color(0.5f, 0.84f, 0.5f);
 
     private Quest selected;
     private Quest storyShownFor;
@@ -115,6 +113,7 @@ public class JournalQuestsTab : ThemedElement
         accentColor = theme.GetTextColor(UITextColorRole.Accent);
         warningColor = theme.GetTextColor(UITextColorRole.Warning);
         disabledColor = theme.GetTextColor(UITextColorRole.Disabled);
+        completeColor = theme.GetTextColor(UITextColorRole.Positive);
         Rebuild();
     }
 
@@ -312,7 +311,7 @@ public class JournalQuestsTab : ThemedElement
                 if (item == null || item.ItemStatRules == null) continue;
                 QuestRewardSlotUI slot = GetRewardSlot(index++);
                 if (slot == null) break;
-                slot.ShowItem(item.ItemStatRules.BuildItemData(item));
+                slot.ShowItem(item.ItemStatRules.BuildItemData(item), Theme != null ? Theme.Items : null);
             }
         }
         HideFrom(rewardSlots, index);

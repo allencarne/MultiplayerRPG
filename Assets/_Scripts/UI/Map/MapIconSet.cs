@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -10,22 +11,38 @@ public class MapIconSet : ScriptableObject
 {
     [SerializeField] private List<MapIconEntry> entries = new List<MapIconEntry>();
     [SerializeField] private Sprite playerIcon;
-    [SerializeField] private Color playerColor = Color.white;
     [Tooltip("Other players on the map. Empty uses the player icon.")]
     [SerializeField] private Sprite allyIcon;
-    [SerializeField] private Color allyColor = new Color(0.25f, 0.85f, 0.35f, 1f);
     [Tooltip("The Quests line on the completion card.")]
     [SerializeField] private Sprite questIcon;
     [Tooltip("Zoom over which markers fade in and out at the edges of their range.")]
     [SerializeField, Min(0f)] private float zoomFade = 0.6f;
+    [Tooltip("Player, ally and icon tint colours come from the current theme's Map palette.")]
+    [SerializeField] private UIThemeSettings themeSettings;
+
+    // Used only when themeSettings is not assigned, so the map still draws.
+    [NonSerialized] private UIMapPalette fallbackColors;
 
     public IReadOnlyList<MapIconEntry> Entries => entries;
     public Sprite PlayerIcon => playerIcon;
-    public Color PlayerColor => playerColor;
+    public Color PlayerColor => MapColors.Player;
     public Sprite AllyIcon => allyIcon != null ? allyIcon : playerIcon;
-    public Color AllyColor => allyColor;
+    public Color AllyColor => MapColors.Ally;
     public Sprite QuestIcon => questIcon;
     public float ZoomFade => zoomFade;
+
+    private UIMapPalette MapColors
+    {
+        get
+        {
+            if (themeSettings != null && themeSettings.CurrentTheme != null) return themeSettings.CurrentTheme.Map;
+            return fallbackColors ??= new UIMapPalette();
+        }
+    }
+
+    /// <summary>The tint for an entry's icon, before or after the player has finished it.</summary>
+    public Color GetIconColor(MapIconEntry entry, bool isDone) =>
+        MapColors.GetIconTint(isDone ? entry.CompletedTint : entry.IconTint);
 
     public bool TryGet(MapMarkerKind kind, out MapIconEntry entry)
     {

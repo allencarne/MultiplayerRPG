@@ -12,14 +12,17 @@ public class ItemTooltipBuilder
     private const string Separator = " - ";
 
     private readonly RichTextTheme palette;
+    private readonly UIItemPalette itemColors;
     private readonly Color warningColor;
     private readonly StringBuilder text = new StringBuilder();
 
     /// <param name="palette">Stat icons and colours.</param>
+    /// <param name="itemColors">Rarity and quality colours, from the UI theme.</param>
     /// <param name="warningColor">Unmet requirements, usually the UI theme's Warning colour.</param>
-    public ItemTooltipBuilder(RichTextTheme palette, Color warningColor)
+    public ItemTooltipBuilder(RichTextTheme palette, UIItemPalette itemColors, Color warningColor)
     {
         this.palette = palette;
+        this.itemColors = itemColors ?? new UIItemPalette();
         this.warningColor = warningColor;
     }
 
@@ -29,7 +32,7 @@ public class ItemTooltipBuilder
         content.Clear();
         if (data == null || data.item == null) return;
         Item item = data.item;
-        Color rarityColor = GetRarityColor(item, data.rarity);
+        Color rarityColor = itemColors.GetRarityColor(data.rarity);
 
         content.Title = item.ITEM_NAME;
         content.TitleColor = rarityColor;
@@ -47,7 +50,7 @@ public class ItemTooltipBuilder
         bool isWrongClass = IsWrongClass(equipment, viewer);
 
         content.Subtitle = FormatSubtitle(data, equipment);
-        content.IconBorder = GetQualityColor(equipment, data.quality);
+        content.IconBorder = itemColors.GetQualityColor(data.quality);
         content.IconTint = isUnderLevel || isWrongClass ? warningColor : Color.white;
 
         text.Clear();
@@ -75,8 +78,8 @@ public class ItemTooltipBuilder
     private string FormatSubtitle(InventorySlotData data, Equipment equipment)
     {
         string kind = equipment is Weapon weapon ? weapon.weaponType.ToString() : equipment.equipmentType.ToString();
-        string rarity = Colorize(data.rarity.ToString(), GetRarityColor(equipment, data.rarity));
-        string quality = Colorize(data.quality.ToString(), GetQualityColor(equipment, data.quality));
+        string rarity = Colorize(data.rarity.ToString(), itemColors.GetRarityColor(data.rarity));
+        string quality = Colorize(data.quality.ToString(), itemColors.GetQualityColor(data.quality));
         return rarity + Separator + quality + Separator + kind;
     }
 
@@ -103,20 +106,6 @@ public class ItemTooltipBuilder
     {
         if (!viewer.HasStats || equipment.ClassRequirement == ClassRequirement.None) return false;
         return equipment.ClassRequirement.ToString() != viewer.ClassName;
-    }
-
-    private Color GetRarityColor(Item item, ItemRarity rarity)
-    {
-        if (item.rarityInfo != null) return item.GetRarityColor(rarity);
-        Debug.LogWarning($"{item.name}: Item has no ItemRarityInfo, so its tooltip uses white for rarity.", item);
-        return Color.white;
-    }
-
-    private Color GetQualityColor(Item item, ItemQuality quality)
-    {
-        if (item.qualityInfo != null) return item.GetQualityColor(quality);
-        Debug.LogWarning($"{item.name}: Item has no ItemQualityInfo, so its tooltip uses white for quality.", item);
-        return Color.white;
     }
 
     private string Colorize(string value, Color color) => $"<color=#{ColorUtility.ToHtmlStringRGB(color)}>{value}</color>";

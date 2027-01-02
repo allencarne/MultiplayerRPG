@@ -61,7 +61,6 @@ public class QuestInfoPanel : ThemedElement, IPointerClickHandler
     [SerializeField] private GameObject turnInGlow;
 
     [Header("Look")]
-    [SerializeField] private Color completeColor = new Color(0.5f, 0.84f, 0.5f);
     [Tooltip("Played again each time the panel shows a quest.")]
     [SerializeField] private UIStaggerChildren[] replayStaggers;
 
@@ -75,6 +74,7 @@ public class QuestInfoPanel : ThemedElement, IPointerClickHandler
     private Color accentColor = new Color(1f, 0.93f, 0.74f);
     private Color warningColor = new Color(0.9f, 0.3f, 0.3f);
     private Color disabledColor = new Color(0.5f, 0.5f, 0.5f);
+    private Color completeColor = new Color(0.5f, 0.84f, 0.5f);
 
     private Quest currentQuest;
     private NPC currentNPC;
@@ -117,6 +117,7 @@ public class QuestInfoPanel : ThemedElement, IPointerClickHandler
         accentColor = uiTheme.GetTextColor(UITextColorRole.Accent);
         warningColor = uiTheme.GetTextColor(UITextColorRole.Warning);
         disabledColor = uiTheme.GetTextColor(UITextColorRole.Disabled);
+        completeColor = uiTheme.GetTextColor(UITextColorRole.Positive);
         Refresh();
     }
 
@@ -340,7 +341,7 @@ public class QuestInfoPanel : ThemedElement, IPointerClickHandler
             if (item == null || item.ItemStatRules == null) continue;
             QuestRewardSlotUI slot = GetSlot(pool, area, index);
             if (slot == null) return index;
-            slot.ShowItem(item.ItemStatRules.BuildItemData(item));
+            slot.ShowItem(item.ItemStatRules.BuildItemData(item), Theme != null ? Theme.Items : null);
             index++;
         }
         return index;

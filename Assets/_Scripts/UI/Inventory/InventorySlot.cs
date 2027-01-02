@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class InventorySlot : MonoBehaviour, IDropHandler
+public class InventorySlot : ThemedElement, IDropHandler
 {
     [HideInInspector] public EquipmentManager equipmentManager;
     [HideInInspector] public Inventory inventory;
@@ -16,10 +16,12 @@ public class InventorySlot : MonoBehaviour, IDropHandler
     public Image image_QualityBorder;
     public TextMeshProUGUI amountText;
 
-    [SerializeField] Color defaultColor;
-    [SerializeField] Color upgradeColor;
-    [SerializeField] Color downgradeColor;
-    [SerializeField] Color SameLevelColor;
+    // Colours come from the UI theme (Items palette and text colours).
+    protected override void ApplyTheme(UITheme theme)
+    {
+        // Slots are set up by the Inventory; before that there is nothing to recolour.
+        if (inventory != null) UpdateSlotVisuals();
+    }
 
     public void AddItem(InventorySlotData data)
     {
@@ -36,23 +38,7 @@ public class InventorySlot : MonoBehaviour, IDropHandler
         // Display the quality border
         image_QualityBorder.enabled = true;
 
-        // Set the background color based on the item's rarity
-        itemBackground.color = data.item.GetRarityColor(data.rarity);
-
-        // Set the quality border color based on the item's quality
-        image_QualityBorder.color = data.item.GetQualityColor(data.quality);
-
-        // Show a red tint if the player is too low level to use this item
-        if (data.item is Equipment equipment)
-        {
-            // Show a red tint if the player is too low level to use this item
-            itemIcon.color = equipment.CanPlayerUse(inventory.Stats) ? Color.white : Color.red;
-        }
-        else
-        {
-            // Non-equipment items are always usable, so no red tint
-            itemIcon.color = Color.white;
-        }
+        ApplyItemColors(data);
 
         // Update the text shown in the bottom corner of the slot.
         // (Level requirement for equipment, stack count for consumables.)
@@ -87,17 +73,32 @@ public class InventorySlot : MonoBehaviour, IDropHandler
         // Hide the icon image
         itemIcon.enabled = false;
 
-        // Restore the empty slot background color
-        itemBackground.color = defaultColor;
-
         // Hide the quality border
         image_QualityBorder.enabled = false;
 
-        // Hide the red tint
-        itemIcon.color = Color.white;
+        ApplyEmptyColors();
 
         // Clear the amount/level text
         ClearStacks();
+    }
+
+    // Rarity background, quality border, and the theme's Warning tint on gear the player can't use yet.
+    void ApplyItemColors(InventorySlotData data)
+    {
+        if (Theme == null) return;
+        itemBackground.color = Theme.Items.GetRarityColor(data.rarity);
+        image_QualityBorder.color = Theme.Items.GetQualityColor(data.quality);
+        bool isUsable = data.item is not Equipment equipment || equipment.CanPlayerUse(inventory.Stats);
+        itemIcon.color = isUsable ? Color.white : Theme.GetTextColor(UITextColorRole.Warning);
+    }
+
+    // White on the icon means "no tint": the sprite shows as drawn.
+    void ApplyEmptyColors()
+    {
+        itemIcon.color = Color.white;
+        if (Theme == null) return;
+        itemBackground.color = Theme.Items.EmptySlot;
+        if (amountText != null) amountText.color = Theme.GetTextColor(UITextColorRole.Primary);
     }
 
     public void RemoveItem()
@@ -115,9 +116,6 @@ public class InventorySlot : MonoBehaviour, IDropHandler
         // Make sure the text component exists
         if (amountText != null)
         {
-            // Reset the text color
-            amountText.color = Color.white;
-
             // Remove any displayed number
             amountText.text = "";
         }
@@ -205,23 +203,7 @@ public class InventorySlot : MonoBehaviour, IDropHandler
             // Display the quality border
             image_QualityBorder.enabled = true;
 
-            // Set Item Background color based on rarity
-            itemBackground.color = slotData.item.GetRarityColor(slotData.rarity);
-
-            // Set the quality border color based on the item's quality
-            image_QualityBorder.color = slotData.item.GetQualityColor(slotData.quality);
-
-            // Show a red tint if the player is too low level to use this item
-            if (slotData.item is Equipment equipment)
-            {
-                // Show a red tint if the player is too low level to use this item
-                itemIcon.color = equipment.CanPlayerUse(inventory.Stats) ? Color.white : Color.red;
-            }
-            else
-            {
-                // Non-equipment items are always usable, so no red tint
-                itemIcon.color = Color.white;
-            }
+            ApplyItemColors(slotData);
 
             // Update the amount/level text
             RefreshAmountText(slotData.item, slotData.quantity);
@@ -237,17 +219,10 @@ public class InventorySlot : MonoBehaviour, IDropHandler
             // Display the quality border
             image_QualityBorder.enabled = false;
 
-            // Restore the default empty background
-            itemBackground.color = defaultColor;
-
             // Clear the displayed text
             amountText.text = "";
 
-            // Restore the default text color
-            amountText.color = Color.white;
-
-            // Hide the level restriction tint
-            itemIcon.color = Color.white;
+            ApplyEmptyColors();
         }
     }
 
@@ -268,26 +243,29 @@ public class InventorySlot : MonoBehaviour, IDropHandler
             // Hide the number if there's only one
             amountText.text = (quantity > 1) ? quantity.ToString() : "";
 
-            // Normal stack counts are always white
-            amountText.color = Color.white;
+            // Normal stack counts use the theme's main text colour
+            if (Theme != null) amountText.color = Theme.GetTextColor(UITextColorRole.Primary);
         }
     }
 
     Color GetEquipmentComparisonColor(Equipment equip)
     {
+        if (Theme == null) return amountText.color;
+        UIItemPalette colors = Theme.Items;
+
         // Get the currently equipped item for this equipment slot
         InventorySlotData equippedData = equipmentManager.currentEquipment[(int)equip.equipmentType];
 
         // Nothing equipped means this item is automatically an upgrade
-        if (equippedData?.item is not Equipment equipped) return upgradeColor;
+        if (equippedData?.item is not Equipment) return colors.CompareBetter;
 
-        int comparison = equip.ItemStatRules.CompareBudget(slotData,equippedData);
+        int comparison = equip.ItemStatRules.CompareBudget(slotData, equippedData);
 
-        if (comparison > 0) return upgradeColor;
+        if (comparison > 0) return colors.CompareBetter;
 
-        if (comparison < 0) return downgradeColor;
+        if (comparison < 0) return colors.CompareWorse;
 
         // Same level as equipped
-        return SameLevelColor;
+        return colors.CompareSame;
     }
 }

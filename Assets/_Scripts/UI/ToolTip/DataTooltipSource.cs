@@ -50,7 +50,8 @@ public class DataTooltipSource : ThemedElement, ITooltipSource
         if (playerInput == null) playerInput = GetComponentInParent<PlayerInput>();
         if (playerInput == null) Debug.LogWarning($"{name}: DataTooltipSource found no PlayerInput, so hints always name mouse buttons.", this);
         skillBuilder = new SkillTooltipBuilder(palette);
-        itemBuilder = new ItemTooltipBuilder(palette, new Color(0.9f, 0.3f, 0.3f));
+        // Replaced by ApplyTheme as soon as the theme is known; this only covers a missing theme.
+        itemBuilder = new ItemTooltipBuilder(palette, null, Color.red);
     }
 
     protected override void OnEnable()
@@ -67,7 +68,7 @@ public class DataTooltipSource : ThemedElement, ITooltipSource
 
     protected override void ApplyTheme(UITheme theme)
     {
-        itemBuilder = new ItemTooltipBuilder(palette, theme.GetTextColor(UITextColorRole.Warning));
+        itemBuilder = new ItemTooltipBuilder(palette, theme.Items, theme.GetTextColor(UITextColorRole.Warning));
         Refresh();
     }
 

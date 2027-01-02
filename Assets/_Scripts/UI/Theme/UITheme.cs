@@ -41,6 +41,12 @@ public class UITheme : ScriptableObject
     [SerializeField] private Color accentText = new Color(1f, 0.85f, 0.3f);
     [SerializeField] private Color warningText = new Color(0.9f, 0.3f, 0.3f);
     [SerializeField] private Color disabledText = new Color(0.5f, 0.5f, 0.5f);
+    [Tooltip("Good news: quests complete, upgrades, online, success.")]
+    [SerializeField] private Color positiveText = new Color(0.5f, 0.84f, 0.5f);
+    [Tooltip("Needs attention but isn't an error: unread chat, a slow server, a running event.")]
+    [SerializeField] private Color cautionText = new Color(1f, 0.76f, 0.28f);
+    [Tooltip("Neutral extra detail, such as a cooled-down timer or a linked name.")]
+    [SerializeField] private Color infoText = new Color(0.45f, 0.85f, 1f);
 
     [Header("Images")]
     [SerializeField] private ImageStyle panel = new ImageStyle { Color = Color.white };
@@ -53,10 +59,25 @@ public class UITheme : ScriptableObject
     [SerializeField] private Sprite buttonSprite;
     [SerializeField] private ColorBlock buttonColors = ColorBlock.defaultColorBlock;
 
+    // Every other colour the UI shows lives in one of these, so a theme owns all of its colours.
+    [Header("Palettes")]
+    [SerializeField] private UIItemPalette items = new UIItemPalette();
+    [SerializeField] private UIKeywordPalette keywords = new UIKeywordPalette();
+    [SerializeField] private UIChatPalette chat = new UIChatPalette();
+    [SerializeField] private UIBarPalette bars = new UIBarPalette();
+    [SerializeField] private UISkillPalette skills = new UISkillPalette();
+    [SerializeField] private UIMapPalette map = new UIMapPalette();
+
     public string ThemeId => themeId;
     public string DisplayName => displayName;
     public Sprite ButtonSprite => buttonSprite;
     public ColorBlock ButtonColors => buttonColors;
+    public UIItemPalette Items => items;
+    public UIKeywordPalette Keywords => keywords;
+    public UIChatPalette Chat => chat;
+    public UIBarPalette Bars => bars;
+    public UISkillPalette Skills => skills;
+    public UIMapPalette Map => map;
 
     public TextStyle GetTextStyle(UITextStyleRole role) => role switch
     {
@@ -73,6 +94,9 @@ public class UITheme : ScriptableObject
         UITextColorRole.Accent => accentText,
         UITextColorRole.Warning => warningText,
         UITextColorRole.Disabled => disabledText,
+        UITextColorRole.Positive => positiveText,
+        UITextColorRole.Caution => cautionText,
+        UITextColorRole.Info => infoText,
         _ => primaryText
     };
 

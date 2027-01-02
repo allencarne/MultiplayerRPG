@@ -9,10 +9,14 @@ public class PatienceBar : NetworkBehaviour
     [SerializeField] Enemy enemy;
     [SerializeField] NPC npc;
 
-    [Header("Colors")]
-    Color lowPatienceColor = Color.gray;
-    Color highPatienceColor = Color.yellow;
-    Color resettingColor = Color.red;
+    [Tooltip("Patience colours come from the current theme's Bars palette.")]
+    [SerializeField] private UIThemeSettings themeSettings;
+
+    // Used only when themeSettings is not assigned, so the bar still draws.
+    private readonly UIBarPalette fallbackColors = new UIBarPalette();
+
+    private UIBarPalette BarColors =>
+        themeSettings != null && themeSettings.CurrentTheme != null ? themeSettings.CurrentTheme.Bars : fallbackColors;
 
     public override void OnNetworkSpawn()
     {
@@ -47,16 +51,15 @@ public class PatienceBar : NetworkBehaviour
         float fillAmount = Mathf.Clamp01(patience / totalPatience);
         patienceBarFill.fillAmount = fillAmount;
 
-        // If patience is at max (1.0), we're resetting - show reset color
-        // Otherwise show gradient from yellow to red
-        if (fillAmount >= 0.99f) // Use 0.99 to account for floating point precision
+        UIBarPalette colors = BarColors;
+        // A full bar means the enemy gave up and is walking home; 0.99 allows for float error.
+        if (fillAmount >= 0.99f)
         {
-            patienceBarFill.color = resettingColor;
+            patienceBarFill.color = colors.PatienceResetting;
         }
         else
         {
-            // Gradient from yellow (0%) to red (100%)
-            patienceBarFill.color = Color.Lerp(lowPatienceColor, highPatienceColor, fillAmount);
+            patienceBarFill.color = Color.Lerp(colors.PatienceLow, colors.PatienceHigh, fillAmount);
         }
     }
 }

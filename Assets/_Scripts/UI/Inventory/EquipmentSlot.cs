@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class EquipmentSlot : MonoBehaviour, IDropHandler
+public class EquipmentSlot : ThemedElement, IDropHandler
 {
     // References
     [SerializeField] EquipmentManager equipmentManager;
@@ -16,6 +16,11 @@ public class EquipmentSlot : MonoBehaviour, IDropHandler
     // Value
     public int index;
 
+    protected override void ApplyTheme(UITheme theme)
+    {
+        if (SlotData?.item != null) AddItem(SlotData);
+    }
+
     public void AddItem(InventorySlotData data)
     {
         SlotData = data;
@@ -23,11 +28,13 @@ public class EquipmentSlot : MonoBehaviour, IDropHandler
         itemIcon.sprite = data.item.Icon;
         itemIcon.enabled = true;
 
-        itemBackground.color = data.item.GetRarityColor(data.rarity);
+        if (Theme != null)
+        {
+            itemBackground.color = Theme.Items.GetRarityColor(data.rarity);
+            image_QualityBorder.color = Theme.Items.GetQualityColor(data.quality);
+        }
         itemBackground.enabled = true;
-
         image_QualityBorder.enabled = true;
-        image_QualityBorder.color = data.item.GetQualityColor(data.quality);
     }
 
     public void ClearSlot()
@@ -37,7 +44,6 @@ public class EquipmentSlot : MonoBehaviour, IDropHandler
         itemIcon.sprite = null;
         itemIcon.enabled = false;
 
-        itemBackground.color = Color.white;
         itemBackground.enabled = false;
 
         image_QualityBorder.enabled = false;

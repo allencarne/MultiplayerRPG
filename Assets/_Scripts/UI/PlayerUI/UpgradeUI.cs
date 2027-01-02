@@ -80,9 +80,6 @@ public class UpgradeUI : ThemedElement
     [Tooltip("The material each price tier uses, lowest tier first.")]
     [SerializeField] private Item[] materials = new Item[0];
 
-    [Header("Look")]
-    [SerializeField] private Color gainColor = new Color(0.5f, 0.84f, 0.5f);
-
     private readonly List<UpgradeStatRowUI> rows = new List<UpgradeStatRowUI>();
     private readonly List<int> staged = new List<int>();
     private UpgradeRules rules;
@@ -92,6 +89,8 @@ public class UpgradeUI : ThemedElement
     private Color accentColor = new Color(1f, 0.93f, 0.74f);
     private Color warningColor = new Color(0.9f, 0.3f, 0.3f);
     private Color disabledColor = new Color(0.5f, 0.5f, 0.5f);
+    private Color gainColor = new Color(0.5f, 0.84f, 0.5f);
+    private UIItemPalette itemColors = new UIItemPalette();
 
     // The held item: out of the bags while it's in the window, and saved as held (PlayerSave.SaveUpgradeHold).
     private InventorySlotData selected;
@@ -168,6 +167,8 @@ public class UpgradeUI : ThemedElement
         accentColor = uiTheme.GetTextColor(UITextColorRole.Accent);
         warningColor = uiTheme.GetTextColor(UITextColorRole.Warning);
         disabledColor = uiTheme.GetTextColor(UITextColorRole.Disabled);
+        gainColor = uiTheme.GetTextColor(UITextColorRole.Positive);
+        itemColors = uiTheme.Items;
         Refresh();
     }
 
@@ -455,7 +456,7 @@ public class UpgradeUI : ThemedElement
         int current = (int)selected.quality;
         int target = Mathf.Min(current + steps, Rules.MaxQuality);
         Item item = selected.item;
-        Color rarityColor = item.GetRarityColor(selected.rarity);
+        Color rarityColor = itemColors.GetRarityColor(selected.rarity);
 
         ShowItemControls(true);
         if (emptyHint != null) emptyHint.SetActive(false);
@@ -465,7 +466,7 @@ public class UpgradeUI : ThemedElement
             itemIcon.enabled = item.Icon != null;
         }
         if (itemRarity != null) itemRarity.color = new Color(rarityColor.r, rarityColor.g, rarityColor.b, 0.45f);
-        if (itemQuality != null) itemQuality.color = item.GetQualityColor((ItemQuality)target);
+        if (itemQuality != null) itemQuality.color = itemColors.GetQualityColor((ItemQuality)target);
         if (itemNameText != null)
         {
             itemNameText.text = item.ITEM_NAME;
@@ -479,9 +480,9 @@ public class UpgradeUI : ThemedElement
 
     private string DescribeQuality(Item item, int current, int target)
     {
-        string now = Colored((ItemQuality)current, item.GetQualityColor((ItemQuality)current));
+        string now = Colored((ItemQuality)current, itemColors.GetQualityColor((ItemQuality)current));
         string text = $"{selected.rarity} - {now}";
-        return target > current ? $"{text} > {Colored((ItemQuality)target, item.GetQualityColor((ItemQuality)target))}" : text;
+        return target > current ? $"{text} > {Colored((ItemQuality)target, itemColors.GetQualityColor((ItemQuality)target))}" : text;
     }
 
     private void ShowSteps(int current, int target)
@@ -490,8 +491,8 @@ public class UpgradeUI : ThemedElement
         {
             Image step = qualitySteps[i];
             if (step == null) continue;
-            if (i <= current) step.color = selected.item.GetQualityColor((ItemQuality)i);
-            else if (i <= target) step.color = Faded(selected.item.GetQualityColor((ItemQuality)i));
+            if (i <= current) step.color = itemColors.GetQualityColor((ItemQuality)i);
+            else if (i <= target) step.color = Faded(itemColors.GetQualityColor((ItemQuality)i));
             else step.color = Faded(disabledColor);
         }
     }
@@ -638,7 +639,7 @@ public class UpgradeUI : ThemedElement
     private Color Faded(Color color) => new Color(color.r, color.g, color.b, 0.35f);
 
     // The quality's name in its own colour, as in the item's detail line.
-    private string ColoredQuality(int quality) => Colored((ItemQuality)quality, selected.item.GetQualityColor((ItemQuality)quality));
+    private string ColoredQuality(int quality) => Colored((ItemQuality)quality, itemColors.GetQualityColor((ItemQuality)quality));
 
     private string Colored(ItemQuality quality, Color color) => $"<color=#{ColorUtility.ToHtmlStringRGB(color)}>{quality}</color>";
 }

@@ -4,55 +4,20 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEngine;
 
+/// <summary>
+/// Turns plain game text into rich text: stat names get their icon and colour, status effects their
+/// icon, and quest words (enemies, places, items) their colour.
+/// </summary>
+/// <remarks>
+/// The colours are the current UI theme's Keywords palette, so switching theme recolours tooltips and
+/// quest text too. Cached lookups are dropped when the theme changes.
+/// </remarks>
 [CreateAssetMenu(menuName = "Scriptable Objects/RichTextTheme")]
 public class RichTextTheme : ScriptableObject
 {
-    [Header("Stats")]
-    public Color Health;
-    public Color HealthRegen;
-    public Color Recharge;
-    public Color Dexterity;
-    public Color Endurance;
-    public Color EnduranceRegen;
-    public Color Precision;
-    public Color Ferocity;
-    public Color Power;
-    public Color Vamp;
-    public Color Armor;
-    public Color Lethality;
-    public Color Mana;
-    public Color ManaRegen;
-    public Color Speed;
-
-    [Header("Damage")]
-    public Color PhysicalDamage;
-    public Color TrueDamage;
-    public Color PercentHealthDamage;
-    public Color DamageRatioText;
-
-    [Header("Status Effects")]
-    public Color Buff;
-    public Color Debuff;
-    public Color CrowdControl;
-
-    [Header("Mobility")]
-    public Color Mobility;
-
-    [Header("Utility")]
-    public Color Utility;
-
-    [Header("General")]
-    public Color Muted;
-
-    [Header("Stat Changes")]
-    public Color StatIncrease;
-    public Color StatDecrease;
-
-    [Header("Quest Colors")]
-    public Color Enemy;
-    public Color Location;
-    public Color Objective;
-    public Color QuestItem;
+    [Header("Colours")]
+    [Tooltip("Colours come from the current UI theme's Keywords palette.")]
+    [SerializeField] UIThemeSettings themeSettings;
 
     [Header("Icons")]
     [SerializeField] string statSpritePrefix;
@@ -78,29 +43,44 @@ public class RichTextTheme : ScriptableObject
     Dictionary<string, string> statusFormats;
     Regex statusRegex;
 
-    void OnEnable() => Invalidate();
+    // Used only when no theme settings are assigned (such as in EditMode tests).
+    [NonSerialized] UIKeywordPalette fallbackColors;
+
+    /// <summary>The current UI theme's keyword colours.</summary>
+    public UIKeywordPalette Colors
+    {
+        get
+        {
+            UITheme theme = themeSettings != null ? themeSettings.CurrentTheme : null;
+            if (theme != null) return theme.Keywords;
+            return fallbackColors ??= new UIKeywordPalette();
+        }
+    }
+
+    // Read by the tooltip builders.
+    public Color Muted => Colors.Muted;
+    public Color Recharge => Colors.GetStatColor(StatType.Recharge);
+    public Color Mana => Colors.GetStatColor(StatType.Mana);
+    public Color PhysicalDamage => Colors.PhysicalDamage;
+    public Color TrueDamage => Colors.TrueDamage;
+    public Color PercentHealthDamage => Colors.PercentHealthDamage;
+
+    void OnEnable()
+    {
+        Invalidate();
+        if (themeSettings != null) themeSettings.ThemeChanged += HandleThemeChanged;
+    }
+
+    void OnDisable()
+    {
+        if (themeSettings != null) themeSettings.ThemeChanged -= HandleThemeChanged;
+    }
+
     void OnValidate() => Invalidate();
+    void HandleThemeChanged(UITheme theme) => Invalidate();
     void Invalidate() { keywordColors = null; keywordRegex = null; statRegex = null; statusFormats = null; statusRegex = null; questStyles = null; questRegex = null; }
 
-    public Color GetStatColor(StatType stat) => stat switch
-    {
-        StatType.Health => Health,
-        StatType.HealthRegen => HealthRegen,
-        StatType.Recharge => Recharge,
-        StatType.Dexterity => Dexterity,
-        StatType.Endurance => Endurance,
-        StatType.EnduranceRegen => EnduranceRegen,
-        StatType.Precision => Precision,
-        StatType.Ferocity => Ferocity,
-        StatType.Power => Power,
-        StatType.Vamp => Vamp,
-        StatType.Armor => Armor,
-        StatType.Lethality => Lethality,
-        StatType.Mana => Mana,
-        StatType.ManaRegen => ManaRegen,
-        StatType.Speed => Speed,
-        _ => Color.white
-    };
+    public Color GetStatColor(StatType stat) => Colors.GetStatColor(stat);
 
     public string Format(string text)
     {
@@ -147,22 +127,24 @@ public class RichTextTheme : ScriptableObject
 
     void BuildKeywords()
     {
+        UIKeywordPalette colors = Colors;
+        Color health = colors.GetStatColor(StatType.Health);
         keywordColors = new()
         {
-            ["Damage"] = PhysicalDamage,
-            ["Damaging"] = PhysicalDamage,
-            ["Heal"] = Health,
-            ["Healing"] = Health,
-            ["Buff"] = Buff,
-            ["Buffing"] = Buff,
-            ["Debuff"] = Debuff,
-            ["Debuffing"] = Debuff,
-            ["Dash"] = Mobility,
-            ["Leap"] = Mobility,
-            ["Jump"] = Mobility,
-            ["Flailing Edge"] = Utility,
-            ["Heavy Strike"] = Utility,
-            ["Mending Field"] = Utility
+            ["Damage"] = colors.PhysicalDamage,
+            ["Damaging"] = colors.PhysicalDamage,
+            ["Heal"] = health,
+            ["Healing"] = health,
+            ["Buff"] = colors.Buff,
+            ["Buffing"] = colors.Buff,
+            ["Debuff"] = colors.Debuff,
+            ["Debuffing"] = colors.Debuff,
+            ["Dash"] = colors.Mobility,
+            ["Leap"] = colors.Mobility,
+            ["Jump"] = colors.Mobility,
+            ["Flailing Edge"] = colors.Utility,
+            ["Heavy Strike"] = colors.Utility,
+            ["Mending Field"] = colors.Utility
         };
 
         keywordRegex = new Regex($@"\b({string.Join("|", keywordColors.Keys)})\b", RegexOptions.Compiled);
@@ -177,15 +159,16 @@ public class RichTextTheme : ScriptableObject
     void BuildStatus()
     {
         statusFormats = new();
+        UIKeywordPalette colors = Colors;
 
         foreach (BuffType b in Enum.GetValues(typeof(BuffType)))
-            statusFormats[b.ToString()] = StatusText(buffSpritePrefix, b.ToString(), Buff);
+            statusFormats[b.ToString()] = StatusText(buffSpritePrefix, b.ToString(), colors.Buff);
 
         foreach (DebuffType d in Enum.GetValues(typeof(DebuffType)))
-            statusFormats[d.ToString()] = StatusText(debuffSpritePrefix, d.ToString(), Debuff);
+            statusFormats[d.ToString()] = StatusText(debuffSpritePrefix, d.ToString(), colors.Debuff);
 
         foreach (ControlType c in Enum.GetValues(typeof(ControlType)))
-            statusFormats[c.ToString()] = StatusText(ccSpritePrefix, c.ToString(), CrowdControl);
+            statusFormats[c.ToString()] = StatusText(ccSpritePrefix, c.ToString(), colors.CrowdControl);
 
         statusRegex = new Regex($@"\b({string.Join("|", statusFormats.Keys)})\b", RegexOptions.Compiled);
     }
@@ -204,15 +187,16 @@ public class RichTextTheme : ScriptableObject
     void BuildQuestKeywords()
     {
         questStyles = new(StringComparer.OrdinalIgnoreCase);
+        UIKeywordPalette colors = Colors;
 
         // Items first, so any list below wins if a name appears in both
         if (itemList != null)
             AddQuestWords(itemList.allItems.Where(i => i != null).Select(i => i.ITEM_NAME),
-                          t => Colorize(t, QuestItem));
+                          t => Colorize(t, colors.QuestItem));
 
-        AddQuestWords(enemyKeywords, t => Colorize(t, Enemy));
-        AddQuestWords(locationKeywords, t => Colorize(t, Location));
-        AddQuestWords(objectiveKeywords, t => Colorize(t, Objective));
+        AddQuestWords(enemyKeywords, t => Colorize(t, colors.Enemy));
+        AddQuestWords(locationKeywords, t => Colorize(t, colors.Location));
+        AddQuestWords(objectiveKeywords, t => Colorize(t, colors.Objective));
         AddQuestWords(nameKeywords, t => $"<b>{t}</b>");
 
         if (questStyles.Count == 0) { questRegex = new Regex("(?!)"); return; } // matches nothing

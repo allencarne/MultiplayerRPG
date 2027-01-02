@@ -1,24 +1,41 @@
 using System.Text;
+using UnityEngine;
 
 /// <summary>
-/// Builds the rich text for stat values, such as "4 (3 +1)": the total, then the base value in grey
-/// and each modifier coloured by where it comes from (gear blue, buffs green, debuffs red).
+/// Builds the rich text for stat values, such as "4 (3 +1)": the total, then the base value muted
+/// and each modifier coloured by where it comes from (gear, buffs, debuffs).
 /// </summary>
 /// <remarks>
 /// Plain C# so the formatting can be unit tested. Reuses one StringBuilder, so keep one formatter per
-/// panel and use it from the main thread only.
+/// panel and use it from the main thread only. Colours come from the UI theme's Keywords palette.
 /// </remarks>
 public class StatValueFormatter
 {
-    // The colours the old Attribute panel used, kept so players see the same meaning.
-    public const string BaseColor = "#AAAAAA";
-    public const string GearColor = "#33C4FF";
-    public const string BuffColor = "#33FF33";
-    public const string DebuffColor = "#FF3333";
-
     private const string ValueColumn = "<pos=48%>";
 
     private readonly StringBuilder builder = new StringBuilder(96);
+    private UIKeywordPalette shownColors;
+
+    public StatValueFormatter() => SetColors(new UIKeywordPalette());
+
+    /// <summary>"#RRGGBB" for the base value.</summary>
+    public string BaseColor { get; private set; }
+    public string GearColor { get; private set; }
+    public string BuffColor { get; private set; }
+    public string DebuffColor { get; private set; }
+
+    /// <summary>Takes the colours from a theme. Cheap to call on every refresh: it only rebuilds when the palette changes.</summary>
+    public void SetColors(UIKeywordPalette colors)
+    {
+        if (colors == null || colors == shownColors) return;
+        shownColors = colors;
+        BaseColor = Hex(colors.Muted);
+        GearColor = Hex(colors.FromGear);
+        BuffColor = Hex(colors.StatIncrease);
+        DebuffColor = Hex(colors.StatDecrease);
+    }
+
+    private string Hex(Color color) => "#" + ColorUtility.ToHtmlStringRGB(color);
 
     /// <summary>The row text: "4" with no modifiers, "4 (3 +1)" with them.</summary>
     public string FormatValue(StatBreakdown breakdown, bool showPercent)

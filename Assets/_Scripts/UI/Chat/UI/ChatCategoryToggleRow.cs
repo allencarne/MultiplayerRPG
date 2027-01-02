@@ -19,7 +19,9 @@ public class ChatCategoryToggleRow : MonoBehaviour
         }
     }
 
-    public void Show(ChatCategoryDefinition definition, Color comingSoonColor)
+    /// <param name="channelColor">The category's colour in the UI theme.</param>
+    /// <param name="comingSoonColor">The theme's colour for the "soon" note.</param>
+    public void Show(ChatCategoryDefinition definition, Color channelColor, Color comingSoonColor)
     {
         Category = definition.Category;
         if (label == null) return;
@@ -27,6 +29,6 @@ public class ChatCategoryToggleRow : MonoBehaviour
         label.text = definition.IsComingSoon
             ? $"{definition.DisplayName} <color=#{ColorUtility.ToHtmlStringRGB(comingSoonColor)}>soon</color>"
             : definition.DisplayName;
-        label.color = definition.Color;
+        label.color = channelColor;
     }
 }

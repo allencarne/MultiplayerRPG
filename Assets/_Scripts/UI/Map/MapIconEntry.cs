@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 
 /// <summary>How one kind of map marker looks and reads: its icon, its tooltip words, and the zoom it shows at.</summary>
+/// <remarks>Tints name a role in the UI theme's Map palette; the colours themselves live in the theme.</remarks>
 [Serializable]
 public class MapIconEntry
 {
@@ -10,10 +11,10 @@ public class MapIconEntry
     [SerializeField] private Sprite icon;
     [Tooltip("Used once the player has finished it (a statue prayed at, a chest opened). Empty keeps the icon.")]
     [SerializeField] private Sprite completedIcon;
-    [Tooltip("Tints the icon, so one white shape can serve several looks.")]
-    [SerializeField] private Color iconColor = Color.white;
-    [Tooltip("Tints the icon once finished, such as black turning white for a statue prayed at.")]
-    [SerializeField] private Color completedColor = Color.white;
+    [Tooltip("Tints the icon from the theme's Map palette, so one white shape can serve several looks.")]
+    [SerializeField] private UIMapIconTint iconTint = UIMapIconTint.None;
+    [Tooltip("Tints the icon once finished, such as a dark statue turning white once prayed at.")]
+    [SerializeField] private UIMapIconTint completedTint = UIMapIconTint.None;
     [Tooltip("The tooltip's second line, such as Praying Statue.")]
     [SerializeField] private string kindLabel;
     [SerializeField] private string doneText;
@@ -42,8 +43,8 @@ public class MapIconEntry
     public MapMarkerKind Kind => kind;
     public Sprite Icon => icon;
     public Sprite CompletedIcon => completedIcon != null ? completedIcon : icon;
-    public Color IconColor => iconColor;
-    public Color CompletedColor => completedColor;
+    public UIMapIconTint IconTint => iconTint;
+    public UIMapIconTint CompletedTint => completedTint;
     public string KindLabel => kindLabel;
     public string DoneText => doneText;
     public string NotDoneText => notDoneText;

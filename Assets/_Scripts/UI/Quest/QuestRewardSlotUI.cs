@@ -34,14 +34,16 @@ public class QuestRewardSlotUI : MonoBehaviour, IPointerEnterHandler, IPointerEx
 
     private void OnDisable() => Unhovered?.Invoke(this);
 
-    public void ShowItem(InventorySlotData data)
+    /// <param name="itemColors">Rarity colours from the panel's UI theme.</param>
+    public void ShowItem(InventorySlotData data, UIItemPalette itemColors)
     {
         ItemData = data;
         Title = null;
         Body = null;
         Item item = data != null ? data.item : null;
         SetIcon(item != null ? item.Icon : null);
-        SetRarity(item != null, item != null ? item.GetRarityColor(data.rarity) : Color.clear);
+        bool hasRarity = item != null && itemColors != null;
+        SetRarity(hasRarity, hasRarity ? itemColors.GetRarityColor(data.rarity) : Color.clear);
         SetAmount(data != null ? data.quantity : 0, false);
     }
 
@@ -61,6 +63,7 @@ public class QuestRewardSlotUI : MonoBehaviour, IPointerEnterHandler, IPointerEx
     /// <summary>Tints the icon when the player can't use the item yet.</summary>
     public void SetUsable(bool canUse, Color unusableColor)
     {
+        // White = no tint, so the icon shows as drawn.
         if (icon != null) icon.color = canUse ? Color.white : unusableColor;
     }
 

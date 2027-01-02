@@ -6,7 +6,15 @@ using UnityEngine.UI;
 public class CastBar : NetworkBehaviour
 {
     [SerializeField] Image castBar;
+    [Tooltip("Cast bar colours come from the current theme's Bars palette.")]
+    [SerializeField] private UIThemeSettings themeSettings;
     Coroutine currentCast;
+
+    // Used only when themeSettings is not assigned, so the bar still draws.
+    private readonly UIBarPalette fallbackColors = new UIBarPalette();
+
+    private UIBarPalette BarColors =>
+        themeSettings != null && themeSettings.CurrentTheme != null ? themeSettings.CurrentTheme.Bars : fallbackColors;
 
     public void StartCast(float castTime)
     {
@@ -42,7 +50,7 @@ public class CastBar : NetworkBehaviour
     {
         float elapsed = 0f;
         castBar.fillAmount = 0f;
-        castBar.color = Color.blue;
+        castBar.color = BarColors.Casting;
 
         while (elapsed < duration)
         {
@@ -54,7 +62,7 @@ public class CastBar : NetworkBehaviour
         }
 
         castBar.fillAmount = 1f;
-        castBar.color = Color.green;
+        castBar.color = BarColors.CastDone;
     }
 
     public void StartRecovery(float recoveryTime)
@@ -91,7 +99,7 @@ public class CastBar : NetworkBehaviour
     {
         float elapsed = 0f;
         castBar.fillAmount = 0f;
-        castBar.color = Color.yellowNice;
+        castBar.color = BarColors.Recovering;
 
         while (elapsed < duration)
         {
@@ -125,7 +133,7 @@ public class CastBar : NetworkBehaviour
         if (!gameObject.activeInHierarchy) return;
 
         if (currentCast != null) StopCoroutine(currentCast);
-        castBar.color = Color.red;
+        castBar.color = BarColors.Interrupted;
         castBar.fillAmount = 1f;
         StartCoroutine(HandleInterrupt());
     }
@@ -164,6 +172,7 @@ public class CastBar : NetworkBehaviour
 
         if (currentCast != null) StopCoroutine(currentCast);
         castBar.fillAmount = 0f;
+        // Clear hides the bar between casts: not a design colour.
         castBar.color = Color.clear;
     }
 

@@ -6,9 +6,9 @@ public class ItemTooltipBuilderTests
 {
     private readonly Color warning = new Color(0.9f, 0.3f, 0.3f);
 
+    private readonly UIItemPalette itemColors = new UIItemPalette();
+
     private RichTextTheme palette;
-    private ItemRarityInfo rarityInfo;
-    private ItemQualityInfo qualityInfo;
     private ItemTooltipBuilder builder;
     private TooltipContent content;
     private readonly List<Object> created = new List<Object>();
@@ -19,11 +19,7 @@ public class ItemTooltipBuilderTests
     public void SetUp()
     {
         palette = Create<RichTextTheme>();
-        rarityInfo = Create<ItemRarityInfo>();
-        rarityInfo.RareColor = Color.blue;
-        qualityInfo = Create<ItemQualityInfo>();
-        qualityInfo.ExcellentColor = Color.magenta;
-        builder = new ItemTooltipBuilder(palette, warning);
+        builder = new ItemTooltipBuilder(palette, itemColors, warning);
         content = new TooltipContent();
     }
 
@@ -40,9 +36,10 @@ public class ItemTooltipBuilderTests
         builder.Fill(content, Slot(Sword(10, ClassRequirement.None)), Viewer(10, "Warrior"));
 
         Assert.AreEqual("Iron Sword", content.Title);
-        Assert.AreEqual(Color.blue, content.TitleColor);
-        Assert.AreEqual(Color.blue, content.IconBackground);
-        Assert.AreEqual(Color.magenta, content.IconBorder, "The border shows quality.");
+        Color rare = itemColors.GetRarityColor(ItemRarity.Rare);
+        Assert.AreEqual(rare, content.TitleColor);
+        Assert.AreEqual(rare, content.IconBackground);
+        Assert.AreEqual(itemColors.GetQualityColor(ItemQuality.Excellent), content.IconBorder, "The border shows quality.");
     }
 
     [Test]
@@ -169,8 +166,6 @@ public class ItemTooltipBuilderTests
     private void Setup(Item item, string itemName)
     {
         item.ITEM_NAME = itemName;
-        item.rarityInfo = rarityInfo;
-        item.qualityInfo = qualityInfo;
     }
 
     private InventorySlotData Slot(Item item, List<StatModifier> modifiers = null)

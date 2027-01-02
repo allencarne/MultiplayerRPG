@@ -7,7 +7,6 @@ public class ChatChannelMenu : MonoBehaviour
     [Tooltip("An inactive option that is copied for each channel.")]
     [SerializeField] private ChatChannelOption optionTemplate;
     [SerializeField] private RectTransform optionParent;
-    [SerializeField] private Color comingSoonColor = new Color(0.5f, 0.5f, 0.5f);
 
     private bool isBuilt;
 
@@ -15,9 +14,10 @@ public class ChatChannelMenu : MonoBehaviour
 
     public bool IsOpen => gameObject.activeSelf;
 
-    /// <summary>Makes one option per player chat channel in the library, once.</summary>
-    public void Build(ChatCategoryLibrary categories)
+    /// <summary>Makes one option per player chat channel in the feed's library, once, in the feed's theme colours.</summary>
+    public void Build(ChatFeed feed)
     {
+        ChatCategoryLibrary categories = feed != null ? feed.Categories : null;
         if (isBuilt || categories == null) return;
         if (optionTemplate == null || optionParent == null)
         {
@@ -29,7 +29,7 @@ public class ChatChannelMenu : MonoBehaviour
             if (definition == null || !definition.IsPlayerChat) continue;
             ChatChannelOption option = Instantiate(optionTemplate, optionParent);
             option.gameObject.SetActive(true);
-            option.Show(definition, comingSoonColor);
+            option.Show(definition, feed.StyleFor(definition.Category).Color, feed.ComingSoonColor);
             option.Picked += Pick;
         }
         isBuilt = true;

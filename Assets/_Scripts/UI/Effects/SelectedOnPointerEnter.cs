@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class SelectedOnPointerEnter : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler 
+public class SelectedOnPointerEnter : ThemedElement, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler 
 {
     [Header("Rect")]
     RectTransform rectTransform;
@@ -13,7 +13,8 @@ public class SelectedOnPointerEnter : MonoBehaviour, IPointerEnterHandler, IPoin
 
     [Header("Text Color")]
     [SerializeField] TextMeshProUGUI[] textObjects;
-    [SerializeField] Color selectedTextColor = Color.green;
+    [Tooltip("The theme text colour the labels turn while selected.")]
+    [SerializeField] private UITextColorRole selectedTextRole = UITextColorRole.Primary;
     Color[] originalTextColors;
 
     void Awake()
@@ -32,6 +33,11 @@ public class SelectedOnPointerEnter : MonoBehaviour, IPointerEnterHandler, IPoin
             originalTextColors[i] = textObjects[i].color;
         }
     }
+
+    private Color SelectedTextColor => Theme != null ? Theme.GetTextColor(selectedTextRole) : Color.white;
+
+    // Labels read the theme when selected, so nothing needs redrawing on a theme change.
+    protected override void ApplyTheme(UITheme theme) { }
 
     public void OnPointerEnter(PointerEventData eventData)
     {
@@ -65,7 +71,7 @@ public class SelectedOnPointerEnter : MonoBehaviour, IPointerEnterHandler, IPoin
 
         foreach (TextMeshProUGUI text in textObjects)
         {
-            if (text != null) text.color = selectedTextColor;
+            if (text != null) text.color = SelectedTextColor;
         }
     }
 
@@ -95,8 +101,9 @@ public class SelectedOnPointerEnter : MonoBehaviour, IPointerEnterHandler, IPoin
         }
     }
 
-    void OnDisable()
+    protected override void OnDisable()
     {
+        base.OnDisable();
         if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject == gameObject)
         {
             EventSystem.current.SetSelectedGameObject(null);

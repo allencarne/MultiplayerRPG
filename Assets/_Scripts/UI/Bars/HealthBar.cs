@@ -7,8 +7,8 @@ public class HealthBar : NetworkBehaviour
 {
     [Header("Combat Border")]
     [SerializeField] Image borderImage;
-    [SerializeField] Color outOfCombatColor;
-    [SerializeField] Color inCombatColor;
+    [Tooltip("Border colours come from the current theme's Bars palette.")]
+    [SerializeField] private UIThemeSettings themeSettings;
 
     [SerializeField] CharacterStats stats;
     [SerializeField] CharacterCombat combat;
@@ -18,11 +18,20 @@ public class HealthBar : NetworkBehaviour
     float lerpSpeed = 5f;
     Coroutine lerpCoroutine;
 
+    // Used only when themeSettings is not assigned, so the bar still draws.
+    private readonly UIBarPalette fallbackColors = new UIBarPalette();
+
+    private UIBarPalette BarColors =>
+        themeSettings != null && themeSettings.CurrentTheme != null ? themeSettings.CurrentTheme.Bars : fallbackColors;
+
     public override void OnNetworkSpawn()
     {
         stats.net_CurrentHealth.OnValueChanged += OnHealthChanged;
         stats.net_TotalHealth.OnValueChanged += OnHealthChanged;
         UpdateHealthBar();
+
+        if (themeSettings != null) themeSettings.ThemeChanged += HandleThemeChanged;
+        else Debug.LogWarning($"{name}: HealthBar has no UIThemeSettings assigned; using default bar colours.", this);
 
         if (combat != null)
         {
@@ -39,6 +48,7 @@ public class HealthBar : NetworkBehaviour
     {
         stats.net_CurrentHealth.OnValueChanged -= OnHealthChanged;
         stats.net_TotalHealth.OnValueChanged -= OnHealthChanged;
+        if (themeSettings != null) themeSettings.ThemeChanged -= HandleThemeChanged;
 
         if (combat != null)
         {
@@ -52,6 +62,8 @@ public class HealthBar : NetworkBehaviour
     void OnHealthChanged(float oldValue, float newValue) => UpdateHealthBar();
 
     void HandleCombatStateChanged(bool inCombat) => UpdateBorderColor(inCombat);
+
+    void HandleThemeChanged(UITheme theme) => UpdateBorderColor(combat != null && combat.InCombat.Value);
 
     public void UpdateHealthBar()
     {
@@ -84,6 +96,7 @@ public class HealthBar : NetworkBehaviour
     void UpdateBorderColor(bool inCombat)
     {
         if (borderImage == null) return;
-        borderImage.color = inCombat ? inCombatColor : outOfCombatColor;
+        UIBarPalette colors = BarColors;
+        borderImage.color = inCombat ? colors.HealthBorderInCombat : colors.HealthBorderCalm;
     }
 }

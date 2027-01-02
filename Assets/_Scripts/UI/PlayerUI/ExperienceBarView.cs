@@ -48,8 +48,11 @@ public class ExperienceBarView : MonoBehaviour, ITooltipSource
     [SerializeField, Min(0.01f)] private float sparkFadeOut = 0.35f;
     [SerializeField, Min(0f)] private float gainPunchScale = 0.6f;
     [SerializeField, Min(0f)] private float levelUpPunchScale = 2.5f;
-    [SerializeField] private Color levelUpFlashColor = new Color(1f, 0.98f, 0.9f, 0.9f);
+    [Tooltip("The level-up flash colour comes from the current theme's Bars palette.")]
+    [SerializeField] private UIThemeSettings themeSettings;
 
+    // Used only when themeSettings is not assigned, so the flash still plays.
+    private readonly UIBarPalette fallbackColors = new UIBarPalette();
     private readonly ExperienceProgressRules rules = new ExperienceProgressRules();
     private ExperienceBarAnimator animator;
     private bool hasChanges;
@@ -115,7 +118,11 @@ public class ExperienceBarView : MonoBehaviour, ITooltipSource
 
     private void PlayLevelUp()
     {
-        if (punch != null) punch.Flash(levelUpFlashColor, levelUpPunchScale);
+        if (punch == null) return;
+        UIBarPalette colors = themeSettings != null && themeSettings.CurrentTheme != null
+            ? themeSettings.CurrentTheme.Bars
+            : fallbackColors;
+        punch.Flash(colors.LevelUpFlash, levelUpPunchScale);
     }
 
     // Brightens while the fill moves and fades once it settles.

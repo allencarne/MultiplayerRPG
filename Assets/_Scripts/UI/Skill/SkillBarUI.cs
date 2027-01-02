@@ -10,7 +10,7 @@ using UnityEngine.InputSystem;
 /// <remarks>
 /// Local only: reads values the owning client already has, sends nothing over the network.
 /// </remarks>
-public class SkillBarUI : MonoBehaviour
+public class SkillBarUI : ThemedElement
 {
     [Header("Player")]
     [SerializeField] private PlayerStats stats;
@@ -45,8 +45,9 @@ public class SkillBarUI : MonoBehaviour
         CreatePressHandlers();
     }
 
-    private void OnEnable()
+    protected override void OnEnable()
     {
+        base.OnEnable();
         if (!isSetUp) return;
         Cooldowns.Started += HandleCooldownStarted;
         Cooldowns.Finished += HandleCooldownFinished;
@@ -57,8 +58,9 @@ public class SkillBarUI : MonoBehaviour
         ShowConsumables();
     }
 
-    private void OnDisable()
+    protected override void OnDisable()
     {
+        base.OnDisable();
         if (!isSetUp) return;
         Cooldowns.Started -= HandleCooldownStarted;
         Cooldowns.Finished -= HandleCooldownFinished;
@@ -66,6 +68,13 @@ public class SkillBarUI : MonoBehaviour
         consumableSlots.OnConsumed -= HandleConsumed;
         if (inputScheme != null) inputScheme.Changed -= SubscribePresses;
         UnsubscribePresses();
+    }
+
+    // The slots read colours from the shared style each frame, so only the potion and food backgrounds need redrawing.
+    protected override void ApplyTheme(UITheme theme)
+    {
+        style.SetColors(theme.Skills);
+        if (isSetUp) ShowConsumables();
     }
 
     // LateUpdate, so the bar shows this frame's cooldown tick and any skill cast this frame.
@@ -217,7 +226,7 @@ public class SkillBarUI : MonoBehaviour
     {
         foreach (ConsumableSlotView view in consumableViews)
         {
-            if (view != null) view.ShowItem(consumableSlots.GetSlot(view.SlotType));
+            if (view != null) view.ShowItem(consumableSlots.GetSlot(view.SlotType), Theme != null ? Theme.Items : null);
         }
     }
 

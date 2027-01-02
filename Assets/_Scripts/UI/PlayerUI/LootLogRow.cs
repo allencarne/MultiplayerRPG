@@ -44,14 +44,15 @@ public class LootLogRow : MonoBehaviour
         if (appear == null) Debug.LogWarning($"{name}: LootLogRow has no UIAppear, so lines won't animate.", this);
     }
 
-    /// <param name="isUsable">False tints the icon red, as the bags do for items the player can't use yet.</param>
+    /// <param name="isUsable">False tints the icon with the theme's Warning colour, as the bags do for items the player can't use yet.</param>
     /// <param name="levelColor">Colour of the required level on equipment (upgrade, downgrade or same).</param>
-    public void Show(InventorySlotData data, bool isUsable, Color levelColor, float expiresAt)
+    /// <param name="theme">The local player's UI theme, passed in by the log so rows need no setup of their own.</param>
+    public void Show(InventorySlotData data, bool isUsable, Color levelColor, UITheme theme, float expiresAt)
     {
         ExpiresAt = expiresAt;
         isLeaving = false;
-        ShowItem(data, isUsable);
-        ShowCorner(data, levelColor);
+        ShowItem(data, isUsable, theme);
+        ShowCorner(data, levelColor, theme);
         gameObject.SetActive(true);
         if (appear != null) appear.gameObject.SetActive(true); // Plays the entrance (UIAppear.OnEnable).
     }
@@ -93,23 +94,24 @@ public class LootLogRow : MonoBehaviour
         rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, Mathf.Round(y));
     }
 
-    private void ShowItem(InventorySlotData data, bool isUsable)
+    private void ShowItem(InventorySlotData data, bool isUsable, UITheme theme)
     {
         Item item = data.item;
-        Color rarityColor = item.GetRarityColor(data.rarity);
+        Color rarityColor = theme.Items.GetRarityColor(data.rarity);
         if (icon != null)
         {
             icon.sprite = item.Icon;
-            icon.color = isUsable ? Color.white : Color.red;
+            // White = no tint, so the icon shows as drawn.
+            icon.color = isUsable ? Color.white : theme.GetTextColor(UITextColorRole.Warning);
         }
         if (rarityBackground != null) rarityBackground.color = rarityColor;
-        if (qualityBorder != null) qualityBorder.color = item.GetQualityColor(data.quality);
+        if (qualityBorder != null) qualityBorder.color = theme.Items.GetQualityColor(data.quality);
         if (nameText == null) return;
         nameText.text = item.ITEM_NAME;
         nameText.color = rarityColor;
     }
 
-    private void ShowCorner(InventorySlotData data, Color levelColor)
+    private void ShowCorner(InventorySlotData data, Color levelColor, UITheme theme)
     {
         if (cornerText == null) return;
         if (data.item is Equipment equipment)
@@ -119,6 +121,6 @@ public class LootLogRow : MonoBehaviour
             return;
         }
         cornerText.text = data.quantity > 1 ? data.quantity.ToString() : string.Empty;
-        cornerText.color = Color.white;
+        cornerText.color = theme.GetTextColor(UITextColorRole.Primary);
     }
 }

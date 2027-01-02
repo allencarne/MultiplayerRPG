@@ -26,8 +26,6 @@ public class HudTrackerUI : ThemedElement
     [SerializeField] private TrackerQuestEntryUI questTemplate;
 
     [Header("Look")]
-    [SerializeField] private Color eventColor = new Color(0.91f, 0.57f, 0.23f);
-    [SerializeField] private Color completeColor = new Color(0.5f, 0.84f, 0.5f);
     [Tooltip("Optional. Fades the sections' backgrounds a while after the tracker last changed; woken here when it does.")]
     [SerializeField] private ChatIdleFade backgroundFade;
 
@@ -40,6 +38,9 @@ public class HudTrackerUI : ThemedElement
     private Color quietColor = new Color(0.86f, 0.8f, 0.7f);
     private Color failColor = new Color(0.9f, 0.3f, 0.3f);
     private Color doneColor = new Color(0.5f, 0.5f, 0.5f);
+    private Color eventColor = new Color(1f, 0.76f, 0.28f);
+    private Color completeColor = new Color(0.5f, 0.84f, 0.5f);
+    private Color flashColor = new Color(1f, 0.93f, 0.74f);
     private bool isFirstDrawPending;
     private int shownRunningEvents;
 
@@ -80,7 +81,10 @@ public class HudTrackerUI : ThemedElement
         quietColor = theme.GetTextColor(UITextColorRole.Secondary);
         failColor = theme.GetTextColor(UITextColorRole.Warning);
         doneColor = theme.GetTextColor(UITextColorRole.Disabled);
-        foreach (TrackerEventEntryUI entry in eventEntries) entry.SetColors(eventColor, completeColor, failColor, quietColor);
+        eventColor = theme.GetTextColor(UITextColorRole.Caution);
+        completeColor = theme.GetTextColor(UITextColorRole.Positive);
+        flashColor = theme.GetTextColor(UITextColorRole.Accent);
+        foreach (TrackerEventEntryUI entry in eventEntries) entry.SetColors(eventColor, completeColor, failColor, quietColor, flashColor);
         RefreshQuests();
     }
 
@@ -153,7 +157,7 @@ public class HudTrackerUI : ThemedElement
 
     private void DrawQuest(TrackerQuestEntryUI entry, QuestProgress progress)
     {
-        entry.Begin(progress.quest, progress.quest.QuestName, progress.state == QuestState.ReadyToTurnIn, completeColor);
+        entry.Begin(progress.quest, progress.quest.QuestName, progress.state == QuestState.ReadyToTurnIn, completeColor, flashColor);
         if (progress.state == QuestState.ReadyToTurnIn)
         {
             entry.AddLine(rules.GetTurnInLine(progress.quest), completeColor);
@@ -192,7 +196,7 @@ public class HudTrackerUI : ThemedElement
                 return null;
             }
             TrackerEventEntryUI entry = Instantiate(eventTemplate, eventArea);
-            entry.SetColors(eventColor, completeColor, failColor, quietColor);
+            entry.SetColors(eventColor, completeColor, failColor, quietColor, flashColor);
             entry.RunningChanged += CountRunningEvents;
             entry.ProgressMade += WakeBackground;
             eventEntries.Add(entry);

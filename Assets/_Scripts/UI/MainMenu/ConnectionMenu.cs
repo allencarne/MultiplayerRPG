@@ -37,18 +37,16 @@ public class ConnectionMenu : ThemedElement
     [SerializeField] private TextMeshProUGUI messageText;
     [SerializeField] private TextMeshProUGUI versionText;
 
-    [Header("Status colors")]
-    [Tooltip("Online / full / offline mean the same in every theme, so these are not theme colors.")]
-    [SerializeField] private Color onlineColor = new Color(0.45f, 0.9f, 0.4f);
-    [SerializeField] private Color warningColor = new Color(1f, 0.76f, 0.28f);
-    [SerializeField] private Color offlineColor = new Color(0.95f, 0.36f, 0.3f);
-
     private RectTransform rootRect;
     private bool isShown;
 
-    // Set from the theme's Secondary and Warning text colors.
+    // Set from the theme's text roles in ApplyTheme: Secondary, Warning, Positive and Caution.
+    // The literals only cover the moment before the first theme arrives.
     private Color neutralColor = Color.white;
     private Color errorColor = Color.red;
+    private Color onlineColor = new Color(0.45f, 0.9f, 0.4f);
+    private Color warningColor = new Color(1f, 0.76f, 0.28f);
+    private Color offlineColor = new Color(0.95f, 0.36f, 0.3f);
     private bool isMessageError;
 
     // Built once per message so the per-frame animation doesn't allocate strings.
@@ -133,6 +131,9 @@ public class ConnectionMenu : ThemedElement
     {
         neutralColor = theme.GetTextColor(UITextColorRole.Secondary);
         errorColor = theme.GetTextColor(UITextColorRole.Warning);
+        onlineColor = theme.GetTextColor(UITextColorRole.Positive);
+        warningColor = theme.GetTextColor(UITextColorRole.Caution);
+        offlineColor = theme.GetTextColor(UITextColorRole.Warning);
         if (messageText != null) messageText.color = isMessageError ? errorColor : neutralColor;
     }
 

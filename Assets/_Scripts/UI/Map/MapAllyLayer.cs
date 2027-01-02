@@ -16,7 +16,8 @@ public class MapAllyLayer : MonoBehaviour
     private readonly List<Image> pool = new List<Image>();
     private MapDefinition definition;
     private Sprite sprite;
-    private Color color = Color.green;
+    // Set from the icon set (the theme's Map.Ally) in Show; white until then.
+    private Color color = Color.white;
     private int shownCount;
 
     public void Show(MapDefinition map, MapIconSet icons)

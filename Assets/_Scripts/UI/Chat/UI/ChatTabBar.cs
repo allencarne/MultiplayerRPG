@@ -11,11 +11,6 @@ public class ChatTabBar : MonoBehaviour
     [SerializeField] private RectTransform tabParent;
     [SerializeField] private Button addButton;
 
-    [Header("Colours")]
-    [SerializeField] private Color openColor = new Color(1f, 0.93f, 0.74f);
-    [SerializeField] private Color closedColor = new Color(0.86f, 0.8f, 0.7f);
-    [SerializeField] private Color unreadColor = new Color(1f, 0.76f, 0.28f);
-
     private readonly List<ChatTabButton> buttons = new List<ChatTabButton>();
 
     public event Action<int> TabPicked;
@@ -32,12 +27,13 @@ public class ChatTabBar : MonoBehaviour
         if (addButton != null) addButton.onClick.RemoveListener(RequestAdd);
     }
 
-    public void Show(ChatTabSet tabs)
+    /// <param name="feed">Gives the tab colours from the UI theme.</param>
+    public void Show(ChatTabSet tabs, ChatFeed feed)
     {
-        if (tabs == null || !HasParts()) return;
+        if (tabs == null || feed == null || !HasParts()) return;
         while (buttons.Count < tabs.Tabs.Count) buttons.Add(CreateButton());
 
-        ChatTabColors colors = new ChatTabColors(tabs.ActiveIndex, openColor, closedColor, unreadColor);
+        ChatTabColors colors = feed.GetTabColors(tabs.ActiveIndex);
         for (int i = 0; i < buttons.Count; i++)
         {
             bool isUsed = i < tabs.Tabs.Count;

@@ -29,10 +29,11 @@ public class TrackerEventEntryUI : MonoBehaviour
     [SerializeField] private UIPunch namePunch;
     [SerializeField] private UIPunch objectivePunch;
     [SerializeField] private UIPunch timerPunch;
-    [SerializeField] private Color flashColor = new Color(1f, 0.92f, 0.55f);
 
     private Totem totem;
-    private Color eventColor = new Color(0.91f, 0.57f, 0.23f);
+    // Set by HudTrackerUI from the UI theme; these are only the values until it does.
+    private Color flashColor = new Color(1f, 0.93f, 0.74f);
+    private Color eventColor = new Color(1f, 0.76f, 0.28f);
     private Color completeColor = new Color(0.5f, 0.84f, 0.5f);
     private Color failColor = new Color(0.9f, 0.3f, 0.3f);
     private Color quietColor = new Color(0.86f, 0.8f, 0.7f);
@@ -50,8 +51,9 @@ public class TrackerEventEntryUI : MonoBehaviour
     public Totem Totem => totem;
     public bool IsRunning => totem != null && totem.IsEventRunning;
 
-    public void SetColors(Color eventColor, Color completeColor, Color failColor, Color quietColor)
+    public void SetColors(Color eventColor, Color completeColor, Color failColor, Color quietColor, Color flashColor)
     {
+        this.flashColor = flashColor;
         this.eventColor = eventColor;
         this.completeColor = completeColor;
         this.failColor = failColor;

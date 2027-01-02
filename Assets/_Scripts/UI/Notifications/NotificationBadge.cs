@@ -10,7 +10,7 @@ using UnityEngine.UI;
 /// Goes on the menu button itself. The NotificationCallout uses it to know where to point and which
 /// button to press when its callout is clicked.
 /// </remarks>
-public class NotificationBadge : MonoBehaviour, ITooltipSource
+public class NotificationBadge : ThemedElement, ITooltipSource
 {
     [SerializeField] private NotificationCenter center;
     [SerializeField] private NotificationChannel channel;
@@ -38,8 +38,7 @@ public class NotificationBadge : MonoBehaviour, ITooltipSource
     [SerializeField, Min(1)] private int reminderBounces = 2;
     [Tooltip("Time between those bounces. Off the punch's own rhythm, so the second doesn't pile onto the first.")]
     [SerializeField, Min(0.05f)] private float bounceSeconds = 0.28f;
-    [Tooltip("The first bounce flashes this colour, if the UIPunch has a Flash Target.")]
-    [SerializeField] private Color reminderFlashColor = Color.white;
+
 
     [Header("Menu button")]
     [Tooltip("The button that opens this channel's panel. Empty uses the one on this object.")]
@@ -56,6 +55,8 @@ public class NotificationBadge : MonoBehaviour, ITooltipSource
     private float reminderTimer;
     private int bouncesLeft;
     private float bounceTimer;
+    // The first reminder bounce flashes the theme's Primary text colour, if the UIPunch has a Flash Target.
+    private Color reminderFlashColor = Color.white;
 
     public NotificationChannel Channel => channel;
     public RectTransform Rect => (RectTransform)transform;
@@ -70,16 +71,18 @@ public class NotificationBadge : MonoBehaviour, ITooltipSource
             Debug.LogError($"{name}: NotificationBadge is missing its center, channel or badge, so it won't show.", this);
     }
 
-    private void OnEnable()
+    protected override void OnEnable()
     {
+        base.OnEnable();
         if (center == null) return;
         center.Changed += HandleChanged;
         center.Announced += HandleAnnounced;
         Refresh(isAnimated: false);
     }
 
-    private void OnDisable()
+    protected override void OnDisable()
     {
+        base.OnDisable();
         // A badge in the menu bar's layer isn't under this button, so it doesn't hide with it on its own.
         // When the whole HUD turns off the badge is already hidden, and changing it mid-deactivation errors.
         if (pipAnchor != null && pip != null && pip.activeInHierarchy) pip.SetActive(false);
@@ -95,6 +98,8 @@ public class NotificationBadge : MonoBehaviour, ITooltipSource
     }
 
     /// <summary>The callout's sentence for what's waiting now.</summary>
+    protected override void ApplyTheme(UITheme theme) => reminderFlashColor = theme.GetTextColor(UITextColorRole.Primary);
+
     public string Message(string countColorHex)
     {
         if (channel == null || center == null) return string.Empty;

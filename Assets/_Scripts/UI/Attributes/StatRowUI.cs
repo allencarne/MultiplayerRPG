@@ -13,7 +13,7 @@ using UnityEngine.UI;
 /// Looks come from the StatDefinition, so a new stat needs only a definition asset and a copy of
 /// the row prefab pointing at it.
 /// </remarks>
-public class StatRowUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler, ITooltipSource
+public class StatRowUI : ThemedElement, IPointerEnterHandler, IPointerExitHandler, ISelectHandler, IDeselectHandler, ITooltipSource
 {
     [SerializeField] private StatDefinition definition;
 
@@ -54,15 +54,17 @@ public class StatRowUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandle
         ApplyDefinition();
     }
 
-    private void OnEnable()
+    protected override void OnEnable()
     {
+        base.OnEnable();
         if (!isReady) return;
         plusButton.onClick.AddListener(AddPoint);
         minusButton.onClick.AddListener(RemovePoint);
     }
 
-    private void OnDisable()
+    protected override void OnDisable()
     {
+        base.OnDisable();
         if (!isReady) return;
         plusButton.onClick.RemoveListener(AddPoint);
         minusButton.onClick.RemoveListener(RemovePoint);
@@ -71,9 +73,16 @@ public class StatRowUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandle
         UpdateTooltip();
     }
 
+    protected override void ApplyTheme(UITheme theme)
+    {
+        tooltipFormatter.SetColors(theme.Keywords);
+        if (isReady) ApplyDefinition();
+    }
+
     public void Refresh(PlayerStats stats, StatValueFormatter formatter)
     {
         if (!isReady) return;
+        if (Theme != null) formatter.SetColors(Theme.Keywords);
         breakdown = new StatBreakdown(stats, definition.Stat);
         valueText.text = formatter.FormatValue(breakdown, definition.ShowPercentModifiers);
         RefreshAllocation(formatter);
@@ -110,8 +119,10 @@ public class StatRowUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandle
     {
         icon.sprite = definition.Icon;
         nameText.text = definition.DisplayName;
-        nameText.color = definition.Color;
+        if (Theme != null) nameText.color = StatColor;
     }
+
+    private Color StatColor => Theme != null ? Theme.Keywords.GetStatColor(definition.Stat) : nameText.color;
 
     private void RefreshAllocation(StatValueFormatter formatter)
     {
@@ -177,7 +188,7 @@ public class StatRowUI : MonoBehaviour, IPointerEnterHandler, IPointerExitHandle
     {
         if (!isReady) return false;
         content.Title = definition.DisplayName;
-        content.TitleColor = definition.Color;
+        content.TitleColor = StatColor;
         content.Icon = definition.Icon;
         content.Body = FormatTooltipBody();
         if (definition.CanSpendPoints) content.Footer = tooltipFormatter.FormatPerPoint(definition.AmountPerPoint, GetPendingPoints());

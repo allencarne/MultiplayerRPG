@@ -42,8 +42,7 @@ public class Item : ScriptableObject
     // quality level of the item, affecting its effectiveness and value
     public ItemQuality ItemQuality;
 
-    public ItemRarityInfo rarityInfo;
-    public ItemQualityInfo qualityInfo;
+    // Rarity and quality colours live in the UI theme (UITheme.Items), so each theme can recolour them.
     public ItemStatRules ItemStatRules;
 
     public virtual void Use(Inventory _inventory, EquipmentManager _equipmentManager, InventorySlotData slotData)
@@ -56,35 +55,6 @@ public class Item : ScriptableObject
         _inventory.RemoveItem(this);
     }
 
-    public Color GetRarityColor(ItemRarity rarity)
-    {
-        Color color = Color.white;
-        switch (rarity)
-        {
-            case ItemRarity.Common: color = rarityInfo.CommonColor; break;
-            case ItemRarity.Uncommon: color = rarityInfo.UnCommonColor; break;
-            case ItemRarity.Rare: color = rarityInfo.RareColor; break;
-            case ItemRarity.Epic: color = rarityInfo.EpicColor; break;
-            case ItemRarity.Exotic: color = rarityInfo.ExoticColor; break;
-            case ItemRarity.Mythic: color = rarityInfo.MythicColor; break;
-            case ItemRarity.Ascended: color = rarityInfo.AscendedColor; break;
-            case ItemRarity.Legendary: color = rarityInfo.LegendaryColor; break;
-        }
-        return color;
-    }
-
-    public Color GetQualityColor(ItemQuality quality)
-    {
-        Color color = Color.white;
-        switch (quality)
-        {
-            case ItemQuality.Normal: color = qualityInfo.NormalColor; break;
-            case ItemQuality.Good: color = qualityInfo.GoodColor; break;
-            case ItemQuality.Great: color = qualityInfo.GreatColor; break;
-            case ItemQuality.Excellent: color = qualityInfo.ExcellentColor; break;
-        }
-        return color;
-    }
 }
 
 public enum ItemCategory

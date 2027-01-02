@@ -2,11 +2,11 @@ using NUnit.Framework;
 
 public class StatValueFormatterTests
 {
-    const string Gear = "<color=" + StatValueFormatter.GearColor + ">";
-    const string Buff = "<color=" + StatValueFormatter.BuffColor + ">";
-    const string Base = "<color=" + StatValueFormatter.BaseColor + ">";
-
     readonly StatValueFormatter formatter = new StatValueFormatter();
+
+    string Gear => "<color=" + formatter.GearColor + ">";
+    string Buff => "<color=" + formatter.BuffColor + ">";
+    string Base => "<color=" + formatter.BaseColor + ">";
 
     StatBreakdown Breakdown(float total, float baseValue, float gearFlat = 0f, float gearPercent = 0f, float buffFlat = 0f) =>
         new StatBreakdown(total, baseValue, gearFlat, gearPercent, buffFlat, 0f, 0f, 0f);

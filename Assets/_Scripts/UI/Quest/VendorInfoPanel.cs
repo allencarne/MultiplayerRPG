@@ -56,6 +56,7 @@ public class VendorInfoPanel : ThemedElement
     private Color accentColor = new Color(1f, 0.93f, 0.74f);
     private Color warningColor = new Color(0.9f, 0.3f, 0.3f);
     private Color textColor = Color.white;
+    private UIItemPalette itemColors = new UIItemPalette();
 
     private int rowCount;
     private float shownCoins = -1f;
@@ -96,6 +97,7 @@ public class VendorInfoPanel : ThemedElement
         quietColor = uiTheme.GetTextColor(UITextColorRole.Secondary);
         accentColor = uiTheme.GetTextColor(UITextColorRole.Accent);
         warningColor = uiTheme.GetTextColor(UITextColorRole.Warning);
+        itemColors = uiTheme.Items;
         RefreshAll();
     }
 
@@ -117,7 +119,7 @@ public class VendorInfoPanel : ThemedElement
         VendorItemRowUI row = GetRow(rowCount);
         if (row == null) return;
         rowCount++;
-        row.Show(data, $"{data.item.Cost} {CoinIcon}");
+        row.Show(data, $"{data.item.Cost} {CoinIcon}", itemColors);
         RefreshRow(row);
     }
 
@@ -267,6 +269,7 @@ public class VendorInfoPanel : ThemedElement
     {
         InventorySlotData data = row.Data;
         if (data == null || data.item == null || playerStats == null) return;
+        row.ApplyItemColors(itemColors);
         string requirement = rules.GetRequirement(data.item, playerStats.PlayerLevel.Value, playerStats.playerClass.ToString());
         row.SetDetail(requirement ?? rules.GetKind(data.item), requirement != null ? warningColor : quietColor);
         row.SetUsable(requirement == null, warningColor);
@@ -298,7 +301,7 @@ public class VendorInfoPanel : ThemedElement
 
     private string ColoredName(InventorySlotData data)
     {
-        Color color = data.item.GetRarityColor(data.rarity);
+        Color color = itemColors.GetRarityColor(data.rarity);
         return $"<color=#{ColorUtility.ToHtmlStringRGB(color)}>{data.item.ITEM_NAME}</color>";
     }
 

@@ -84,7 +84,8 @@ public class VendorItem : MonoBehaviour
         }
 
         // Set Quality Border
-        image_QualityBorder.color = slotData.item.GetQualityColor(slotData.quality);
+        // Unused (VendorItemRowUI replaced this); kept compiling until the file is deleted.
+        image_QualityBorder.color = new UIItemPalette().GetQualityColor(slotData.quality);
     }
 
     public void AttemptToPurchase()

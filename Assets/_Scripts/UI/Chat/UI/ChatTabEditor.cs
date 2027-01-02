@@ -20,7 +20,6 @@ public class ChatTabEditor : MonoBehaviour
     [SerializeField] private Button saveButton;
     [SerializeField] private Button deleteButton;
     [SerializeField] private Button closeButton;
-    [SerializeField] private Color comingSoonColor = new Color(0.5f, 0.5f, 0.5f);
 
     private readonly List<ChatCategoryToggleRow> rows = new List<ChatCategoryToggleRow>();
     private ChatFeed feed;
@@ -62,7 +61,7 @@ public class ChatTabEditor : MonoBehaviour
             if (definition == null) continue;
             ChatCategoryToggleRow row = Instantiate(rowTemplate, definition.IsPlayerChat ? channelList : messageList);
             row.gameObject.SetActive(true);
-            row.Show(definition, comingSoonColor);
+            row.Show(definition, feed.StyleFor(definition.Category).Color, feed.ComingSoonColor);
             rows.Add(row);
         }
     }

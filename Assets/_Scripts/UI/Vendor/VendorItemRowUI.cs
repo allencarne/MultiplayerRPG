@@ -47,7 +47,7 @@ public class VendorItemRowUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
 
     private void OnDisable() => Unhovered?.Invoke(this);
 
-    public void Show(InventorySlotData data, string price)
+    public void Show(InventorySlotData data, string price, UIItemPalette itemColors)
     {
         Data = data;
         Item item = data != null ? data.item : null;
@@ -56,19 +56,22 @@ public class VendorItemRowUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
             icon.sprite = item != null ? item.Icon : null;
             icon.enabled = icon.sprite != null;
         }
-        if (rarity != null)
-        {
-            Color rarityColor = item != null ? item.GetRarityColor(data.rarity) : Color.clear;
-            rarityColor.a = rarityAlpha;
-            rarity.color = rarityColor;
-        }
-        if (qualityBorder != null) qualityBorder.color = item != null ? item.GetQualityColor(data.quality) : Color.clear;
-        if (nameText != null)
-        {
-            nameText.text = item != null ? item.ITEM_NAME : string.Empty;
-            nameText.color = item != null ? item.GetRarityColor(data.rarity) : Color.white;
-        }
+        if (nameText != null) nameText.text = item != null ? item.ITEM_NAME : string.Empty;
         if (priceText != null) priceText.text = price;
+        ApplyItemColors(itemColors);
+    }
+
+    /// <summary>Rarity behind the icon and on the name, quality around it. Called again when the theme changes.</summary>
+    public void ApplyItemColors(UIItemPalette itemColors)
+    {
+        bool hasItem = Data != null && Data.item != null;
+        if (!hasItem || itemColors == null) return;
+        Color rarityColor = itemColors.GetRarityColor(Data.rarity);
+        if (nameText != null) nameText.color = rarityColor;
+        if (qualityBorder != null) qualityBorder.color = itemColors.GetQualityColor(Data.quality);
+        if (rarity == null) return;
+        rarityColor.a = rarityAlpha;
+        rarity.color = rarityColor;
     }
 
     public void SetDetail(string text, Color color)
@@ -87,6 +90,7 @@ public class VendorItemRowUI : MonoBehaviour, IPointerEnterHandler, IPointerExit
     /// <summary>Tints the icon when the player can't use the item yet.</summary>
     public void SetUsable(bool canUse, Color unusableColor)
     {
+        // White = no tint, so the icon shows as drawn.
         if (icon != null) icon.color = canUse ? Color.white : unusableColor;
     }
 

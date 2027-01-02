@@ -8,6 +8,21 @@ public abstract class ThemedElement : MonoBehaviour
 {
     [SerializeField] private UIThemeSettings themeSettings;
 
+    private UITheme appliedTheme;
+
+    /// <summary>
+    /// The current theme, for components that colour things outside ApplyTheme (a slot filled later).
+    /// Works before the component is first enabled too. Null only if no UIThemeSettings is assigned.
+    /// </summary>
+    protected UITheme Theme
+    {
+        get
+        {
+            if (appliedTheme != null) return appliedTheme;
+            return themeSettings != null ? themeSettings.CurrentTheme : null;
+        }
+    }
+
     protected virtual void OnEnable()
     {
         if (themeSettings == null)
@@ -26,7 +41,9 @@ public abstract class ThemedElement : MonoBehaviour
 
     private void HandleThemeChanged(UITheme theme)
     {
-        if (theme != null) ApplyTheme(theme);
+        if (theme == null) return;
+        appliedTheme = theme;
+        ApplyTheme(theme);
     }
 
     protected abstract void ApplyTheme(UITheme theme);

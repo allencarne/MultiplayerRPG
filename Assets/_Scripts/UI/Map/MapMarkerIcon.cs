@@ -25,19 +25,22 @@ public class MapMarkerIcon : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
 
     public MapMarkerRecord Record { get; private set; }
     public MapIconEntry Entry { get; private set; }
+    private MapIconSet iconSet;
     public bool HasState => state != null;
     public bool IsCompleted => state != null && state.IsCompleted;
     /// <summary>A line from the marker's look, such as "Ready to turn in". Empty for none.</summary>
     public string Note => look != null ? look.Note : "";
 
+    /// <param name="icons">The icon set the entry came from; it resolves the entry's tints to theme colours.</param>
     /// <param name="normalized">Its place on the picture: (0,0) bottom-left, (1,1) top-right.</param>
     /// <param name="tooltipPresenter">The shared tooltip. Empty shows no tooltip.</param>
     /// <param name="markerLook">Optional: changes the icon for this player, such as an NPC's quest state.</param>
-    public void Bind(MapMarkerRecord record, MapIconEntry entry, Vector2 normalized, IMapMarkerState markerState,
-        TooltipPresenter tooltipPresenter, IMapMarkerLook markerLook = null)
+    public void Bind(MapMarkerRecord record, MapIconEntry entry, MapIconSet icons, Vector2 normalized,
+        IMapMarkerState markerState, TooltipPresenter tooltipPresenter, IMapMarkerLook markerLook = null)
     {
         Record = record;
         Entry = entry;
+        iconSet = icons;
         presenter = tooltipPresenter;
         Watch(markerState);
         WatchLook(markerLook);
@@ -161,6 +164,6 @@ public class MapMarkerIcon : MonoBehaviour, IPointerEnterHandler, IPointerExitHa
         }
         bool isDone = IsCompleted;
         icon.sprite = isDone ? Entry.CompletedIcon : Entry.Icon;
-        icon.color = isDone ? Entry.CompletedColor : Entry.IconColor;
+        icon.color = iconSet != null ? iconSet.GetIconColor(Entry, isDone) : Color.white;
     }
 }

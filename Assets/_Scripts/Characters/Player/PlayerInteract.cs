@@ -18,6 +18,13 @@ public class PlayerInteract : NetworkBehaviour
 
     [Header("Text")]
     [SerializeField] TextMeshProUGUI interactText;
+    [Tooltip("The key and the target's name show in the theme's Accent text colour.")]
+    [SerializeField] private UIThemeSettings themeSettings;
+
+    // Matches the old hard-coded green when no theme is assigned.
+    private string HighlightHex => themeSettings != null && themeSettings.CurrentTheme != null
+        ? ColorUtility.ToHtmlStringRGB(themeSettings.CurrentTheme.GetTextColor(UITextColorRole.Accent))
+        : "00FF00";
 
     [Header("Panel")]
     [SerializeField] GameObject questPanel;
@@ -212,7 +219,8 @@ public class PlayerInteract : NetworkBehaviour
     {
         int bindingIndex = GetBindingIndexForCurrentScheme(playerInput.currentControlScheme);
         string bindName = interactAction.action.GetBindingDisplayString(bindingIndex);
-        interactText.text = $"Press <color=#00FF00>{bindName}</color> to Interact with <color=#00FF00>{name}</color>";
+        string highlight = HighlightHex;
+        interactText.text = $"Press <color=#{highlight}>{bindName}</color> to Interact with <color=#{highlight}>{name}</color>";
     }
 
     private void OnControlsChanged(PlayerInput input)

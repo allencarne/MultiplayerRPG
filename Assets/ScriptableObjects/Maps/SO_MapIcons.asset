@@ -16,8 +16,8 @@ MonoBehaviour:
   - kind: 0
     icon: {fileID: 0}
     completedIcon: {fileID: 0}
-    iconColor: {r: 1, g: 1, b: 1, a: 1}
-    completedColor: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: 0
+    completedTint: 0
     kindLabel: Area
     doneText: 
     notDoneText: 
@@ -27,8 +27,8 @@ MonoBehaviour:
   - kind: 1
     icon: {fileID: 21300000, guid: 39508ccaef3ced44e80ee3bcb3862538, type: 3}
     completedIcon: {fileID: 0}
-    iconColor: {r: 1, g: 1, b: 1, a: 1}
-    completedColor: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: 0
+    completedTint: 0
     kindLabel: Landmark
     doneText: 
     notDoneText: 
@@ -38,8 +38,8 @@ MonoBehaviour:
   - kind: 2
     icon: {fileID: 21300000, guid: fdb23770a0cabd34aac6f754b0b4763b, type: 3}
     completedIcon: {fileID: 0}
-    iconColor: {r: 1, g: 1, b: 1, a: 1}
-    completedColor: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: 0
+    completedTint: 0
     kindLabel: Waypoint
     doneText: 
     notDoneText: 
@@ -49,8 +49,8 @@ MonoBehaviour:
   - kind: 3
     icon: {fileID: 21300000, guid: 4c8021f20c988584298264b7f15cfddf, type: 3}
     completedIcon: {fileID: 0}
-    iconColor: {r: 0, g: 0, b: 0, a: 1}
-    completedColor: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: 1
+    completedTint: 0
     kindLabel: Praying Statue
     doneText: Prayed here
     notDoneText: Not yet prayed at
@@ -60,8 +60,8 @@ MonoBehaviour:
   - kind: 4
     icon: {fileID: 1775329035007251067, guid: aebc08137d55bdb4e9812c769ce7415b, type: 3}
     completedIcon: {fileID: 873368996, guid: aebc08137d55bdb4e9812c769ce7415b, type: 3}
-    iconColor: {r: 1, g: 1, b: 1, a: 1}
-    completedColor: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: 0
+    completedTint: 0
     kindLabel: Loot Chest
     doneText: Opened
     notDoneText: Not yet opened
@@ -71,8 +71,8 @@ MonoBehaviour:
   - kind: 5
     icon: {fileID: 270931133402159509, guid: 87949c34e01ab924cb1803edc574ad04, type: 3}
     completedIcon: {fileID: 0}
-    iconColor: {r: 1, g: 1, b: 1, a: 1}
-    completedColor: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: 0
+    completedTint: 0
     kindLabel: Quest
     doneText: 
     notDoneText: 
@@ -82,8 +82,8 @@ MonoBehaviour:
   - kind: 6
     icon: {fileID: 8349990779231602203, guid: becb4d0a0a2e3084e934246d9dc4d6ff, type: 3}
     completedIcon: {fileID: 0}
-    iconColor: {r: 1, g: 1, b: 1, a: 1}
-    completedColor: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: 0
+    completedTint: 0
     kindLabel: Vendor
     doneText: 
     notDoneText: 
@@ -93,8 +93,8 @@ MonoBehaviour:
   - kind: 7
     icon: {fileID: 21300000, guid: 99aafa48786fdf8499398575231cc290, type: 3}
     completedIcon: {fileID: 0}
-    iconColor: {r: 1, g: 1, b: 1, a: 1}
-    completedColor: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: 0
+    completedTint: 0
     kindLabel: Event
     doneText: 
     notDoneText: 
@@ -104,8 +104,8 @@ MonoBehaviour:
   - kind: 8
     icon: {fileID: -3819416202305704085, guid: becb4d0a0a2e3084e934246d9dc4d6ff, type: 3}
     completedIcon: {fileID: 0}
-    iconColor: {r: 1, g: 1, b: 1, a: 1}
-    completedColor: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: 0
+    completedTint: 0
     kindLabel: Upgrades
     doneText: 
     notDoneText: 
@@ -115,8 +115,8 @@ MonoBehaviour:
   - kind: 9
     icon: {fileID: 21300000, guid: 99aafa48786fdf8499398575231cc290, type: 3}
     completedIcon: {fileID: 0}
-    iconColor: {r: 0.7, g: 0.7, b: 0.7, a: 0.85}
-    completedColor: {r: 1, g: 1, b: 1, a: 1}
+    iconTint: 2
+    completedTint: 0
     kindLabel: Event Totem
     doneText: 
     notDoneText: 
@@ -124,8 +124,7 @@ MonoBehaviour:
     shownZoom: {x: 0, y: 0}
     completionLabel: 
   playerIcon: {fileID: 21300000, guid: 395c67b003d20fb458a462090dfe8085, type: 3}
-  playerColor: {r: 0, g: 0.34919024, b: 1, a: 1}
   allyIcon: {fileID: 21300000, guid: 395c67b003d20fb458a462090dfe8085, type: 3}
-  allyColor: {r: 0.25, g: 0.85, b: 0.35, a: 1}
   questIcon: {fileID: 201009139, guid: 87949c34e01ab924cb1803edc574ad04, type: 3}
   zoomFade: 0.6
+  themeSettings: {fileID: 11400000, guid: e2e40457f6571ee4f96cda88d75434c7, type: 2}

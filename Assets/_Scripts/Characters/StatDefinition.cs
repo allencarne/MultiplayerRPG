@@ -5,6 +5,7 @@ using UnityEngine;
 /// tooltips. Also says whether attribute points can raise it, and by how much per point.
 /// </summary>
 /// <remarks>
+/// Its colour is the UI theme's (UITheme.Keywords), so each theme can recolour stats.
 /// The server reads CanSpendPoints and AmountPerPoint when it checks a point spend, so those two are
 /// gameplay data, not just looks.
 /// </remarks>
@@ -14,7 +15,6 @@ public class StatDefinition : ScriptableObject
     [SerializeField] private StatType stat;
     [SerializeField] private string displayName;
     [SerializeField] private Sprite icon;
-    [SerializeField] private Color color = Color.white;
     [SerializeField, TextArea(2, 6)] private string description;
 
     [Header("Display")]
@@ -30,7 +30,6 @@ public class StatDefinition : ScriptableObject
     public StatType Stat => stat;
     public string DisplayName => string.IsNullOrEmpty(displayName) ? stat.ToString() : displayName;
     public Sprite Icon => icon;
-    public Color Color => color;
     public string Description => description;
     public bool ShowPercentModifiers => showPercentModifiers;
     public bool CanSpendPoints => canSpendPoints;

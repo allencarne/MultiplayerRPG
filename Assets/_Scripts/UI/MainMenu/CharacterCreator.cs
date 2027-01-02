@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class CharacterCreator : MonoBehaviour
+public class CharacterCreator : ThemedElement
 {
     [Header("Scriptable")]
     [SerializeField] CreatorNames names;
@@ -38,13 +38,15 @@ public class CharacterCreator : MonoBehaviour
     [SerializeField] Button randomButton;
     [SerializeField] Button continueButton;
 
-    private void OnEnable()
+    protected override void OnEnable()
     {
+        base.OnEnable();
         nameInput.onValueChanged.AddListener(ValidateName);
     }
 
-    private void OnDisable()
+    protected override void OnDisable()
     {
+        base.OnDisable();
         nameInput.onValueChanged.RemoveListener(ValidateName);
     }
 
@@ -122,13 +124,22 @@ public class CharacterCreator : MonoBehaviour
 
     int GetAnimationIndex(Equipment item) => item != null ? item.AnimationIndex : 0;
 
+    // The feedback line is recoloured on every keystroke, so there is nothing to redraw here.
+    protected override void ApplyTheme(UITheme theme) { }
+
+    private Color GetFeedbackColor(UITextColorRole role)
+    {
+        // Without a theme (ThemedElement has already warned) the text keeps its colour.
+        return Theme != null ? Theme.GetTextColor(role) : feedbackText.color;
+    }
+
     void ValidateName(string name)
     {
         // Check for minimum length
         if (name.Length < 2)
         {
             feedbackText.text = "Name must be at least 2 characters long.";
-            feedbackText.color = Color.red;
+            feedbackText.color = GetFeedbackColor(UITextColorRole.Warning);
             continueButton.gameObject.SetActive(false);
             return;
         }
@@ -139,7 +150,7 @@ public class CharacterCreator : MonoBehaviour
             if (name.ToLower().Contains(bannedWord))
             {
                 feedbackText.text = "Name contains prohibited words.";
-                feedbackText.color = Color.red;
+                feedbackText.color = GetFeedbackColor(UITextColorRole.Warning);
                 continueButton.gameObject.SetActive(false);
                 return;
             }
@@ -147,7 +158,7 @@ public class CharacterCreator : MonoBehaviour
 
         // If all checks pass
         feedbackText.text = "Name accepted.";
-        feedbackText.color = Color.green;
+        feedbackText.color = GetFeedbackColor(UITextColorRole.Positive);
         continueButton.gameObject.SetActive(true);
     }
 

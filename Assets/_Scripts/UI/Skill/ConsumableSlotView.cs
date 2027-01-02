@@ -44,7 +44,8 @@ public class ConsumableSlotView : MonoBehaviour
     }
 
     /// <summary>Shows what's in the slot. Called when the slots change, not every frame.</summary>
-    public void ShowItem(InventorySlotData data)
+    /// <param name="itemColors">Rarity and quality colours from the bar's UI theme.</param>
+    public void ShowItem(InventorySlotData data, UIItemPalette itemColors)
     {
         hasItem = data != null && data.item != null;
         SetEnabled(icon, hasItem);
@@ -54,8 +55,9 @@ public class ConsumableSlotView : MonoBehaviour
         if (!hasItem) return;
 
         icon.sprite = data.item.Icon;
-        if (rarityBackground != null) rarityBackground.color = data.item.GetRarityColor(data.rarity);
-        if (quality != null) quality.color = data.item.GetQualityColor(data.quality);
+        if (itemColors == null) return;
+        if (rarityBackground != null) rarityBackground.color = itemColors.GetRarityColor(data.rarity);
+        if (quality != null) quality.color = itemColors.GetQualityColor(data.quality);
     }
 
     /// <summary>Called every frame with the cooldown left; flashes on the frame it reaches zero.</summary>

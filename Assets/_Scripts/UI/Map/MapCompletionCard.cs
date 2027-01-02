@@ -48,13 +48,14 @@ public class MapCompletionCard : MonoBehaviour
                 if (total == 0) continue;
                 completion.Add(done, total);
                 // The finished colour: a not-yet colour such as a black statue would vanish on the dark card.
-                ShowRow(row++, entry.Icon, entry.CompletedColor, entry.CompletionLabel, done, total);
+                ShowRow(row++, entry.Icon, icons.GetIconColor(entry, true), entry.CompletionLabel, done, total);
             }
         }
         if (CountQuests(out int questsDone, out int questTotal))
         {
             completion.Add(questsDone, questTotal);
             Sprite quests = icons != null && icons.QuestIcon != null ? icons.QuestIcon : questIcon;
+            // White = no tint: the quest icon keeps its own colours.
             ShowRow(row++, quests, Color.white, "Quests", questsDone, questTotal);
         }
         HideRowsFrom(row);

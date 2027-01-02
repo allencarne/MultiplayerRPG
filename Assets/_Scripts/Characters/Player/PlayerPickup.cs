@@ -15,6 +15,13 @@ public class PlayerPickup : NetworkBehaviour
 
     // UI
     [SerializeField] TextMeshProUGUI pickupText;
+    [Tooltip("The key and the item's name show in the theme's Accent text colour.")]
+    [SerializeField] private UIThemeSettings themeSettings;
+
+    // Matches the old hard-coded green when no theme is assigned.
+    private string HighlightHex => themeSettings != null && themeSettings.CurrentTheme != null
+        ? ColorUtility.ToHtmlStringRGB(themeSettings.CurrentTheme.GetTextColor(UITextColorRole.Accent))
+        : "00FF00";
 
     // Input
     [SerializeField] PlayerInputHandler input;
@@ -181,8 +188,9 @@ public class PlayerPickup : NetworkBehaviour
         // Get a human-readable name for that binding (e.g. "E" or "Gamepad South")
         string bindName = pickupAction.action.GetBindingDisplayString(bindingIndex);
 
-        // Build the final prompt text, highlighting the button and item name in green
-        pickupText.text = $"Press <color=#00FF00>{bindName}</color> to pick up <color=#00FF00><b>{itemName}</b></color>";
+        // Build the final prompt text, highlighting the button and item name in the theme's Accent
+        string highlight = HighlightHex;
+        pickupText.text = $"Press <color=#{highlight}>{bindName}</color> to pick up <color=#{highlight}><b>{itemName}</b></color>";
     }
 
     void OnControlsChanged(PlayerInput input)

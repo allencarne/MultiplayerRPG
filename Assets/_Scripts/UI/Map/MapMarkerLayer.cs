@@ -84,7 +84,7 @@ public class MapMarkerLayer : MonoBehaviour
             MapMarkerIcon marker = entry.IsNameOnly ? Take(namePool, nameTemplate, nameCount++) : Take(iconPool, iconTemplate, iconCount++);
             marker.transform.SetParent(GetGroup(record.Kind), false);
             sceneMap.TryGetState(record.Id, out IMapMarkerState state);
-            marker.Bind(record, entry, definition.WorldToNormalized(record.Position), state, presenter, MakeLook(sceneMap, record.Id));
+            marker.Bind(record, entry, icons, definition.WorldToNormalized(record.Position), state, presenter, MakeLook(sceneMap, record.Id));
             marker.gameObject.SetActive(!marker.IsHiddenByLook);
             shown.Add(marker);
         }
@@ -166,7 +166,7 @@ public class MapMarkerLayer : MonoBehaviour
     {
         nextKnownEvents.Add(record.Id);
         marker.transform.SetParent(GetGroup(record.Kind), false);
-        marker.Bind(record, entry, definition.WorldToNormalized(record.Position), null, presenter);
+        marker.Bind(record, entry, icons, definition.WorldToNormalized(record.Position), null, presenter);
         if (!marker.gameObject.activeSelf) marker.gameObject.SetActive(true);
         if (popsIn) marker.PlayEntrance(0f); // A totem appearing pops in.
         marker.RefreshTooltip();

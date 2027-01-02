@@ -12,7 +12,7 @@ using UnityEngine.UI;
 /// and goes away early once the player opens the panel or the thing is dealt with.
 /// NotificationCalloutQueue decides what shows when; this draws it.
 /// </remarks>
-public class NotificationCallout : MonoBehaviour
+public class NotificationCallout : ThemedElement
 {
     [SerializeField] private NotificationCenter center;
     [Tooltip("This HUD's badges. A channel without one here gets no callout on this HUD.")]
@@ -41,25 +41,25 @@ public class NotificationCallout : MonoBehaviour
     [SerializeField, Min(0f)] private float gapBelowButton = 3f;
     [Tooltip("The closest the callout comes to the edge of its bounds, in UI pixels.")]
     [SerializeField, Min(0f)] private float edgeMargin = 2f;
-    [SerializeField] private Color countColor = new Color(1f, 0.85f, 0.3f);
 
     private readonly Vector3[] buttonCorners = new Vector3[4];
     private readonly Vector3[] boundsCorners = new Vector3[4];
     private NotificationCalloutQueue<NotificationChannel> queue;
     private NotificationBadge shownBadge;
+    // The count stands out in the theme's Accent text colour; set in ApplyTheme.
     private string countColorHex;
 
     private void Awake()
     {
         queue = new NotificationCalloutQueue<NotificationChannel>(showSeconds, hurriedSeconds, gapSeconds);
-        countColorHex = ColorUtility.ToHtmlStringRGB(countColor);
         if (bodyButton != null) bodyButton.onClick.AddListener(OpenShown);
         if (center == null || body == null || message == null)
             Debug.LogError($"{name}: NotificationCallout is missing its center, body or message, so it won't show.", this);
     }
 
-    private void OnEnable()
+    protected override void OnEnable()
     {
+        base.OnEnable();
         SetBodyVisible(false, isAnimated: false);
         if (center == null) return;
         center.Announced += HandleAnnounced;
@@ -68,8 +68,9 @@ public class NotificationCallout : MonoBehaviour
     }
 
     // Callouts missed while the HUD was hidden are stale by the time it's back; the badges still show.
-    private void OnDisable()
+    protected override void OnDisable()
     {
+        base.OnDisable();
         queue.Clear();
         shownBadge = null;
         if (center == null) return;
@@ -77,6 +78,9 @@ public class NotificationCallout : MonoBehaviour
         center.Changed -= HandleChanged;
         center.Viewed -= HandleViewed;
     }
+
+    protected override void ApplyTheme(UITheme theme) =>
+        countColorHex = ColorUtility.ToHtmlStringRGB(theme.GetTextColor(UITextColorRole.Accent));
 
     private void HandleAnnounced(NotificationChannel channel)
     {

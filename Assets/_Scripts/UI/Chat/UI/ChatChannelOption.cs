@@ -23,13 +23,15 @@ public class ChatChannelOption : MonoBehaviour
         if (button != null) button.onClick.RemoveListener(Pick);
     }
 
-    public void Show(ChatCategoryDefinition definition, Color comingSoonColor)
+    /// <param name="channelColor">The channel's colour in the UI theme.</param>
+    /// <param name="comingSoonColor">The theme's colour for channels that can't be used yet.</param>
+    public void Show(ChatCategoryDefinition definition, Color channelColor, Color comingSoonColor)
     {
         channel = definition.Category;
         if (button != null) button.interactable = !definition.IsComingSoon;
         if (label == null) return;
         label.text = definition.IsComingSoon ? definition.DisplayName + " (soon)" : definition.DisplayName;
-        label.color = definition.IsComingSoon ? comingSoonColor : definition.Color;
+        label.color = definition.IsComingSoon ? comingSoonColor : channelColor;
     }
 
     private void Pick() => Picked?.Invoke(channel);

@@ -2,8 +2,8 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// What a chat category is called, its colour, and the commands that talk in it. The chat window,
-/// the tab editor and the channel menu read these; adding a channel's look means editing one asset.
+/// What a chat category is called and the commands that talk in it. The chat window, the tab editor
+/// and the channel menu read these. Its colour lives in the UI theme's Chat palette.
 /// </summary>
 [CreateAssetMenu(fileName = "ChatCategory", menuName = "Scriptable Objects/UI/Chat/Chat Category")]
 public class ChatCategoryDefinition : ScriptableObject
@@ -14,7 +14,6 @@ public class ChatCategoryDefinition : ScriptableObject
     [SerializeField] private string displayName;
     [Tooltip("Shown in brackets before each message, such as [World]. Empty uses the display name.")]
     [SerializeField] private string shortName;
-    [SerializeField] private Color color = Color.white;
     [SerializeField, TextArea(2, 4)] private string description;
 
     [Header("Player chat")]
@@ -27,10 +26,11 @@ public class ChatCategoryDefinition : ScriptableObject
     public ChatCategoryGroup Group => group;
     public string DisplayName => string.IsNullOrEmpty(displayName) ? category.ToString() : displayName;
     public string ShortName => string.IsNullOrEmpty(shortName) ? DisplayName : shortName;
-    public Color Color => color;
     public string Description => description;
     public IReadOnlyList<string> Commands => commands;
     public bool IsComingSoon => isComingSoon;
     public bool IsPlayerChat => group == ChatCategoryGroup.PlayerChat;
-    public ChatCategoryStyle Style => new ChatCategoryStyle(ShortName, color, IsPlayerChat);
+
+    /// <param name="color">The channel's colour, from the UI theme's Chat palette (ChatFeed.StyleFor passes it).</param>
+    public ChatCategoryStyle GetStyle(Color color) => new ChatCategoryStyle(ShortName, color, IsPlayerChat);
 }

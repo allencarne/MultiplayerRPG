@@ -25,9 +25,9 @@ public class TrackerQuestEntryUI : MonoBehaviour, IPointerEnterHandler, IPointer
     [Header("Juice (optional)")]
     [SerializeField] private UIAppear appear;
     [SerializeField] private UIPunch titlePunch;
-    [Tooltip("The colour a line flashes when it changes.")]
-    [SerializeField] private Color flashColor = new Color(1f, 0.92f, 0.55f);
 
+    // The colour a line flashes when it changes: the theme's Accent, passed in by HudTrackerUI each draw.
+    private Color flashColor = new Color(1f, 0.93f, 0.74f);
     private readonly List<TMP_Text> lines = new List<TMP_Text>();
     private readonly List<UIPunch> linePunches = new List<UIPunch>();
     private Quest quest;
@@ -89,8 +89,10 @@ public class TrackerQuestEntryUI : MonoBehaviour, IPointerEnterHandler, IPointer
 
     /// <summary>Starts drawing a quest. Follow with AddLine for each line, then EndLines.</summary>
     /// <param name="readyColor">The colour the title flashes when the quest becomes ready to turn in.</param>
-    public void Begin(Quest shownQuest, string shownTitle, bool isReady, Color readyColor)
+    /// <param name="lineFlashColor">The colour a line flashes when it changes.</param>
+    public void Begin(Quest shownQuest, string shownTitle, bool isReady, Color readyColor, Color lineFlashColor)
     {
+        flashColor = lineFlashColor;
         // Only changes to a quest already on screen are news; a fresh entry has nothing to compare.
         isRedraw = quest == shownQuest;
         hasChanged = !isRedraw;
