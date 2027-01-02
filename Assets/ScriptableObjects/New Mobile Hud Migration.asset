@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: deda7f41b84bd6143b1e574fdce32db6, type: 3}
+  m_Name: New Mobile Hud Migration
+  m_EditorClassIdentifier: Assembly-CSharp-Editor::MobileHudMigration
+  ringColor: {r: 0.7725, g: 0.8824, b: 0.6471, a: 1}
+  discColor: {r: 0.145, g: 0.145, b: 0.145, a: 1}
+  glyphColor: {r: 0.78, g: 0.78, b: 0.78, a: 1}
+  buttons:
+  - name: Basic
+    position: {x: 66, y: 66}
+    size: 72
+  - name: Offensive
+    position: {x: 148, y: 48.5}
+    size: 46
+  - name: Mobility
+    position: {x: 140, y: 105}
+    size: 46
+  - name: Defensive
+    position: {x: 99, y: 143}
+    size: 46
+  - name: Utility
+    position: {x: 43, y: 147}
+    size: 46
+  - name: Ultimate
+    position: {x: 161, y: 168}
+    size: 50
+  - name: Potion
+    position: {x: 99, y: 193}
+    size: 38
+  - name: Food
+    position: {x: 43, y: 193}
+    size: 38
+  - name: Roll
+    position: {x: 206, y: 30}
+    size: 42
+  - name: Interact
+    position: {x: 254, y: 28}
+    size: 38
+  - name: Pickup
+    position: {x: 298, y: 28}
+    size: 38
+  stickPosition: {x: 100, y: 95}
+  stickSize: 110
+  stickTravel: 55
+  trackerCorner: {x: -8, y: -46}
+  trackerWidth: 172
+  lootLogPosition: {x: 50, y: -108}
+  chatPreviewSize: {x: 220, y: 26}
+  chatOffset: {x: 2, y: -4}

@@ -10,9 +10,10 @@ public class MobileHudMigrationEditor : Editor
     public override void OnInspectorGUI()
     {
         EditorGUILayout.HelpBox(
-            "Commit first. Re-lays out the mobile HUD (___HUD_M) on Prefab_Player: round skill buttons, Roll/Interact/Pickup " +
-            "icons, no zoom buttons, new positions and sizes. Desktop HUD untouched.\n" +
-            "Round buttons and icons are skipped if already done; positions are re-applied each run. Delete this tool once Play Mode looks right.",
+            "Commit first. Re-lays out the mobile HUD (___HUD_M) on Prefab_Player: round borderless skill buttons with placeholder " +
+            "glyphs, Roll/Interact/Pickup icons, joystick base and knob, chat and loot log beside the minimap, controls drawn on top. " +
+            "Also flips the mobile chat prefab's icon and adds a mirrored loot line variant. Desktop HUD untouched.\n" +
+            "Safe to run again over the first version's result. Delete this tool once Play Mode looks right.",
             MessageType.Info);
         DrawDefaultInspector();
         if (GUILayout.Button("Run Mobile HUD Migration", GUILayout.Height(ButtonHeight)))

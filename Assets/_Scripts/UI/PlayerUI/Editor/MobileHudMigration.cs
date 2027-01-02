@@ -1,31 +1,48 @@
 using System;
 using System.Text;
+using TMPro;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// ONE-TIME tool for the mobile HUD re-layout (MOBA-style: minimap and chat top left, menu and tracker
-/// top right, loot log top centre, joystick bottom left, attack button in the corner with the skills in
-/// an arc). Delete this and its editor once it has been run and checked.
-/// Only ___HUD_M on Prefab_Player changes; the desktop HUD is left alone. It: masks the six skill
-/// buttons to circles with a ring, gives Roll, Interact and Pickup glyph icons in the potion style,
-/// removes the Zoom In/Out buttons (pinch zoom replaces them), and moves and resizes everything.
+/// ONE-TIME tool for the mobile HUD re-layout (MOBA-style: minimap top left with chat under it and the
+/// loot log beside it, menu and tracker top right, joystick bottom left, attack button in the corner
+/// with the skills in an arc). Delete this and its editor once it has been run and checked.
+/// Only ___HUD_M on Prefab_Player changes (plus the mobile chat prefab's icon side and a mirrored loot
+/// line variant); the desktop HUD is left alone. Safe to run again: each step checks what is already
+/// done, so a second run brings a HUD from the first version of this tool up to date.
 /// </summary>
 [CreateAssetMenu(menuName = "Scriptable Objects/UI/Mobile HUD Migration (one-time)")]
 public class MobileHudMigration : ScriptableObject
 {
     private const string PlayerPrefabPath = "Assets/Prefabs/Prefab_Player.prefab";
-    private const string GlyphFolder = "Assets/Art/UI/Mobile Actions/";
-    private const string CirclePath = "Assets/Art/Icons/Skill Icons/Spr_Icon_Skill_Consumable_Blank.png";
-    private const string RingPath = "Assets/Art/Icons/Skill Icons/Spr_Icon_Skill_Consumable_Transparent.png";
+    private const string ChatPrefabPath = "Assets/Prefabs/UI/Chat/Prefab_UI_ChatMobile.prefab";
+    private const string RowPrefabPath = "Assets/Prefabs/UI/LootLog/Prefab_UI_LootItem.prefab";
+    private const string RowNameRightPath = "Assets/Prefabs/UI/LootLog/Prefab_UI_LootItem_NameRight.prefab";
+    private const string ActionGlyphFolder = "Assets/Art/UI/Mobile Actions/";
+    private const string SkillIconFolder = "Assets/Art/Icons/Skill Icons/";
+    private const string StickBasePath = "Assets/Art/UI/Joystick/Spr_UI_Joystick_Base.png";
+    private const string StickKnobPath = "Assets/Art/UI/Joystick/Spr_UI_Joystick_Knob.png";
+    private const string CirclePath = SkillIconFolder + "Spr_Icon_Skill_Consumable_Blank.png";
     private const string MobileHudName = "___HUD_M";
     private const string SkillBarName = "Skill Bar Mobile";
     private const string MaskName = "Round Mask";
     private const string IconName = "Icon";
     private const string RingName = "Ring";
     private const string GlyphName = "IMG_Glyph";
-    private const int GlyphPixelsPerUnit = 16;
+    private const string PlaceholderName = "IMG_Background";
+    private const string LabelName = "Text (TMP)";
+    private const string StickBaseName = "Stick Base";
+    private const string KnobName = "Knob";
+    private const int PixelArtPixelsPerUnit = 16;
+
+    // The white body of the padlock in Spr_Icon_Skill_Active_Locked (24 px): columns 5-17, rows 2-12 from
+    // the bottom. The unlock level sits inside it.
+    private const float LockBodyLeft = 5f / 24f;
+    private const float LockBodyRight = 18f / 24f;
+    private const float LockBodyBottom = 2f / 24f;
+    private const float LockBodyTop = 13f / 24f;
 
     [Serializable]
     private struct Placement
@@ -44,11 +61,12 @@ public class MobileHudMigration : ScriptableObject
     }
 
     [Header("Colours")]
-    [Tooltip("The potion and food slots' circle frame colour.")]
-    [SerializeField] private Color ringColor = new Color(0.7725f, 0.8824f, 0.6471f, 1f);
-    [Tooltip("Behind the Roll, Interact and Pickup glyphs (the potion slot's dark disc).")]
+    [Tooltip("The dark disc behind every round button, as on the potion and food slots.")]
     [SerializeField] private Color discColor = new Color(0.145f, 0.145f, 0.145f, 1f);
+    [Tooltip("Roll, Interact and Pickup glyphs.")]
     [SerializeField] private Color glyphColor = new Color(0.78f, 0.78f, 0.78f, 1f);
+    [Tooltip("The faint glyph an empty skill slot shows, like an empty potion slot.")]
+    [SerializeField] private Color placeholderColor = new Color(0.431f, 0.431f, 0.431f, 1f);
 
     [Header("Bottom-right buttons (x from the right edge, y from the bottom)")]
     [SerializeField] private Placement[] buttons =
@@ -68,66 +86,151 @@ public class MobileHudMigration : ScriptableObject
 
     [Header("Joystick (from the bottom-left corner)")]
     [SerializeField] private Vector2 stickPosition = new Vector2(100f, 95f);
-    [SerializeField] private float stickSize = 110f;
-    [Tooltip("How far the knob travels, in UI pixels. Half the stick size feels right.")]
-    [SerializeField] private float stickTravel = 55f;
+    [Tooltip("Where a thumb can grab the stick. Invisible; the knob and base are what's drawn.")]
+    [SerializeField] private float stickTouchSize = 110f;
+    [SerializeField] private float stickBaseSize = 160f;
+    [SerializeField] private float knobSize = 52f;
+    [Tooltip("How far the knob travels from the centre, in UI pixels. Keeps the knob inside the base.")]
+    [SerializeField] private float knobTravel = 50f;
+    [SerializeField] private Color stickBaseColor = Color.white;
+    [SerializeField] private Color knobColor = Color.white;
 
     [Header("Panels")]
     [Tooltip("Tracker's top-right corner, from the screen's top-right corner.")]
     [SerializeField] private Vector2 trackerCorner = new Vector2(-8f, -46f);
     [SerializeField] private float trackerWidth = 172f;
-    [Tooltip("Newest loot line, from the top centre. The names hang to the left of the icon.")]
-    [SerializeField] private Vector2 lootLogPosition = new Vector2(50f, -108f);
-    [SerializeField] private Vector2 chatPreviewSize = new Vector2(220f, 26f);
-    [Tooltip("Chat preview's top-left corner, from the minimap's bottom-left corner.")]
-    [SerializeField] private Vector2 chatOffset = new Vector2(2f, -4f);
+    [Tooltip("Gap between the minimap and the chat preview under it. The preview is as wide as the minimap.")]
+    [SerializeField] private float chatGap = 4f;
+    [SerializeField] private float chatPreviewHeight = 26f;
+    [Tooltip("Newest loot line's top-left corner, from the minimap's top-right corner. Older lines stack above it.")]
+    [SerializeField] private Vector2 lootLogOffset = new Vector2(4f, -74f);
 
+    private readonly string[] actions = { "Roll", "Interact", "Pickup" };
+    private readonly string[] skillSlots = { "Basic", "Offensive", "Mobility", "Defensive", "Utility", "Ultimate" };
     private readonly StringBuilder report = new StringBuilder();
     private Sprite circle;
-    private Sprite ring;
 
     public void Run()
     {
         report.Clear();
-        ImportGlyphs();
+        ImportPixelArt();
         circle = AssetDatabase.LoadAssetAtPath<Sprite>(CirclePath);
-        ring = AssetDatabase.LoadAssetAtPath<Sprite>(RingPath);
-        if (circle == null || ring == null)
+        if (circle == null)
         {
-            EditorUtility.DisplayDialog("Mobile HUD Migration", "Missing the circle or ring sprite:\n" + CirclePath + "\n" + RingPath, "OK");
+            EditorUtility.DisplayDialog("Mobile HUD Migration", "Missing the circle sprite: " + CirclePath, "OK");
             return;
         }
-        MigratePlayerPrefab();
+        LootLogRow nameRightRow = EnsureNameRightRow();
+        FlipChatIcon();
+        MigratePlayerPrefab(nameRightRow);
         EditorUtility.DisplayDialog("Mobile HUD Migration", report.ToString(), "OK");
     }
 
-    // Pixel-art import like the potion art, so the 24 px glyphs stay crisp when scaled up.
-    private void ImportGlyphs()
+    // Pixel-art import like the potion art, so the small sprites stay crisp when scaled up.
+    private void ImportPixelArt()
     {
         AssetDatabase.Refresh();
-        foreach (string action in new[] { "Roll", "Interact", "Pickup" })
+        foreach (string path in PixelArtPaths())
         {
-            string path = GlyphPath(action);
             if (!(AssetImporter.GetAtPath(path) is TextureImporter importer))
             {
-                report.AppendLine("Glyph MISSING: " + path);
+                report.AppendLine("Sprite MISSING: " + path);
                 continue;
             }
             importer.textureType = TextureImporterType.Sprite;
             importer.spriteImportMode = SpriteImportMode.Single;
             importer.filterMode = FilterMode.Point;
-            importer.spritePixelsPerUnit = GlyphPixelsPerUnit;
+            importer.spritePixelsPerUnit = PixelArtPixelsPerUnit;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.alphaIsTransparency = true;
             importer.mipmapEnabled = false;
             importer.SaveAndReimport();
         }
-        report.AppendLine("Glyphs: imported as point-filtered sprites.");
+        report.AppendLine("Sprites: imported as point-filtered pixel art.");
     }
 
-    private string GlyphPath(string action) => GlyphFolder + "Spr_Icon_MobileAction_" + action + ".png";
+    private string[] PixelArtPaths()
+    {
+        string[] paths = new string[actions.Length + skillSlots.Length + 2];
+        int next = 0;
+        foreach (string action in actions) paths[next++] = ActionGlyphPath(action);
+        foreach (string slot in skillSlots) paths[next++] = SkillGlyphPath(slot);
+        paths[next++] = StickBasePath;
+        paths[next] = StickKnobPath;
+        return paths;
+    }
 
-    private void MigratePlayerPrefab()
+    private string ActionGlyphPath(string action) => ActionGlyphFolder + "Spr_Icon_MobileAction_" + action + ".png";
+
+    private string SkillGlyphPath(string slot) => SkillIconFolder + "Spr_Icon_Skill_Slot_" + slot + ".png";
+
+    // The desktop log sits on the right edge, so its names hang left of the icon. The mobile log sits
+    // beside the minimap, so it gets a variant with the name to the right.
+    private LootLogRow EnsureNameRightRow()
+    {
+        GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(RowNameRightPath);
+        if (existing != null) return existing.GetComponent<LootLogRow>();
+
+        GameObject basePrefab = AssetDatabase.LoadAssetAtPath<GameObject>(RowPrefabPath);
+        if (basePrefab == null)
+        {
+            report.AppendLine("Loot line prefab not found: " + RowPrefabPath);
+            return null;
+        }
+        GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(basePrefab);
+        try
+        {
+            FlipNameText(instance.transform);
+            GameObject variant = PrefabUtility.SaveAsPrefabAsset(instance, RowNameRightPath);
+            report.AppendLine(variant != null ? "Loot line: name-on-the-right variant created." : "Loot line: FAILED to save the variant.");
+            return variant != null ? variant.GetComponent<LootLogRow>() : null;
+        }
+        finally
+        {
+            DestroyImmediate(instance);
+        }
+    }
+
+    private void FlipNameText(Transform row)
+    {
+        Transform content = FindChild(row, "Content");
+        Transform nameText = content != null ? FindChild(content, "Name_Text") : null;
+        if (nameText == null) return;
+        RectTransform rect = (RectTransform)nameText;
+        rect.anchoredPosition = new Vector2(Mathf.Abs(rect.anchoredPosition.x), rect.anchoredPosition.y);
+        TMP_Text text = nameText.GetComponent<TMP_Text>();
+        if (text != null) text.horizontalAlignment = HorizontalAlignmentOptions.Left;
+    }
+
+    // The chat icon moves to the preview's left end, and the two lines make room for it there.
+    private void FlipChatIcon()
+    {
+        GameObject root = PrefabUtility.LoadPrefabContents(ChatPrefabPath);
+        try
+        {
+            Transform preview = FindChild(root.transform, "Preview");
+            if (preview == null) return;
+            PlaceAt(FindChild(preview, "Chat Icon"), new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(3f, 0f));
+            PlaceAt(FindChild(preview, "Whisper Badge"), new Vector2(0f, 1f), new Vector2(0.5f, 0.5f), new Vector2(5f, -3f));
+            MirrorX(FindChild(preview, "Line 1"));
+            MirrorX(FindChild(preview, "Line 2"));
+            PrefabUtility.SaveAsPrefabAsset(root, ChatPrefabPath, out bool isSaved);
+            report.AppendLine(isSaved ? "Chat prefab: icon on the left." : "Chat prefab: FAILED to save.");
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(root);
+        }
+    }
+
+    private void MirrorX(Transform line)
+    {
+        if (line == null) return;
+        RectTransform rect = (RectTransform)line;
+        rect.anchoredPosition = new Vector2(Mathf.Abs(rect.anchoredPosition.x), rect.anchoredPosition.y);
+    }
+
+    private void MigratePlayerPrefab(LootLogRow nameRightRow)
     {
         GameObject root = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
         try
@@ -140,7 +243,8 @@ public class MobileHudMigration : ScriptableObject
                 return;
             }
             MigrateSkillBar(skillBar);
-            MigratePanels(hud);
+            MigratePanels(hud, nameRightRow);
+            DrawControlsOnTop(hud, skillBar);
             PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath, out bool isSaved);
             report.AppendLine(isSaved ? "Player prefab: saved." : "Player prefab: FAILED to save.");
         }
@@ -153,69 +257,89 @@ public class MobileHudMigration : ScriptableObject
     private void MigrateSkillBar(Transform skillBar)
     {
         foreach (SkillSlotView slot in skillBar.GetComponentsInChildren<SkillSlotView>(true)) MakeRound(slot);
-        foreach (string action in new[] { "Roll", "Interact", "Pickup" }) MakeActionButton(FindChild(skillBar, action), action);
+        foreach (string action in actions) MakeActionButton(FindChild(skillBar, action), action);
         RemoveChild(skillBar, "Zoom In");
         RemoveChild(skillBar, "Zoom Out");
         foreach (Placement placement in buttons) Place(FindChild(skillBar, placement.name), placement);
-        PlaceStick(FindChild(skillBar, "Stick"));
+        DressStick(skillBar, FindChild(skillBar, "Stick"));
     }
 
-    // The square icon moves into a circular mask with everything drawn on it (sweep, tint, flash, lock),
-    // so all of it is clipped alike. The button itself stays the touch area, and the aim stick stays
-    // outside the mask because it is wider than the button.
+    // The square icon sits in a circular mask with everything drawn on it (sweep, tint, flash, lock), so
+    // all of it is clipped alike. The button itself stays the touch area, and the aim stick stays outside
+    // the mask because it is wider than the button. Looks like the potion slot: dark disc, no border.
     private void MakeRound(SkillSlotView slot)
     {
         Transform button = slot.transform;
-        if (FindOptional(button, MaskName) != null)
-        {
-            report.AppendLine(button.name + ": already round, skipped.");
-            return;
-        }
+        Transform mask = FindOptional(button, MaskName);
+        if (mask == null) mask = CreateMask(slot);
+        if (mask == null) return;
+
+        RemoveChild(button, RingName);
+        mask.GetComponent<Image>().color = discColor;
+        AddPlaceholder(mask, button.name);
+        HideChild(mask, LabelName); // The slot's name written over it; the placeholder glyph says it now.
+        FitLockLabel(FindOptional(mask, "Lock"));
+        report.AppendLine(button.name + ": round, no border, placeholder glyph, lock level centred.");
+    }
+
+    private Transform CreateMask(SkillSlotView slot)
+    {
+        Transform button = slot.transform;
         Image touchArea = button.GetComponent<Image>();
         if (touchArea == null)
         {
             report.AppendLine(button.name + ": no Image on the button, skipped.");
-            return;
+            return null;
         }
 
-        RectTransform mask = CreateImage(MaskName, button, circle, touchArea.color, 0).rectTransform;
+        RectTransform mask = CreateImage(MaskName, button, circle, discColor, 0).rectTransform;
         mask.gameObject.AddComponent<Mask>().showMaskGraphic = true;
         Image icon = CreateImage(IconName, mask, touchArea.sprite, Color.white, 0);
         icon.enabled = false; // SkillSlotView turns it on once it has a skill to show.
         MoveInto(button, mask, "Slot Overlay");
-        MoveInto(button, mask, "Text (TMP)");
+        MoveInto(button, mask, LabelName);
         MoveInto(button, mask, "Lock");
-        CreateImage(RingName, button, ring, ringColor, 1);
 
         touchArea.sprite = null;
         touchArea.color = Color.clear; // Still catches taps and aiming; draws nothing.
-        SetIcon(slot, icon);
-        report.AppendLine(button.name + ": masked to a circle with a ring.");
+        SetObjectField(slot, "icon", icon);
+        return mask;
     }
 
-    private void SetIcon(SkillSlotView slot, Image icon)
+    // Drawn under the skill icon, so it only shows while the slot is empty.
+    private void AddPlaceholder(Transform mask, string slotName)
     {
-        SerializedObject serialized = new SerializedObject(slot);
-        SerializedProperty property = serialized.FindProperty("icon");
-        if (property == null)
+        if (FindOptional(mask, PlaceholderName) != null) return;
+        Sprite glyph = AssetDatabase.LoadAssetAtPath<Sprite>(SkillGlyphPath(slotName));
+        if (glyph == null)
         {
-            report.AppendLine(slot.name + ": SkillSlotView has no 'icon' field. Was it renamed?");
+            report.AppendLine(slotName + ": no placeholder glyph at " + SkillGlyphPath(slotName));
             return;
         }
-        property.objectReferenceValue = icon;
-        serialized.ApplyModifiedPropertiesWithoutUndo();
+        CreateImage(PlaceholderName, mask, glyph, placeholderColor, 0);
     }
 
-    // Built like the potion slot: dark disc, glyph, green ring. The text label is kept but turned off.
+    private void FitLockLabel(Transform lockGroup)
+    {
+        Transform label = lockGroup != null ? FindOptional(lockGroup, LabelName) : null;
+        if (label == null) return;
+        RectTransform rect = (RectTransform)label;
+        rect.anchorMin = new Vector2(LockBodyLeft, LockBodyBottom);
+        rect.anchorMax = new Vector2(LockBodyRight, LockBodyTop);
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+    }
+
+    // Built like the potion slot: dark disc and glyph, no border. The text label is kept but turned off.
     private void MakeActionButton(Transform button, string action)
     {
         if (button == null) return;
+        RemoveChild(button, RingName);
         if (FindOptional(button, GlyphName) != null)
         {
-            report.AppendLine(action + ": already has its icon, skipped.");
+            report.AppendLine(action + ": icon already there, border removed.");
             return;
         }
-        Sprite glyph = AssetDatabase.LoadAssetAtPath<Sprite>(GlyphPath(action));
+        Sprite glyph = AssetDatabase.LoadAssetAtPath<Sprite>(ActionGlyphPath(action));
         Image disc = button.GetComponent<Image>();
         if (glyph == null || disc == null)
         {
@@ -225,69 +349,145 @@ public class MobileHudMigration : ScriptableObject
         disc.sprite = circle;
         disc.color = discColor;
         CreateImage(GlyphName, button, glyph, glyphColor, -1);
-        CreateImage(RingName, button, ring, ringColor, -1);
-        Transform label = FindOptional(button, "Text (TMP)");
-        if (label != null) label.gameObject.SetActive(false);
+        HideChild(button, LabelName);
         report.AppendLine(action + ": potion-style icon added, text label turned off.");
     }
 
-    private void MigratePanels(Transform hud)
+    // The stick object stays the (invisible) touch area and moves; a knob drawn on it moves with it,
+    // over a base ring with direction chevrons that stays put.
+    private void DressStick(Transform skillBar, Transform stick)
+    {
+        if (stick == null) return;
+        Sprite baseSprite = AssetDatabase.LoadAssetAtPath<Sprite>(StickBasePath);
+        Sprite knobSprite = AssetDatabase.LoadAssetAtPath<Sprite>(StickKnobPath);
+        if (baseSprite == null || knobSprite == null)
+        {
+            report.AppendLine("Joystick: base or knob sprite missing, left as it was.");
+            return;
+        }
+
+        RectTransform stickRect = (RectTransform)stick;
+        SetCentered(stickRect, Vector2.zero, stickPosition, stickTouchSize);
+        Image touchArea = stick.GetComponent<Image>();
+        if (touchArea != null) touchArea.color = Color.clear;
+        SetStickTravel(stick);
+
+        Transform knob = FindOptional(stick, KnobName);
+        if (knob == null) knob = CreateImage(KnobName, stick, knobSprite, knobColor, -1).transform;
+        SetCentered((RectTransform)knob, new Vector2(0.5f, 0.5f), Vector2.zero, knobSize);
+
+        Transform stickBase = FindOptional(skillBar, StickBaseName);
+        if (stickBase == null) stickBase = CreateImage(StickBaseName, skillBar, baseSprite, stickBaseColor, -1).transform;
+        SetCentered((RectTransform)stickBase, Vector2.zero, stickPosition, stickBaseSize);
+        stickBase.SetSiblingIndex(stick.GetSiblingIndex()); // Just under the stick.
+        report.AppendLine("Joystick: base ring with chevrons, smaller knob, same touch area.");
+    }
+
+    private void SetStickTravel(Transform stick)
+    {
+        foreach (MonoBehaviour behaviour in stick.GetComponents<MonoBehaviour>())
+        {
+            SerializedObject serialized = new SerializedObject(behaviour);
+            SerializedProperty travel = serialized.FindProperty("m_MovementRange");
+            if (travel == null) continue;
+            travel.floatValue = knobTravel;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+    }
+
+    private void MigratePanels(Transform hud, LootLogRow nameRightRow)
     {
         MoveTracker(FindChild(hud, "Tracker"));
-        MoveLootLog(FindChild(hud, "LootLog"));
-        MoveChatUnderMinimap(hud, FindChild(hud, "Minimap"));
+        Transform minimap = FindChild(hud, "Minimap");
+        if (minimap == null) return;
+        PlaceChat(hud, (RectTransform)minimap);
+        PlaceLootLog(FindChild(hud, "LootLog"), (RectTransform)minimap, nameRightRow);
     }
 
     private void MoveTracker(Transform tracker)
     {
         if (tracker == null) return;
         RectTransform rect = (RectTransform)tracker;
-        SetAnchors(rect, new Vector2(1f, 1f), new Vector2(1f, 1f));
+        rect.anchorMin = rect.anchorMax = new Vector2(1f, 1f);
+        rect.pivot = new Vector2(1f, 1f);
         rect.anchoredPosition = trackerCorner;
         rect.sizeDelta = new Vector2(trackerWidth, rect.sizeDelta.y);
         report.AppendLine("Tracker: top right, under the menu bar.");
     }
 
-    private void MoveLootLog(Transform lootLog)
+    private void PlaceChat(Transform hud, RectTransform minimap)
+    {
+        ChatMobileToggle chat = hud.GetComponentInChildren<ChatMobileToggle>(true);
+        Transform preview = chat != null ? FindChild(chat.transform, "Preview") : null;
+        if (preview == null)
+        {
+            report.AppendLine("Chat: mobile chat Preview not found, not moved.");
+            return;
+        }
+        RectTransform rect = (RectTransform)preview;
+        rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
+        rect.pivot = new Vector2(0f, 1f);
+        rect.sizeDelta = new Vector2(minimap.sizeDelta.x, chatPreviewHeight);
+        rect.anchoredPosition = new Vector2(MinimapLeft(minimap), MinimapTop(minimap) - minimap.sizeDelta.y - chatGap);
+        SetFollower(minimap, rect, UIPlaceBelow.Side.Below, new Vector2(0f, -chatGap), true);
+        report.AppendLine("Chat: preview under the minimap, as wide as it.");
+    }
+
+    private void PlaceLootLog(Transform lootLog, RectTransform minimap, LootLogRow nameRightRow)
     {
         if (lootLog == null) return;
         RectTransform rect = (RectTransform)lootLog;
         Vector2 size = rect.sizeDelta;
-        rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 1f);
+        rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
         rect.pivot = new Vector2(0.5f, 0.5f);
         rect.sizeDelta = size;
-        rect.anchoredPosition = lootLogPosition;
-        report.AppendLine("Loot log: top centre.");
+        float minimapRight = MinimapLeft(minimap) + minimap.sizeDelta.x;
+        rect.anchoredPosition = new Vector2(minimapRight + lootLogOffset.x + size.x * 0.5f, MinimapTop(minimap) + lootLogOffset.y - size.y * 0.5f);
+        SetFollower(minimap, rect, UIPlaceBelow.Side.Right, lootLogOffset, false);
+        if (nameRightRow != null) SetObjectField(lootLog.GetComponent<LootLog>(), "rowPrefab", nameRightRow);
+        report.AppendLine("Loot log: right of the minimap, icon left and name right.");
     }
 
-    private void MoveChatUnderMinimap(Transform hud, Transform minimap)
+    // One UIPlaceBelow per follower on the minimap: reuses the one already keeping this follower.
+    private void SetFollower(RectTransform minimap, RectTransform follower, UIPlaceBelow.Side side, Vector2 offset, bool matchWidth)
     {
-        ChatMobileToggle chat = hud.GetComponentInChildren<ChatMobileToggle>(true);
-        Transform preview = chat != null ? FindChild(chat.transform, "Preview") : null;
-        if (preview == null || minimap == null)
+        UIPlaceBelow keeper = null;
+        foreach (UIPlaceBelow candidate in minimap.GetComponents<UIPlaceBelow>())
         {
-            report.AppendLine("Chat: mobile chat Preview or Minimap not found, not moved.");
-            return;
+            if (new SerializedObject(candidate).FindProperty("follower").objectReferenceValue == follower) keeper = candidate;
         }
-        RectTransform previewRect = (RectTransform)preview;
-        SetAnchors(previewRect, new Vector2(0f, 1f), new Vector2(0f, 1f));
-        previewRect.sizeDelta = chatPreviewSize;
-        RectTransform minimapRect = (RectTransform)minimap;
-        previewRect.anchoredPosition = new Vector2(MinimapLeft(minimapRect), MinimapBottom(minimapRect)) + chatOffset;
+        if (keeper == null) keeper = minimap.gameObject.AddComponent<UIPlaceBelow>();
 
-        UIPlaceBelow follow = minimap.GetComponent<UIPlaceBelow>();
-        if (follow == null) follow = minimap.gameObject.AddComponent<UIPlaceBelow>();
-        SerializedObject serialized = new SerializedObject(follow);
-        serialized.FindProperty("follower").objectReferenceValue = previewRect;
-        serialized.FindProperty("offset").vector2Value = chatOffset;
+        SerializedObject serialized = new SerializedObject(keeper);
+        serialized.FindProperty("follower").objectReferenceValue = follower;
+        serialized.FindProperty("side").enumValueIndex = (int)side;
+        serialized.FindProperty("offset").vector2Value = offset;
+        serialized.FindProperty("matchWidth").boolValue = matchWidth;
         serialized.ApplyModifiedPropertiesWithoutUndo();
-        report.AppendLine("Chat: preview under the minimap; UIPlaceBelow on the minimap keeps it there.");
     }
 
     // The minimap is anchored to the top-left corner, so its edges come straight from its rect.
     private float MinimapLeft(RectTransform minimap) => minimap.anchoredPosition.x - minimap.pivot.x * minimap.sizeDelta.x;
 
-    private float MinimapBottom(RectTransform minimap) => minimap.anchoredPosition.y - minimap.pivot.y * minimap.sizeDelta.y;
+    private float MinimapTop(RectTransform minimap) => minimap.anchoredPosition.y + (1f - minimap.pivot.y) * minimap.sizeDelta.y;
+
+    // Later siblings draw on top and get touches first, so the controls go above the tracker, minimap
+    // and loot log. The chat stays above them, so its opened window isn't covered by the joystick, and
+    // so does anything after it (the notification callout).
+    private void DrawControlsOnTop(Transform hud, Transform skillBar)
+    {
+        ChatMobileToggle chat = hud.GetComponentInChildren<ChatMobileToggle>(true);
+        if (chat == null || chat.transform.parent != hud)
+        {
+            skillBar.SetAsLastSibling();
+            report.AppendLine("Draw order: controls on top of everything (mobile chat not found directly under the HUD).");
+            return;
+        }
+        int target = chat.transform.GetSiblingIndex();
+        if (skillBar.GetSiblingIndex() < target) target--;
+        skillBar.SetSiblingIndex(target);
+        report.AppendLine("Draw order: controls above the tracker, minimap and loot log; chat window still above them.");
+    }
 
     private void Place(Transform button, Placement placement)
     {
@@ -311,21 +511,35 @@ public class MobileHudMigration : ScriptableObject
         }
     }
 
-    private void PlaceStick(Transform stick)
+    private void SetCentered(RectTransform rect, Vector2 anchor, Vector2 position, float size)
     {
-        if (stick == null) return;
-        RectTransform rect = (RectTransform)stick;
-        rect.anchoredPosition = stickPosition;
-        rect.sizeDelta = new Vector2(stickSize, stickSize);
-        foreach (MonoBehaviour behaviour in stick.GetComponents<MonoBehaviour>())
+        rect.anchorMin = rect.anchorMax = anchor;
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = position;
+        rect.sizeDelta = new Vector2(size, size);
+    }
+
+    private void PlaceAt(Transform child, Vector2 anchor, Vector2 pivot, Vector2 position)
+    {
+        if (child == null) return;
+        RectTransform rect = (RectTransform)child;
+        rect.anchorMin = rect.anchorMax = anchor;
+        rect.pivot = pivot;
+        rect.anchoredPosition = position;
+    }
+
+    private void SetObjectField(UnityEngine.Object target, string field, UnityEngine.Object value)
+    {
+        if (target == null) return;
+        SerializedObject serialized = new SerializedObject(target);
+        SerializedProperty property = serialized.FindProperty(field);
+        if (property == null)
         {
-            SerializedObject serialized = new SerializedObject(behaviour);
-            SerializedProperty travel = serialized.FindProperty("m_MovementRange");
-            if (travel == null) continue;
-            travel.floatValue = stickTravel;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            report.AppendLine(target.name + ": no '" + field + "' field. Was it renamed?");
+            return;
         }
-        report.AppendLine("Joystick: bigger, bottom left.");
+        property.objectReferenceValue = value;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
     private Image CreateImage(string name, Transform parent, Sprite sprite, Color color, int siblingIndex)
@@ -351,18 +565,18 @@ public class MobileHudMigration : ScriptableObject
         if (child != null) child.SetParent(into, false);
     }
 
+    private void HideChild(Transform parent, string childName)
+    {
+        Transform child = FindOptional(parent, childName);
+        if (child != null) child.gameObject.SetActive(false);
+    }
+
     private void RemoveChild(Transform parent, string childName)
     {
         Transform child = FindOptional(parent, childName);
         if (child == null) return;
         DestroyImmediate(child.gameObject);
-        report.AppendLine(childName + ": removed (pinch zoom replaces it).");
-    }
-
-    private void SetAnchors(RectTransform rect, Vector2 anchor, Vector2 pivot)
-    {
-        rect.anchorMin = rect.anchorMax = anchor;
-        rect.pivot = pivot;
+        report.AppendLine(parent.name + "/" + childName + ": removed.");
     }
 
     private Transform FindChild(Transform parent, string childName)
